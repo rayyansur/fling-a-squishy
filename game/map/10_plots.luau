@@ -1,7 +1,7 @@
 --!nocheck
--- 6 identical plots (DESIGN "Map"): each a mountainside of 8 terraces climbing away from the
--- hub, one stage per terrace, with a catch field, the stage's pipeline, stairs with a gate up to
--- the next terrace, and a summit lookout. Machines are built once per stage as templates in
+-- 6 identical plots (DESIGN "Map") along the avenue: each a natural Terrain hill (written at
+-- boot, Server/Terrain) with 8 factory yards cut in, joined by a winding road that is built one
+-- stretch per unlocked stage, and a lookout on top. Machines are built once per stage as templates in
 -- ServerStorage.Templates.Stage<k> (terrace origin at the world origin); the server clones what
 -- each plot owns into place (`clone:PivotTo(terraceCFrame * template:GetPivot())`), plus one
 -- generic buy button template.
@@ -9,6 +9,7 @@ local Shared = require("./lib/Shared")
 local Machines = require("./lib/Machines")
 local Config = Shared("Config")
 local FM = Shared("Util/FactoryMath")
+local Hill = Shared("Util/Hill")
 local M = Config.Map
 local F = Config.Factory
 local Sq = Config.Squishies
@@ -25,7 +26,6 @@ return function(B, ctx)
 	local plots = B.folder(ws, "Plots")
 	local templates = B.folder(ctx.game:GetService("ServerStorage"), "Templates")
 
-	local D, H = M.TerraceDepth, M.TerraceRise
 
 	for i = 1, M.PlotCount do
 		local pcf = M.plotCFrame(i)
@@ -50,53 +50,70 @@ return function(B, ctx)
 		------------------------------------------------------------ entrance arch + name sign
 		local arch = B.model(plot, "Entrance")
 		for _, s in { -1, 1 } do
-			box(arch, "ArchPost", pcf, s * 10 - 1.2, -1, -6.2, s * 10 + 1.2, 13, -3.8, ROCK_D, "Slate")
+			box(arch, "ArchPost", pcf, s * 10 - 1.2, -1, -4.2, s * 10 + 1.2, 13, -1.8, ROCK_D, "Slate")
 		end
-		local beam = box(arch, "ArchBeam", pcf, -12, 13, -6.4, 12, 16.5, -3.6, "#FF5C7A", "SmoothPlastic")
-		local signPart = box(arch, "NameBoard", pcf, -8, 13.4, -6.6, 8, 16.1, -6.45, WHITE, "SmoothPlastic")
+		box(arch, "ArchBeam", pcf, -12, 13, -4.4, 12, 16.5, -1.6, "#FF5C7A", "SmoothPlastic")
+		local signPart = box(arch, "NameBoard", pcf, -8, 13.4, -4.6, 8, 16.1, -4.45, WHITE, "SmoothPlastic")
 		B.surface(signPart, "Front", {
 			name = "NameSign",
 			ppu = 30,
 			labels = { { name = "Owner", text = "Free plot", font = "FredokaOne", color = INK, pos = { 0.04, 0.08 }, size = { 0.92, 0.84 }, wrap = true } },
 		})
-		_ = beam
-		-- the walk from the path onto terrace 1
-		box(land, "EntryPath", pcf, -7, -1, -8, 7, 0.06, 2, PATH, "SmoothPlastic")
 
-		------------------------------------------------------------ the hillside
-		-- yard k: a flat grass yard at height (k-1)*H, then a grass ramp up to yard k+1. Under
-		-- it all, the hill: rock sides broken up by faceted boulders, trees on the shoulders.
+		------------------------------------------------------------ the hill (Terrain, Util/Hill)
+		-- The ground itself is smooth Terrain written at boot. Here: what sits on it. Each yard
+		-- gets its catch field and walkway (and from stage 2 a paved factory floor); a street runs
+		-- along the front of every yard, and a road climbs beside the yard to the next street,
+		-- switching sides each stage. Street 1 is always there; climb k + street k+1 are Gate<k>,
+		-- built (clients animate it) when the stage is unlocked.
 		local rand = B.rng(777) -- the same seed on every plot: identical hills
 		local W = M.HalfWidth
-		local S = M.SlopeDepth
-		local function boulder(parent, cf0, x, y, z, size)
-			local sx, sy, sz = size * (0.8 + rand() * 0.5), size * (0.6 + rand() * 0.5), size * (0.8 + rand() * 0.5)
-			-- a squashed ball of soft grey-peach rock, half sunk into the slope
-			return B.part(parent, {
-				name = "Boulder",
-				size = V3.new(sx, sy * 0.7, sz),
-				cf = cf0 * CF.new(x, y, z) * CF.Angles(0, math.rad(rand() * 90), 0),
-				shape = "Ball",
-				color = if rand() < 0.5 then "#D9B49A" else "#C79A80",
-				mat = "SmoothPlastic",
-			})
+		local SDp = M.StreetDepth
+		local function hAt(x, z)
+			return Hill.localHeight(x, z)
 		end
-		local function mound(parent, cf0, x, y, z, w, h, color)
-			return B.part(parent, { name = "Mound", size = V3.new(w, h, w * (0.7 + rand() * 0.5)), cf = cf0 * CF.new(x, y, z), shape = "Ball", color = color or GRASS, mat = "SmoothPlastic" })
+
+		-- a road slab (top 0.1 over the road line), with kerbs; `parts` collects for Gate<k>
+		local order = 0
+		local function roadPiece(parent, cf, len, width, gated, noKerbs)
+			local pieces = {}
+			table.insert(pieces, B.part(parent, { name = "Road", size = V3.new(width, 1.2, len), cf = cf * CF.new(0, -0.5, 0), color = PATH, mat = "SmoothPlastic" }))
+			for _, sx in if noKerbs then {} else { -1, 1 } do
+				table.insert(pieces, B.part(parent, { name = "Kerb", size = V3.new(0.8, 0.5, len), cf = cf * CF.new(sx * (width / 2 - 0.4), 0.3, 0), color = CREAM, mat = "SmoothPlastic" }))
+			end
+			if gated then
+				order += 1
+				for _, pc in pieces do
+					pc:SetAttribute("OpenT", 0)
+					pc:SetAttribute("BuildOrder", order)
+				end
+			end
+			return pieces
 		end
+		-- a street in front of yard k, built from the side the road arrives on
+		local function street(parent, k, gated, fromSide)
+			local tcf = pcf * M.terraceLocal(k)
+			local n = 12
+			local seg = M.RoadHalf * 2 / n
+			for j = 0, n - 1 do
+				local x = fromSide * (M.RoadHalf - seg * (j + 0.5))
+				-- the end pieces are where the climbs join: no kerbs across the road there
+				local isEnd = j == 0 or j == n - 1
+				roadPiece(parent, tcf * CF.new(x, 0, -SDp / 2) * CF.Angles(0, math.pi / 2, 0), seg + 0.05, SDp, gated, isEnd)
+			end
+		end
+
+		street(land, 1, false, -1)
+		box(land, "EntryPath", pcf, -7, -0.6, -6, 7, 0.1, 0, PATH, "SmoothPlastic")
 
 		for k = 1, M.TerraceCount do
 			local st = F.Stages[k]
 			local tcf = pcf * M.terraceLocal(k)
-			local ground = -(k - 1) * H -- the valley floor in this yard's frame
 			local yard = B.model(land, "Terrace" .. k)
 			yard:SetAttribute("Stage", k)
-			-- hill body under the yard, and the grass top
-			box(yard, "Rock", tcf, -W, ground - 2, 0, W, -0.8, D, ROCK, "Slate")
-			box(yard, "Grass", tcf, -W, -0.8, 0, W, 0, D, GRASS, "SmoothPlastic")
 			-- walkway, catch field with its kerb
-			box(yard, "Walkway", tcf, M.Field.x1 + 1, 0, 3, W - 1, 0.08, 13, PATH, "SmoothPlastic")
-			local field = box(yard, "Field", tcf, M.Field.x0, 0, M.Field.z0, M.Field.x1, 0.06, M.Field.z1, GRASS_D, "SmoothPlastic")
+			box(yard, "Walkway", tcf, M.Field.x1 + 1, -0.4, 3, W - 1, 0.24, 13, PATH, "SmoothPlastic")
+			local field = box(yard, "Field", tcf, M.Field.x0, -0.4, M.Field.z0, M.Field.x1, 0.22, M.Field.z1, GRASS_D, "SmoothPlastic")
 			field:SetAttribute("CatchField", k)
 			for _, side in { { M.Field.x0 - 0.8, M.Field.x0 }, { M.Field.x1, M.Field.x1 + 0.8 } } do
 				box(yard, "FieldKerb", tcf, side[1], 0, M.Field.z0 - 0.8, side[2], 0.5, M.Field.z1 + 0.8, CREAM, "SmoothPlastic")
@@ -106,124 +123,86 @@ return function(B, ctx)
 			end
 			-- from stage 2 up the machine area is a paved factory floor with safety lines
 			if k >= 2 then
-				box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, 0, 13, W - 2, 0.1, D - 0.5, STEEL_L, "Concrete")
-				for _, z in { 13.4, D - 0.9 } do
-					box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.1, z - 0.3, W - 2, 0.14, z + 0.3, "#FFD23F", "SmoothPlastic")
+				box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, 13, W - 2, 0.26, M.TerraceDepth - 2, STEEL_L, "Concrete")
+				for _, z in { 13.4, M.TerraceDepth - 2.4 } do
+					box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.2, z - 0.3, W - 2, 0.3, z + 0.3, "#FFD23F", "SmoothPlastic")
 				end
 			end
-			-- the path from the walkway to the ramp
-			box(yard, "PathUp", tcf, M.PathX[1], 0, 13, M.PathX[2], 0.18, D, PATH, "SmoothPlastic")
+			-- a walk from the walkway down onto the street
+			box(yard, "StreetStep", tcf, -6, -0.5, -0.5, 6, 0.22, 3.2, PATH, "SmoothPlastic")
 
-			-- the ramp up (to the next yard, or the summit): a grass wedge on a rock body, a
-			-- paved path on top, rounded grass shoulders where it meets the sides
-			local up = B.model(land, "Ramp" .. k)
-			box(up, "Rock", tcf, -W, ground - 2, D, W, 0, D + S, ROCK, "Slate")
-			B.wedge(up, "Slope", tcf * CF.new(0, H / 2, D + S / 2), V3.new(W * 2, H, S), GRASS, "SmoothPlastic")
-			local pathLen = math.sqrt(S * S + H * H)
-			local ang = math.atan2(H, S)
-			B.part(up, { name = "RampPath", size = V3.new(M.PathX[2] - M.PathX[1], 0.3, pathLen + 0.6), cf = tcf * CF.new((M.PathX[1] + M.PathX[2]) / 2, H / 2 + 0.12, D + S / 2) * CF.Angles(-ang, 0, 0), color = PATH, mat = "SmoothPlastic" })
-			for _, x in M.PathX do
-				B.part(up, { name = "PathKerb", size = V3.new(0.7, 0.8, pathLen), cf = tcf * CF.new(x, H / 2 + 0.35, D + S / 2) * CF.Angles(-ang, 0, 0), color = CREAM, mat = "SmoothPlastic" })
-			end
-
-			-- the sides: invisible walls so nobody tumbles off, rock faces dressed with boulders
-			for _, sx in { -1, 1 } do
-				local inv = box(yard, "EdgeWall", tcf, sx * W - 1, 0, 0, sx * W + 1, 40, D + S, WHITE, "SmoothPlastic", { t = 1, cq = false })
-				inv:SetAttribute("EdgeWall", true)
-				-- the hill's flank: a grass wedge falling away from the yard to the valley, and a
-				-- taller one beside the ramp (half a rise up; mounds hide the joins)
-				local function flank(parent, h, z0, z1)
-					if h <= 0.5 then
-						return
-					end
-					local w = h * 1.4 + 6
-					B.wedge(parent, "Flank", tcf * CF.new(sx * (W + w / 2), ground + h / 2, (z0 + z1) / 2) * CF.Angles(0, -sx * math.pi / 2, 0), V3.new(z1 - z0, h, w), GRASS, "SmoothPlastic")
-					return w
-				end
-				local hy = (k - 1) * H
-				flank(yard, hy, 0, D)
-				-- beside the ramp: one flank wedge pitched to the ramp's angle, so its top edge runs
-				-- up with the path in a single smooth slope (its foot sinks into the ground)
-				local th = math.atan2(H, S)
-				local hr = (hy + H) / math.cos(th) + 1
-				local wr = hr * 1.4 + 6
-				local len = math.sqrt(S * S + H * H) + 2
-				B.wedge(up, "Flank",
-					tcf * CF.new(sx * (W + wr / 2), ground + hy + H / 2 - hr / 2 * math.cos(th), D + S / 2 + hr / 2 * math.sin(th))
-						* CF.Angles(-th, 0, 0) * CF.Angles(0, -sx * math.pi / 2, 0),
-					V3.new(len, hr, wr), GRASS, "SmoothPlastic")
-				if k > 1 then
-					mound(yard, tcf, sx * (W + 3), 0, 0, 14, 9, GRASS)
-				end
-				mound(up, tcf, sx * (W + 3), H * 0.5, D + S * 0.5, 11, 7, GRASS_D)
-				if wr and rand() < 0.6 then
-					boulder(up, tcf, sx * (W + wr * 0.45), ground + (hy + H / 2) * 0.5, D + rand() * S, 5 + rand() * 4)
-				end
-				-- grass shoulders and a tree or two along the edge
-				mound(up, tcf, sx * (W - 3), H * 0.45, D + S * 0.5, 9, 6)
-				mound(yard, tcf, sx * (W - 2), 0, if sx < 0 then D - 2 else 20 + rand() * 10, 7, 4.5, GRASS_D)
-				Machines.tree(B, yard, tcf * CF.new(sx * (W - 5), 0, D - 4 - rand() * 4), B.pick(rand, { GRASS_D, "#7CF25A", st.color }), 10 + rand() * 4)
-			end
-			-- bushes and flowers on the ramp
-			for j = 1, 6 do
-				local x = -W + 6 + rand() * (M.PathX[1] - 8 + W - 6)
-				local z = D + 3 + rand() * (S - 6)
-				local y = (z - D) / S * H
-				mound(up, tcf, x, y, z, 3 + rand() * 2, 2.2 + rand(), if j % 3 == 0 then st.color else GRASS_D)
-			end
-
-			-- stage title: a hologram over the front of the yard (clients fill it from Title)
-			-- high over the back of the catch field, readable from the ramp below
-			local holo = box(yard, "StageHolo", tcf, -43, 15, D - 6, -42, 16, D - 5, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
+			-- stage title: a hologram high over the back of the catch field
+			local holo = box(yard, "StageHolo", tcf, -43, 15, M.TerraceDepth - 26, -42, 16, M.TerraceDepth - 25, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
 			holo:SetAttribute("Holo", st.name)
 			holo:SetAttribute("HoloColor", st.color)
 			holo:SetAttribute("HoloSize", 1.6)
 
-			-- gate to the next yard: a hologram force field across the foot of the ramp. It
-			-- stands until the gate item is bought.
+			-- the road up to the next yard: built when the gate item is bought
 			if k < M.TerraceCount then
 				local nxt = F.Stages[k + 1]
 				local gate = B.model(plot, "Gate" .. k)
 				gate:SetAttribute("GateFor", FM.id(k, "gate"))
-				local field = box(gate, "Bars", tcf, -W, 0, D + 0.4, W, 6, D + 0.8, nxt.color, "Neon", { t = 0.88, cc = false, cq = false })
-				field:SetAttribute("ShutT", 0.88)
-				for _, x in { M.PathX[1] - 1, M.PathX[2] + 1 } do
-					box(gate, "GatePost", tcf, x - 0.8, 0, D - 0.4, x + 0.8, 10, D + 1.2, STEEL_L, "SmoothPlastic")
-					local cap = box(gate, "Bars", tcf, x - 0.6, 10, D - 0.2, x + 0.6, 10.6, D + 1, nxt.color, "Neon")
-					cap:SetAttribute("ShutT", 0)
+				order = 0
+				local s, x0, x1, z0, z1 = Hill.ramp(k)
+				local xc = (x0 + x1) / 2
+				local n = 8
+				local seg = (z1 - z0) / n
+				local ang = math.atan2(M.TerraceRise, z1 - z0)
+				local yk = M.yardY(k)
+				for j = 0, n - 1 do
+					local zl = M.yardZ(k) + 0 + (j + 0.5) * seg -- plot-local z
+					local y = Hill.rampY(k, zl) - yk
+					local len = seg / math.cos(ang) + 0.1
+					roadPiece(gate, tcf * CF.new(xc, y, zl - M.yardZ(k)) * CF.Angles(-ang, 0, 0), len, x1 - x0, true)
 				end
-				local lock = box(gate, "LockSign", tcf, M.PathX[1], 12, D, M.PathX[2], 13, D + 1, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
+				street(gate, k + 1, true, s)
+				-- road works waiting at the foot of the climb: cones and a striped barrier
+				local foot = tcf * CF.new(xc, 0, 1.5)
+				local bar = B.part(gate, { name = "WorksBarrier", size = V3.new(x1 - x0 - 2, 1.2, 0.4), cf = foot * CF.new(0, 2.2, 0), color = "#FF8A3D", mat = "SmoothPlastic", cc = false })
+				bar:SetAttribute("ShutT", 0)
+				for _, dx in { -(x1 - x0) / 2 + 1.5, (x1 - x0) / 2 - 1.5 } do
+					local cone = B.part(gate, { name = "Cone", size = V3.new(1.4, 2.6, 1.4), cf = foot * CF.new(dx, 1.3, 0), color = "#FF8A3D", mat = "SmoothPlastic", cc = false })
+					cone:SetAttribute("ShutT", 0)
+				end
+				-- "LOCKED" over the next yard
+				local ncf = pcf * M.terraceLocal(k + 1)
+				local lock = box(gate, "LockSign", ncf, -1, 12, 20, 1, 13, 21, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
 				lock:SetAttribute("ShutT", 1)
 				lock:SetAttribute("Holo", "LOCKED: " .. nxt.name)
 				lock:SetAttribute("HoloColor", nxt.color)
-				lock:SetAttribute("HoloSize", 1.2)
-				local wall = box(gate, "Barrier", tcf, -W, 0, D, W, 30, D + 2, WHITE, "SmoothPlastic", { t = 1 })
-				wall:SetAttribute("Barrier", true)
+				lock:SetAttribute("HoloSize", 1.4)
+				_ = s
 			end
 		end
 
-		------------------------------------------------------------ summit lookout
-		local scf = pcf * M.terraceLocal(M.TerraceCount + 1)
+		-- trees on the hill: off the yards and roads, on gentle ground
+		local trees = B.folder(land, "Trees")
+		local placed, tries = 0, 0
+		while placed < 34 and tries < 600 do
+			tries += 1
+			local x = (rand() * 2 - 1) * 250
+			local z = -20 + rand() * (M.yardZ(M.TerraceCount) + 200)
+			if not Hill.isWorked(x, z, 9) then
+				local h = hAt(x, z)
+				local slope = math.max(math.abs(hAt(x + 3, z) - hAt(x - 3, z)), math.abs(hAt(x, z + 3) - hAt(x, z - 3))) / 6
+				if h > 1.5 and slope < 0.7 then
+					Machines.tree(B, trees, pcf * CF.new(x, h - 0.6, z), B.pick(rand, { GRASS_D, "#7CF25A", "#FF9EC7", "#FFD23F", GRASS_D }), 9 + rand() * 6)
+					placed += 1
+				end
+			end
+		end
+
+		------------------------------------------------------------ hilltop lookout
 		local summit = B.model(land, "Summit")
-		box(summit, "Rock", scf, -W, -(M.TerraceCount) * H - 2, 0, W, -0.8, M.SummitDepth, ROCK, "Slate")
-		box(summit, "Deck", scf, -W, -0.8, 0, W, 0, M.SummitDepth, CREAM, "WoodPlanks")
-		box(summit, "Rail", scf, -W, 0, M.SummitDepth - 1, W, 3, M.SummitDepth, "#FF5C7A", "SmoothPlastic")
-		box(summit, "BackRock", scf, -W - 3, -4, M.SummitDepth, W + 3, 26, M.SummitDepth + 10, ROCK_D, "Slate")
-		for _, sx in { -1, 1 } do
-			local inv = box(summit, "EdgeWall", scf, sx * W - 1, 0, 0, sx * W + 1, 50, M.SummitDepth, WHITE, "SmoothPlastic", { t = 1, cq = false })
-			inv:SetAttribute("EdgeWall", true)
-			boulder(summit, scf, sx * (W + 4), -10, 12, 16)
-		end
-		for j = 1, 5 do
-			mound(summit, scf, -W + 8 + j * 22, 26, M.SummitDepth + 6, 14, 10, "#FFFFFF")
-		end
-		-- a telescope and a flag in the owner's colour
-		local tcf = scf * CF.new(0, 0, 12)
-		B.part(summit, { name = "ScopeLeg", size = V3.new(0.6, 4, 0.6), cf = tcf * CF.new(0, 2, 0), color = "#5E6F94" })
-		B.part(summit, { name = "Scope", size = V3.new(5, 1.4, 1.4), cf = tcf * CF.new(0, 4.4, 0) * CF.Angles(0, math.rad(90), math.rad(-15)), shape = "Cylinder", color = "#9B5CFF" })
-		B.part(summit, { name = "FlagPole", size = V3.new(0.5, 16, 0.5), cf = scf * CF.new(-20, 8, 18), color = "#5E6F94" })
-		local flag = B.part(summit, { name = "Flag", size = V3.new(6, 3.6, 0.2), cf = scf * CF.new(-16.8, 14, 18), color = "#FF5C7A" })
+		local sz = M.yardZ(M.TerraceCount) + M.TerraceDepth + 26
+		local scf = pcf * CF.new(0, hAt(0, sz), sz)
+		B.part(summit, { name = "Deck", size = V3.new(20, 1, 12), cf = scf * CF.new(0, 0.2, 0), color = CREAM, mat = "WoodPlanks" })
+		B.part(summit, { name = "ScopeLeg", size = V3.new(0.6, 4, 0.6), cf = scf * CF.new(3, 2.6, -2), color = "#5E6F94" })
+		B.part(summit, { name = "Scope", size = V3.new(5, 1.4, 1.4), cf = scf * CF.new(3, 5, -2) * CF.Angles(0, math.rad(90), math.rad(-15)), shape = "Cylinder", color = "#9B5CFF" })
+		B.part(summit, { name = "FlagPole", size = V3.new(0.5, 18, 0.5), cf = scf * CF.new(-6, 9, 2), color = "#5E6F94" })
+		local flag = B.part(summit, { name = "Flag", size = V3.new(6, 3.6, 0.2), cf = scf * CF.new(-2.8, 16, 2), color = "#FF5C7A" })
 		flag:SetAttribute("OwnerColor", true)
+		Machines.bench(B, summit, scf * CF.new(0, 0.7, 4.5), ROCK_D)
 	end
 
 	------------------------------------------------------------ machine templates (once)

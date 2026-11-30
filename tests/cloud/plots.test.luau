@@ -1,6 +1,6 @@
 --!nonstrict
--- Plots (DESIGN "Map"): 6 plots, each with 8 terraces, a summit, a gate up from every terrace but
--- the last, invisible edge walls; every model a stage can show has a template; free plots show
+-- Plots (DESIGN "Map"): 6 plots along the avenue, each with 8 yards, a road that builds per gate,
+-- a lookout; terrain under the yards; every model a stage can show has a template; free plots show
 -- stage 1's starting machines.
 return function(t)
 	local RS = game:GetService("ReplicatedStorage")
@@ -11,7 +11,7 @@ return function(t)
 	local Plots = require(SSS.Server.Plots)
 	local M, F = Config.Map, Config.Factory
 
-	t.test("6 plots x 8 terraces, gates, summit, edge walls", function()
+	t.test("6 plots x 8 yards along the avenue, a road per gate, lookout, world edge", function()
 		local plots = workspace:WaitForChild("Plots", 10)
 		t.expect(#plots:GetChildren() == M.PlotCount, "plot count")
 		for i = 1, M.PlotCount do
@@ -19,20 +19,42 @@ return function(t)
 			t.expect(plot, "Plot" .. i)
 			local land = plot:FindFirstChild("Land")
 			for k = 1, M.TerraceCount do
-				t.expect(land:FindFirstChild("Terrace" .. k), ("plot %d terrace %d"):format(i, k))
+				t.expect(land:FindFirstChild("Terrace" .. k), ("plot %d yard %d"):format(i, k))
 				if k < M.TerraceCount then
 					local gate = plot:FindFirstChild("Gate" .. k)
-					t.expect(gate and gate:FindFirstChild("Barrier"), ("plot %d gate %d"):format(i, k))
+					local pieces = 0
+					for _, d in gate:GetDescendants() do
+						if d:IsA("BasePart") and d:GetAttribute("OpenT") and d:GetAttribute("BuildOrder") then
+							pieces += 1
+						end
+					end
+					t.expect(pieces >= 20, ("plot %d gate %d road pieces: %d"):format(i, k, pieces))
 				end
 			end
-			t.expect(land:FindFirstChild("Summit"), "summit " .. i)
-			local walls = 0
-			for _, d in plot:GetDescendants() do
-				if d:GetAttribute("EdgeWall") then
-					walls += 1
-				end
+			t.expect(land:FindFirstChild("Summit"), "lookout " .. i)
+		end
+		local walls = 0
+		for _, d in workspace.World.EdgeWalls:GetChildren() do
+			if d:GetAttribute("EdgeWall") then
+				walls += 1
 			end
-			t.expect(walls >= M.TerraceCount * 2, "edge walls on plot " .. i .. ": " .. walls)
+		end
+		t.expect(walls == 4, "4 edge walls")
+	end)
+
+	t.test("terrain is written: yard floors are level ground at their height", function()
+		t.waitFor(function()
+			return workspace:GetAttribute("TerrainReady") == true
+		end, 40)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { workspace.Terrain }
+		for _, k in { 1, 4, 8 } do
+			-- the middle of the yard's empty back-left corner
+			local p = M.at(2, k, -50, 0, M.TerraceDepth - 8)
+			local hit = workspace:Raycast(p + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), params)
+			t.expect(hit ~= nil, "terrain under yard " .. k)
+			t.expect(math.abs(hit.Position.Y - p.Y) < 1.2, ("yard %d ground at %.2f, floor %.2f"):format(k, hit.Position.Y, p.Y))
 		end
 	end)
 
