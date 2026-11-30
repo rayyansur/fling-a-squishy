@@ -1,6 +1,6 @@
 --!strict
--- Studio-only test commands (DESIGN 15.5, 15.11): set SP, add coins, force Goo Rain, grant a
--- squishy. The remote is never created outside Studio.
+-- Studio-only test commands: add cash, open stages, buy everything on a stage, set a thrower's
+-- level, force the next caught rarity. The remote is never created outside Studio.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -8,39 +8,53 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Kit.Net)
 local Data = require(ServerScriptService.Kit.Data)
-local Economy = require(script.Parent.Economy)
-local Shelf = require(script.Parent.Shelf)
-local Fling = require(script.Parent.Fling)
+local Factory = require(script.Parent.Factory)
 
 local Dev = {}
-Dev.hooks = {} :: { [string]: (Player, number) -> () }
 
-function Dev.run(player: Player, cmd: string, value: number, text: string?)
-	if cmd == "sp" then
+function Dev.run(player: Player, cmd: string, value: number, _text: string)
+	if cmd == "cash" then
 		Data.update(player, function(d)
-			d.sp = math.max(1, value)
+			d.cash += value
 		end)
-	elseif cmd == "coins" then
-		Economy.add(player, value, "Dev")
-	elseif cmd == "grant" and text then
-		-- "species" or "species:modifier"; value 1 = Shiny
-		local sid, mod = string.match(text, "^([%w_]+):?([%w_]*)$")
-		if sid and Config.Squishies.ById[sid] then
-			Shelf.grant(player, sid, value == 1, if mod ~= "" then mod else nil)
-		end
-	elseif cmd == "nextmod" then
-		-- the next manual throw gets this modifier ("" = none); value 1 also makes it Shiny
-		Fling.forceNext[player] = { mod = text or "", shiny = value == 1 }
-	elseif cmd == "tutorial" then
+	elseif cmd == "stage" then
+		-- open stages 1..value with every item bought
 		Data.update(player, function(d)
-			d.tutorialDone = value == 0
-			d.tutorialFlings = 0
+			for k = 1, math.clamp(value, 1, #Config.Factory.Stages) do
+				local rec = d.stages[k] or { o = {}, L = 0, n = 0, v = 0 }
+				d.stages[k] = rec
+				if k < value then
+					for _, it in Config.Factory.Items do
+						rec.o[it.key] = true
+					end
+				end
+			end
 		end)
-		player:SetAttribute("TutorialStep", if value == 0 then 0 else 1)
-	elseif Dev.hooks[cmd] then
-		Dev.hooks[cmd](player, value)
+	elseif cmd == "buyall" then
+		Data.update(player, function(d)
+			local rec = d.stages[value]
+			if rec then
+				for _, it in Config.Factory.Items do
+					if it.kind ~= "gate" then
+						rec.o[it.key] = true
+					end
+				end
+			end
+		end)
+	elseif cmd == "level" then
+		Data.update(player, function(d)
+			for _, rec in d.stages do
+				rec.L = math.max(0, value)
+			end
+		end)
+	elseif cmd == "rarity" then
+		Factory.forceRarity[player] = math.clamp(value, 1, #Config.Squishies.Rarities)
+	elseif cmd == "reset" then
+		Data.update(player, function(d)
+			d.cash, d.stages, d.dex = 0, {}, {}
+		end)
 	end
-	Economy.refresh(player)
+	Factory.render(player)
 end
 
 function Dev.start()

@@ -2,7 +2,7 @@
 -- Number formatting: 1.2K, 3.45M ... Qi (DESIGN 7.1).
 local Format = {}
 
-local SUFFIX = { "K", "M", "B", "T", "Qa", "Qi" }
+local SUFFIX = { "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 
 function Format.abbrev(n: number): string
 	if n ~= n then

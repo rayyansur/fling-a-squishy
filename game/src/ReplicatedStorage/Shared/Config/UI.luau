@@ -1,35 +1,10 @@
 --!strict
--- UI constants (DESIGN 7).
+-- UI constants.
 return {
-	BaseResolution = { 1920, 1080 },
-	ScaleMin = 0.6,
-	ScaleMax = 1.2,
-	TouchBoost = 1.15,
-	ToastMax = 4,
-	ToastSeconds = 2.5,
-	PanelSize = { 920, 640 },
-	CoinFlyMax = 30,
-	RenderOthersWithin = 160,
-	WobbleWithin = 100,
-	Abbrev = { "K", "M", "B", "T", "Qa", "Qi" },
-	Fallback = {
-		coin = "$",
-		squishy = "🍡",
-		sp = "💪",
-		shop = "🛒",
-		dex = "📖",
-		upgrades = "⬆️",
-		shelf = "🧸",
-		daily = "📅",
-		settings = "⚙️",
-		resquish = "🔄",
-		pass_coins = "x2",
-		pass_fling = "»",
-		pass_squeeze = "✋",
-		pass_rainbow = "🌈",
-		coin_bag = "$",
-		coin_jar = "$$",
-		coin_tub = "$$$",
-		party = "🎉",
-	},
+	ToastSeconds = 2.6,
+	RareCardFrom = 3, -- a rare card for Rare and above
+	RevealFrom = 5, -- full-screen reveal for Legendary and above
+	DrawOthersWithin = 260, -- studs: belts and squishies of plots further away aren't drawn
+	SquishiesPerField = 7, -- wild squishies hopping in each catch field (client only)
+	MaxBeltSquishies = 24, -- drawn per belt at once
 }

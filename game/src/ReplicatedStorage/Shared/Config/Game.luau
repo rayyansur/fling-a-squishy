@@ -1,29 +1,22 @@
 --!strict
--- Core loop timings (DESIGN 3, 13).
+-- Core timings (DESIGN "Feel", "Core loop"). Every number the game is tuned by lives here or in
+-- Config.Factory.
 return {
-	MaxPlayers = 12,
-	FlingCooldown = 0.8, -- reload after a throw (a new squishy loads into the pouch)
-	MinHold = 0.2, -- a shorter press throws nothing ("Hold to charge!"), so tapping can't spam
-	MaxHopping = 6,
-	ChargeCycle = 1.6, -- seconds for 0 -> 1 -> 0 (triangle wave): 0.8 s to the top
-	SweetSpot = 0.85, -- charge >= this is PERFECT
-	PerfectStreakMax = 5, -- PERFECTs in a row, shown as "PERFECT x3!"
-	PerfectStreakDist = 0.05, -- +5% distance per streak step after the first
-	AimClampDeg = 30,
-	SteerDegPerSec = 55, -- A/D, arrows or the thumbstick while charging
-	TouchDegPerPixel = 0.25, -- dragging the THROW finger sideways
-	FlingReach = 8, -- HRP must be this close to the Fling Point
-	HopSpeed = 70, -- studs/s horizontal (Goo Rain doubles it)
-	ArrivalPad = 0.6, -- arriveAt = distance / speed + this
+	MaxPlayers = 6,
 	AutosaveInterval = 90,
-	OfflineRate = 0.5,
-	OfflineCapHours = 6,
-	SqueezeCooldown = 10,
-	SqueezeSeconds = 5,
-	SqueezeRate = 4, -- requests/s
-	FlingRate = 4, -- requests/s
-	InventoryCap = 200, -- squishies held off the shelf; past this, new overflow is sold
-	ReleaseSeconds = 30, -- selling pays this many seconds of the squishy's income
-	TutorialFlings = 10,
-	IncomeTick = 1,
+	SimTick = 0.25, -- server factory step (catch, belt, squeeze, pay)
+	ThrowReach = 12, -- the player's root must be this close to a thrower's ThrowPoint
+	-- power throw: the ring under the feet fills green -> gold -> rainbow
+	ChargeStages = { 0.6, 1.2, 1.8 }, -- hold time where each stage starts
+	OverchargeAfter = 1.0, -- holding rainbow this long fizzles back to gold
+	ChargeTolerance = 0.15, -- the client's claimed hold may differ from the server's by this much
+	ChargeCatchMult = { 1, 1.6, 2.5 }, -- green, gold, rainbow
+	RainbowLuck = 1.5,
+	ThrowFlight = 1.1, -- seconds the net flies
+	ThrowCooldown = 2.2, -- from release to the next possible charge (flight + reel back)
+	ThrowRate = 4, -- remote calls per second
+	ManualOverflowSell = 0.5, -- a manual catch that doesn't fit in storage sells at this share
+	ButtonCooldown = 0.6, -- per player, between two buys by touch
+	PromptHold = 0.5, -- thrower upgrade prompt
+	LevelRate = 8, -- thrower upgrades per second
 }

@@ -1,0 +1,428 @@
+--!strict
+-- The manual power throw (DESIGN "Feel": power throw). At your own thrower, hold the mouse (or
+-- Space, or the THROW button on phones): a ring under your feet fills green -> gold -> rainbow
+-- with a climbing whoosh and a tighter camera; holding rainbow too long fizzles back to gold. Aim
+-- with the cursor on the catch field (a landing ring shows where). Release throws the net; the
+-- catch counter ticks up one squishy at a time, rares get a card.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local ContextActionService = game:GetService("ContextActionService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Theme = require(ReplicatedStorage.Shared.Theme)
+local Net = require(ReplicatedStorage.Kit.Net)
+local Sound = require(script.Parent.Sound)
+local Fx = require(script.Parent.Fx)
+local Works = require(script.Parent.Works)
+local SquishyModel = require(script.Parent.SquishyModel)
+
+local G = Config.Game
+local Map = Config.Map
+local F = Config.Factory
+local S = Config.Squishies
+local P = Theme.Palette
+
+local Throw = {}
+local player = Players.LocalPlayer
+
+local TIER_COLORS = { P.lime, P.lemon, P.pink }
+local TIER_NAMES = { "", "GOLD!", "RAINBOW!" }
+
+local gui: ScreenGui
+local throwButton: TextButton
+local counter: TextLabel
+local hint: TextLabel
+
+local atStage: number? = nil -- the open stage whose thrower we're standing at
+local charging = false
+local chargeT0 = 0
+local cooldownUntil = 0
+local lastTier = 0
+local ring: Part? = nil
+local aimRing: Part? = nil
+local aimLocal = Vector2.new(0, 0)
+
+------------------------------------------------------------------ where are we
+local function myPlot(): number?
+	return player:GetAttribute("PlotIndex")
+end
+
+local function stageOpen(i: number, k: number): boolean
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild("Plot" .. i)
+	local items = plot and plot:FindFirstChild("Items")
+	local f = items and items:FindFirstChild("Stage" .. k)
+	return f ~= nil and f:GetAttribute("Open") == true
+end
+
+local function findStage(): number?
+	local i = myPlot()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not i or not root then
+		return nil
+	end
+	for k = 1, Map.TerraceCount do
+		local p = Map.at(i, k, Map.ThrowPoint[1], 0, Map.ThrowPoint[2])
+		local d = root.Position - p
+		if Vector3.new(d.X, 0, d.Z).Magnitude <= G.ThrowReach - 1 and math.abs(d.Y) < 9 and stageOpen(i, k) then
+			return k
+		end
+	end
+	return nil
+end
+
+local function tierOf(hold: number): number
+	local cs = G.ChargeStages
+	if hold < cs[1] then
+		return 0
+	elseif hold < cs[2] then
+		return 1
+	elseif hold < cs[3] then
+		return 2
+	elseif hold < cs[3] + G.OverchargeAfter then
+		return 3
+	end
+	return 2
+end
+
+------------------------------------------------------------------ aim
+local function updateAim()
+	local i, k = myPlot(), atStage
+	if not i or not k then
+		return
+	end
+	local tcf = Map.terraceCFrame(i, k)
+	local fx = Map.Field
+	local mouse = UserInputService:GetMouseLocation()
+	local cam = workspace.CurrentCamera
+	local local2: Vector2? = nil
+	if cam and UserInputService.MouseEnabled then
+		local ray = cam:ViewportPointToRay(mouse.X, mouse.Y)
+		-- hit the terrace floor plane
+		local up = tcf.UpVector
+		local denom = ray.Direction:Dot(up)
+		if math.abs(denom) > 1e-4 then
+			local t = (tcf.Position - ray.Origin):Dot(up) / denom
+			if t > 0 then
+				local hit = tcf:PointToObjectSpace(ray.Origin + ray.Direction * t)
+				local2 = Vector2.new(hit.X, hit.Z)
+			end
+		end
+	end
+	local p2: Vector2 = local2 or Vector2.new((fx.x0 + fx.x1) / 2, (fx.z0 + fx.z1) / 2)
+	aimLocal = Vector2.new(math.clamp(p2.X, fx.x0 + 3, fx.x1 - 3), math.clamp(p2.Y, fx.z0 + 3, fx.z1 - 3))
+	if aimRing then
+		aimRing.CFrame = tcf * CFrame.new(aimLocal.X, 0.2, aimLocal.Y) * CFrame.Angles(0, 0, math.rad(90))
+	end
+end
+
+------------------------------------------------------------------ charge
+local function setRing(tier: number, u: number)
+	if not ring then
+		return
+	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not root then
+		return
+	end
+	local d = 4 + u * 5
+	ring.Size = Vector3.new(0.2, d, d)
+	ring.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.9, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	if tier >= 3 then
+		ring.Color = Color3.fromHSV((os.clock() * 1.5) % 1, 0.7, 1)
+	else
+		ring.Color = if tier == 0 then P.white else TIER_COLORS[tier]
+	end
+end
+
+local function beginCharge()
+	if charging or not atStage or os.clock() < cooldownUntil then
+		return
+	end
+	charging = true
+	chargeT0 = os.clock()
+	lastTier = 0
+	Net.send("ThrowBegin", atStage)
+	ring = Fx.part("ChargeRing", Vector3.new(0.2, 4, 4), CFrame.new(), P.white, Enum.PartType.Cylinder)
+	local r = ring :: Part
+	r.Material = Enum.Material.Neon
+	r.Transparency = 0.25
+	aimRing = Fx.part("AimRing", Vector3.new(0.2, 6, 6), CFrame.new(), P.white, Enum.PartType.Cylinder)
+	local ar = aimRing :: Part
+	ar.Material = Enum.Material.Neon
+	ar.Transparency = 0.4
+	Sound.play("whoosh", 0.9, 4, 0.2, 0.35)
+end
+
+local function endCharge(cancelled: boolean)
+	if not charging then
+		return
+	end
+	charging = false
+	local hold = os.clock() - chargeT0
+	local stage = atStage
+	if ring then
+		ring:Destroy()
+		ring = nil
+	end
+	if aimRing then
+		aimRing:Destroy()
+		aimRing = nil
+	end
+	local cam = workspace.CurrentCamera
+	if cam then
+		TweenService:Create(cam, TweenInfo.new(0.35), { FieldOfView = 70 }):Play()
+	end
+	if cancelled or not stage then
+		return
+	end
+	local tier = tierOf(hold)
+	Net.send("ThrowRelease", stage, hold, aimLocal.X, aimLocal.Y)
+	if tier == 0 then
+		hint.Text = "Hold to charge your throw!"
+		hint.Visible = true
+		task.delay(1.6, function()
+			hint.Visible = false
+		end)
+		return
+	end
+	cooldownUntil = os.clock() + G.ThrowCooldown
+	Sound.play("launch", 0.9 + tier * 0.1, 2, 0.2, 0.7)
+	local i = myPlot()
+	if i then
+		Works.throw(i, stage, aimLocal.X, aimLocal.Y, tier, 99, true)
+	end
+end
+
+------------------------------------------------------------------ catch counter + rare cards
+local cardQueue: { { string } } = {}
+local cardBusy = false
+
+local function showCard(sub: string, rarity: number, giant: boolean, new: boolean)
+	local info = S.ById[sub]
+	local r = S.Rarities[rarity]
+	local color = Theme.Rarity[rarity]
+	local card = Theme.box(gui, P.white, 18, {
+		Name = "RareCard",
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 300, 0.45, 0),
+		Size = UDim2.fromOffset(280, 120),
+	})
+	local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
+	stroke.Color = color
+	stroke.Thickness = 5
+	local vp = Instance.new("ViewportFrame")
+	vp.BackgroundTransparency = 1
+	vp.Size = UDim2.fromOffset(100, 100)
+	vp.Position = UDim2.fromOffset(10, 10)
+	vp.Parent = card
+	local m = SquishyModel.new(sub, 2)
+	m:PivotTo(CFrame.new())
+	m.Parent = vp
+	local vcam = Instance.new("Camera")
+	vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.6, -3.4), Vector3.zero)
+	vcam.Parent = vp
+	vp.CurrentCamera = vcam
+	Theme.label(card, string.upper(r.name) .. (if giant then " GIANT" else ""), { Size = UDim2.new(1, -124, 0, 30), Position = UDim2.fromOffset(116, 12), TextColor3 = color })
+	local name = Theme.label(card, info and info.name or sub, { Size = UDim2.new(1, -124, 0, 30), Position = UDim2.fromOffset(116, 46), TextColor3 = P.ink });
+	(name:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+	if new then
+		local tag = Theme.label(card, "NEW!", { Size = UDim2.new(1, -124, 0, 26), Position = UDim2.fromOffset(116, 82), TextColor3 = P.lime })
+	end
+	Sound.play(if rarity >= 3 then "rare" else "pop", 1, 2, 0.3, 0.6)
+	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -16, 0.45, 0) }):Play()
+	task.wait(if rarity >= Config.UI.RevealFrom then 3.2 else 2)
+	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(1, 300, 0.45, 0) }):Play()
+	task.wait(0.3)
+	card:Destroy()
+end
+
+local function pumpCards()
+	if cardBusy then
+		return
+	end
+	cardBusy = true
+	task.spawn(function()
+		while #cardQueue > 0 do
+			local c = table.remove(cardQueue, 1) :: { string }
+			showCard(c[1], tonumber(c[2]) or 1, c[3] == "1", c[4] == "1")
+		end
+		cardBusy = false
+	end)
+end
+
+local function onCaught(packed: string, manual: boolean)
+	local list = {}
+	for item in string.gmatch(packed, "[^;]+") do
+		local sub, rarity, giant, new = string.match(item, "^([%w_]+):(%d+):(%d):(%d)$")
+		if sub then
+			table.insert(list, { sub :: string, rarity :: string, giant :: string, new :: string })
+		end
+	end
+	if manual then
+		-- "CATCH x7!" ticking up one squishy at a time
+		task.spawn(function()
+			counter.Visible = true
+			local ui = counter:FindFirstChildOfClass("UIScale") :: UIScale
+			for n = 1, #list do
+				counter.Text = "CATCH x" .. n .. "!"
+				ui.Scale = 1.25
+				TweenService:Create(ui, TweenInfo.new(0.12), { Scale = 1 }):Play()
+				Sound.play("chime", 1 + math.min(n, 12) * 0.05, 8, 0.1, 0.4)
+				task.wait(math.max(0.05, 0.4 / #list))
+			end
+			task.wait(0.9)
+			counter.Visible = false
+		end)
+	end
+	for _, c in list do
+		local rarity = tonumber(c[2]) or 1
+		if rarity >= Config.UI.RareCardFrom or c[4] == "1" then
+			-- auto catches only card the top tiers and first finds
+			if manual or c[4] == "1" or rarity >= Config.UI.RevealFrom then
+				table.insert(cardQueue, c)
+			end
+		end
+	end
+	while #cardQueue > 4 do
+		table.remove(cardQueue, 1)
+	end
+	pumpCards()
+end
+
+------------------------------------------------------------------ boot
+function Throw.start()
+	gui = Instance.new("ScreenGui")
+	gui.Name = "ThrowUI"
+	gui.ResetOnSpawn = false
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	counter = Theme.label(gui, "", { Name = "Counter", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(420, 80), TextColor3 = P.lemon, Visible = false })
+	local cs = Instance.new("UIScale")
+	cs.Parent = counter;
+	(counter:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 4
+	hint = Theme.label(gui, "", { Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(460, 40), Visible = false })
+
+	-- the THROW button (phones), only while standing at a thrower
+	throwButton = Instance.new("TextButton")
+	throwButton.Name = "ThrowButton"
+	throwButton.Text = ""
+	throwButton.AutoButtonColor = false
+	throwButton.AnchorPoint = Vector2.new(1, 1)
+	throwButton.Position = UDim2.new(1, -150, 1, -40)
+	throwButton.Size = UDim2.fromOffset(110, 110)
+	throwButton.BackgroundColor3 = P.coral
+	throwButton.Visible = false
+	local tc = Instance.new("UICorner")
+	tc.CornerRadius = UDim.new(1, 0)
+	tc.Parent = throwButton
+	local ts = Instance.new("UIStroke")
+	ts.Color = P.ink
+	ts.Thickness = 4
+	ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ts.Parent = throwButton
+	Theme.label(throwButton, "THROW", { Size = UDim2.new(1, -16, 0, 34), Position = UDim2.new(0, 8, 0.5, -17) })
+	throwButton.Parent = gui
+	throwButton.MouseButton1Down:Connect(beginCharge)
+	throwButton.MouseButton1Up:Connect(function()
+		endCharge(false)
+	end)
+
+	-- the hint over the thrower area
+	local standHint = Theme.label(gui, "Hold to throw!", { Name = "StandHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110), Size = UDim2.fromOffset(360, 36), Visible = false, TextColor3 = P.lemon })
+
+	-- mouse + Space (Space is sunk only while at a thrower, so jumping works elsewhere)
+	local pressedBy: Enum.UserInputType? = nil
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or not atStage then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			pressedBy = input.UserInputType
+			beginCharge()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if pressedBy and input.UserInputType == pressedBy then
+			pressedBy = nil
+			endCharge(false)
+		end
+	end)
+	local spaceBound = false
+	local function spaceAction(_name: string, state: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+		if state == Enum.UserInputState.Begin then
+			beginCharge()
+		elseif state == Enum.UserInputState.End then
+			endCharge(false)
+		end
+		return Enum.ContextActionResult.Sink
+	end
+
+	Net.listen("Caught", onCaught)
+
+	local sinceCheck = 0
+	RunService.Heartbeat:Connect(function(dt)
+		sinceCheck += dt
+		if sinceCheck > 0.2 then
+			sinceCheck = 0
+			local k = findStage()
+			if k ~= atStage then
+				if charging then
+					endCharge(true)
+				end
+				atStage = k
+			end
+			local here = atStage ~= nil
+			throwButton.Visible = here and UserInputService.TouchEnabled
+			standHint.Visible = here and not charging and os.clock() > cooldownUntil and not UserInputService.TouchEnabled
+			if here and not spaceBound then
+				spaceBound = true
+				ContextActionService:BindActionAtPriority("PowerThrow", spaceAction, false, 3000, Enum.KeyCode.Space)
+			elseif not here and spaceBound then
+				spaceBound = false
+				ContextActionService:UnbindAction("PowerThrow")
+			end
+		end
+		if charging then
+			local hold = os.clock() - chargeT0
+			local tier = tierOf(hold)
+			local cs2 = G.ChargeStages
+			local u = math.clamp(hold / cs2[3], 0, 1)
+			setRing(tier, u)
+			updateAim()
+			if tier ~= lastTier then
+				if tier > lastTier then
+					Sound.play("whoosh", 1 + tier * 0.12, 4, 0.1, 0.45)
+					if TIER_NAMES[tier] and TIER_NAMES[tier] ~= "" then
+						hint.Text = TIER_NAMES[tier]
+						hint.TextColor3 = TIER_COLORS[tier]
+						hint.Visible = true
+					end
+				else
+					hint.Text = "Too long! Back to gold"
+					hint.TextColor3 = P.white
+				end
+				lastTier = tier
+				local cam = workspace.CurrentCamera
+				if cam then
+					TweenService:Create(cam, TweenInfo.new(0.3), { FieldOfView = 70 - tier * 3.3 }):Play()
+				end
+			end
+			if tier == 3 then
+				local cam = workspace.CurrentCamera
+				if cam then
+					cam.CFrame *= CFrame.new((math.random() - 0.5) * 0.06, (math.random() - 0.5) * 0.06, 0)
+				end
+			end
+		elseif hint.Visible and hint.Text ~= "Hold to charge your throw!" then
+			hint.Visible = false
+		end
+	end)
+end
+
+return Throw
