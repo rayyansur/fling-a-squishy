@@ -159,7 +159,7 @@ sparkling. The full 48-subtype list lives in `Shared/Squishies` and is shown in 
 | Squeeze (watched) | none | squishy wobbles under the press, the press rises | slam: squelch (3D, ±6 % pitch, short range), goo splat, the press bounces | "+$1.2K" in the stage colour over the press; wallet ticks |
 | Stage unlock | walk onto the big gate button | 1.5 s drumroll, the gate shakes | gate bursts open, stairs and jelly pad slide in, confetti, fanfare, the camera pans up to the new terrace for 2 s | "BUTTER BLUFFS UNLOCKED" title card; the new type appears in the Dex |
 | Rare catch | (from a throw) | none | Rare/Epic: a card slides in with a squeak; Legendary/Mythic: full-screen reveal (dim, rays, spin-in, "1 in N" counting up) | Dex entry fills; a finished set → "BUTTER SET! ×1.25" banner |
-| Climb | walk up the grass ramp to the next yard | the path leads up | the next yard's hologram title comes into view | none: it's travel, kept short |
+| Climb | walk the road up beside the yard to the next street | the road winds on up the hill | the next yard's hologram title comes into view | none: it's travel, kept short |
 
 **ASMR:** every squeezer has a 3D squelch on each slam (RollOff 10-60 studs, a few takes, pitch
 ±6 %); squishies on belts and in fields squeak now and then (≥ 2.5 s apart, own pitch per type,
@@ -209,14 +209,21 @@ squeezer. Never in the first 5 minutes, never on join, at most one per session (
 Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
 
 ## Map
-- **Squish Square (hub)** in the middle of a valley: spawn, leaderboards, the Dex wall, a shop
-  stall, the Re-Squish machine, signposts to each plot. Hexagonal plaza, ~110 studs across.
-- **6 identical plots** fan out around the hub (60° apart), each a **green hillside** climbing
-  away from the plaza (Rayyan 2026-11-30: "natural and not like a stair, the player slowly climbs
-  up"): 8 flat factory yards (44 deep) joined by gentle grass ramps (26 long, 11 up, ~23°) with a
-  paved path, grass flanks falling away to the valley on both sides, trees, bushes and boulders,
-  and a **summit lookout** (~88 studs up) over the whole factory. Each gate is a hologram force
-  field across the foot of the ramp. Plot owner's name on an arch at the bottom.
+- **The avenue** (Rayyan 2026-11-30: "line them up on like a road instead of a circle"): one main
+  road runs straight through the valley with **Squish Square (hub)** in the middle (spawn,
+  fountain, leaderboards, Dex wall, shop stall, Re-Squish machine). The 6 plots line it, 3 on
+  each side, each with a driveway up to its name arch.
+- **Each plot is a natural hill** ("like a real life hill"): smooth Roblox Terrain written at
+  server boot from a height map (`Util/Hill`, `Server/Terrain`): a long rolling dome with lumpy
+  sides falling to the valley, a hilltop lookout (flag in the owner's colour, telescope), trees
+  on the slopes, snowy terrain mountains closing the world edge.
+- **The road you build** ("a path along it that u slowly make as you go through all the
+  factories"): the 8 factory yards are cut into the hill one above the other, each with a street
+  along its front. The road climbs beside each yard to the next street, switching sides every
+  stage, so it winds up the hill past every factory. Buying a stage's gate button (on the street
+  where the road climbs) builds the next stretch: the pieces drop into place one after another
+  with dust puffs. Until then, road-works cones wait there and "LOCKED: <stage>" floats over the
+  next yard.
 - **It looks like a real factory as you climb:** each stage's building is grander and more
   industrial than the last (red barn workshop → sawtooth warehouse → glass works with a tank →
   brick mill with chimneys → modern block with a cantilevered glass floor → glass tower → tank
@@ -224,7 +231,7 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   floor with yellow safety lines.
 - Every plot is built once and cloned (identical for everyone). Unbought machines and buildings
   wait in ServerStorage; their floor buttons appear when the previous item is bought.
-- Mountains between plots close the edges; invisible walls along every plot side and the summit.
+- Terrain mountains close the edge; four invisible walls inside them.
 - **Models** (Blender): scripted for parametric pieces (belts, pipes, hoppers, presses, rollers,
   terraces, cliffs, stairs, gates, buttons, buildings); **sourced** (CC0/CC-BY, `art/sources/`) for
   the 8 squishy base shapes, the hero throwers (catapult, cannon, trebuchet, rocket) and organic

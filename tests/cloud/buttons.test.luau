@@ -65,24 +65,30 @@ return function(t)
 		end
 	end)
 
-	t.test("a gate's force field fades when it opens and comes back when shut", function()
+	t.test("a gate builds its road when it opens and takes it away when shut", function()
 		local Plots = require(game:GetService("ServerScriptService").Server.Plots)
-		local gate = workspace.Plots.Plot1:FindFirstChild("Gate1")
+		local gate = workspace.Plots.Plot6:FindFirstChild("Gate1")
 		t.expect(gate ~= nil, "Gate1 exists")
-		local function field()
-			for _, d in gate:GetDescendants() do
-				if d:IsA("BasePart") and d.Name == "Bars" and d:GetAttribute("ShutT") == 0.88 then
-					return d
-				end
+		local road, cone
+		for _, d in gate:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Road" then
+				road = d
+			elseif d:IsA("BasePart") and d.Name == "Cone" then
+				cone = d
 			end
-			return nil
 		end
-		local f = field()
-		t.expect(f ~= nil, "force field part")
-		Plots.setGate(1, 1, true)
-		t.expect(f.Transparency == 1 and gate.Barrier.CanCollide == false, "open: field gone, walk through")
-		Plots.setGate(1, 1, false)
-		t.expect(math.abs(f.Transparency - 0.88) < 1e-6 and gate.Barrier.CanCollide == true, "shut again")
+		t.expect(road and cone, "road and road-works pieces")
+		Plots.setGate(6, 1, true)
+		t.expect(road.Transparency == 0 and road.CanCollide and cone.Transparency == 1, "open: road built, works gone")
+		Plots.setGate(6, 1, false)
+		t.expect(road.Transparency == 1 and not road.CanCollide and cone.Transparency == 0, "shut: no road, works back")
+	end)
+
+	t.test("the gate button sits on the street where the road climbs (side flips per stage)", function()
+		for k = 1, last - 1 do
+			local spot = Config.Map.buttonSpot(k, "gate")
+			t.expect(spot[1] * Config.Map.rampSide(k) > 0 and spot[2] < 0, "stage " .. k)
+		end
 	end)
 
 	t.test("item names and ids round-trip", function()

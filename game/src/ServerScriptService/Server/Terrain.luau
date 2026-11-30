@@ -1,0 +1,163 @@
+--!strict
+-- Writes the land as smooth Terrain at server boot (DESIGN "Map"): the valley floor, each plot's
+-- natural hill with its yards and road bed cut in (Util/Hill), and the mountains at the world
+-- edge. The place file carries no terrain; this is the one source. Sets workspace attribute
+-- TerrainReady when done (Plots waits for it before sending players up their hill).
+-- Studio preview in Edit: require(this).build().
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Hill = require(RS.Shared.Util.Hill)
+
+local Map = Config.Map
+
+local Terrain = {}
+
+local RES = 4
+local CHUNK = 32 -- columns per chunk side (128 studs)
+local Y_MIN = -8
+local MARGIN = 160 -- terrain past the invisible edge (the mountains)
+
+local COLORS = {
+	[Enum.Material.Grass] = "#7FCB66",
+	[Enum.Material.Rock] = "#D7AE93",
+	[Enum.Material.Snow] = "#F3F7FF",
+	[Enum.Material.Ground] = "#C79B74",
+}
+
+-- one plot's hill sampled once on a grid (every plot is identical), read back bilinearly
+local function plotGrid(): (number, number) -> number
+	local E = Hill.Extent
+	local x0, z0 = -E.x, E.z0
+	local nx = math.floor(2 * E.x / RES) + 2
+	local nz = math.floor((E.z1 - E.z0) / RES) + 2
+	local grid = table.create(nx)
+	for ix = 1, nx do
+		local col = table.create(nz)
+		local x = x0 + (ix - 1) * RES
+		for iz = 1, nz do
+			col[iz] = Hill.localHeight(x, z0 + (iz - 1) * RES)
+		end
+		grid[ix] = col
+	end
+	return function(lx: number, lz: number): number
+		local fx = (lx - x0) / RES + 1
+		local fz = (lz - z0) / RES + 1
+		local ix, iz = math.floor(fx), math.floor(fz)
+		if ix < 1 or iz < 1 or ix >= nx or iz >= nz then
+			return 0
+		end
+		local tx, tz = fx - ix, fz - iz
+		local c0, c1 = grid[ix], grid[ix + 1]
+		local a = c0[iz] + (c1[iz] - c0[iz]) * tx
+		local b = c0[iz + 1] + (c1[iz + 1] - c0[iz + 1]) * tx
+		return a + (b - a) * tz
+	end
+end
+
+function Terrain.build(yield: boolean?)
+	local t0 = os.clock()
+	local terrain = workspace.Terrain
+	workspace:SetAttribute("TerrainReady", false)
+	terrain:Clear()
+	-- (Decoration can't be set by game scripts; the map build turns the grass blades off)
+	for mat, hex in COLORS do
+		terrain:SetMaterialColor(mat, Color3.fromHex(hex))
+	end
+
+	local sample = plotGrid()
+	local function height(x: number, z: number): (number, boolean)
+		local edge = Hill.edgeHeight(x, z)
+		local h = edge
+		for i = 1, Map.PlotCount do
+			local lx, lz = Map.toLocal(i, x, z)
+			if math.abs(lx) < Hill.Extent.x and lz > Hill.Extent.z0 and lz < Hill.Extent.z1 then
+				local v = sample(lx, lz)
+				if v > h then
+					h = v
+				end
+			end
+		end
+		return h, edge >= h and edge > 1
+	end
+
+	local hx = Map.WorldHalf[1] + MARGIN
+	local hz = Map.WorldHalf[2] + MARGIN
+	local wx0 = -math.ceil(hx / (RES * CHUNK)) * RES * CHUNK
+	local wz0 = -math.ceil(hz / (RES * CHUNK)) * RES * CHUNK
+	local cx = math.ceil(2 * -wx0 / (RES * CHUNK))
+	local cz = math.ceil(2 * -wz0 / (RES * CHUNK))
+	local Air, Grass, Rock, Snow, Ground = Enum.Material.Air, Enum.Material.Grass, Enum.Material.Rock, Enum.Material.Snow, Enum.Material.Ground
+
+	for ci = 0, cx - 1 do
+		for cj = 0, cz - 1 do
+			local x0 = wx0 + ci * CHUNK * RES
+			local z0 = wz0 + cj * CHUNK * RES
+			-- heights at cell centres, with a 1-cell border for the slope
+			local hs = table.create(CHUNK + 2)
+			local mtn = table.create(CHUNK + 2)
+			local top = 0
+			for i = 0, CHUNK + 1 do
+				local row, mrow = table.create(CHUNK + 2), table.create(CHUNK + 2)
+				for j = 0, CHUNK + 1 do
+					local h, m = height(x0 + (i - 1) * RES + RES / 2, z0 + (j - 1) * RES + RES / 2)
+					row[j + 1] = h
+					mrow[j + 1] = m
+					if h > top then
+						top = h
+					end
+				end
+				hs[i + 1] = row
+				mtn[i + 1] = mrow
+			end
+			local yMax = math.ceil((top + 0.01) / RES) * RES + RES
+			local ny = (yMax - Y_MIN) // RES
+			local mats = table.create(CHUNK)
+			local occs = table.create(CHUNK)
+			for i = 1, CHUNK do
+				local mcol, ocol = table.create(ny), table.create(ny)
+				for y = 1, ny do
+					mcol[y] = table.create(CHUNK)
+					ocol[y] = table.create(CHUNK)
+				end
+				for j = 1, CHUNK do
+					local h = hs[i + 1][j + 1]
+					local slope = math.max(
+						math.abs(hs[i + 2][j + 1] - hs[i][j + 1]),
+						math.abs(hs[i + 1][j + 2] - hs[i + 1][j])
+					) / (2 * RES)
+					local mat = Grass
+					if mtn[i + 1][j + 1] and h > 120 then
+						mat = Snow
+					elseif slope > 1.5 then
+						mat = Rock
+					elseif slope > 1.1 then
+						mat = Ground
+					end
+					for y = 1, ny do
+						local yb = Y_MIN + (y - 1) * RES
+						-- measured in Studio: over a full cell, a cell with occupancy a has its
+						-- surface at bottom + RES/2 + RES*a, so aim half a cell lower
+						local occ = math.clamp((h - RES / 2 - yb) / RES, 0, 1)
+						ocol[y][j] = occ
+						mcol[y][j] = if occ > 0 then mat else Air
+					end
+				end
+				mats[i] = mcol
+				occs[i] = ocol
+			end
+			local region = Region3.new(Vector3.new(x0, Y_MIN, z0), Vector3.new(x0 + CHUNK * RES, yMax, z0 + CHUNK * RES))
+			terrain:WriteVoxels(region, RES, mats, occs)
+			if yield then
+				task.wait()
+			end
+		end
+	end
+	workspace:SetAttribute("TerrainReady", true)
+	return ("terrain written in %.1fs"):format(os.clock() - t0)
+end
+
+function Terrain.start()
+	Terrain.build(true)
+end
+
+return Terrain

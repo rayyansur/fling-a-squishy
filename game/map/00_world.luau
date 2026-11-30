@@ -1,34 +1,25 @@
 --!nocheck
--- The valley (DESIGN "Map"): ground, the Squish Square hub with the spawn, paths to the 6 plots,
--- trees between plots and a ring of mountains closing the edge.
+-- The valley (DESIGN "Map"): the avenue with the Squish Square hub and the spawn in the middle,
+-- a driveway to each of the 6 plots, lamps, valley trees and the invisible edge. The ground,
+-- hills and edge mountains are Terrain written at boot (Server/Terrain, Util/Hill).
 local Shared = require("./lib/Shared")
 local Machines = require("./lib/Machines")
 local Config = Shared("Config")
 local M = Config.Map
+local Hill = Shared("Util/Hill")
 
 local GRASS, GRASS_D, PATH, ROCK, ROCK_D, CREAM, INK = "#5CC95A", "#3E9E4A", "#F2D3A0", "#E0976A", "#B56F4E", "#FFF1DA", "#2B1B4A"
-
--- is a valley point inside (or next to) a plot's footprint?
-local function nearPlot(x, z, margin)
-	for i = 1, M.PlotCount do
-		local a = M.plotAngle(i)
-		-- plot-local coords: rotate back
-		local lx = x * math.cos(a) - z * math.sin(a)
-		local lz = x * math.sin(a) + z * math.cos(a) - M.PlotDistance
-		if lx > -M.HalfWidth - margin and lx < M.HalfWidth + margin and lz > -30 and lz < M.Stride * M.TerraceCount + M.SummitDepth + margin then
-			return true
-		end
-	end
-	return false
-end
 
 return function(B, ctx)
 	local ws = ctx.workspace
 	local CF, V3 = B.CF, B.V3
 	local world = B.folder(ws, "World")
+	-- smooth cartoon grass: no grass blades on the Terrain written at boot
+	local terr = ws:FindFirstChildOfClass("Terrain")
+	if terr then
+		terr.Decoration = false
+	end
 
-	-- ground: a big grass disc a little below the hub
-	B.part(world, { name = "Ground", size = V3.new(4, M.WorldRadius * 2 + 300, M.WorldRadius * 2 + 300), cf = CF.new(0, -3, 0) * CF.Angles(0, 0, math.rad(90)), shape = "Cylinder", color = GRASS, mat = "Grass" })
 
 	-- hub: hex plaza with a coral rim
 	local hub = B.model(world, "Hub")
@@ -71,54 +62,57 @@ return function(B, ctx)
 	spawn.Parent = hub
 	B.partCount += 1
 
-	-- paths from the plaza to each plot, and a signpost at each
-	for i = 1, M.PlotCount do
-		local a = M.plotAngle(i)
-		local len = M.PlotDistance - r + 2
-		local mid = CF.Angles(0, a, 0) * CF.new(0, -0.95, r + len / 2 - 1)
-		B.part(hub, { name = "Path", size = V3.new(14, 0.2, len), cf = mid, color = PATH, mat = "SmoothPlastic" })
-		for _, s in { -1, 1 } do
-			for j = 1, 3 do
-				local lamp = CF.Angles(0, a, 0) * CF.new(s * 9, -1, r + j * len / 4)
-				Machines.lamp(B, hub, lamp, "#FFD23F")
+	-- the avenue along X, lamps both sides, and a driveway up to each plot's arch
+	local ax = M.WorldHalf[1] - 20
+	local AW = M.AvenueHalfWidth
+	B.part(hub, { name = "Avenue", size = V3.new(ax * 2, 1, AW * 2), cf = CF.new(0, -0.4, 0), color = PATH, mat = "SmoothPlastic" })
+	for _, sz in { -1, 1 } do
+		B.part(hub, { name = "AvenueKerb", size = V3.new(ax * 2, 0.6, 1), cf = CF.new(0, 0.2, sz * (AW + 0.5)), color = CREAM, mat = "SmoothPlastic", cc = false })
+		for x = -ax + 20, ax - 20, 44 do
+			if math.abs(x) > M.HubRadius + 6 then
+				Machines.lamp(B, hub, CF.new(x, 0, sz * (AW + 3)) * CF.Angles(0, if sz > 0 then math.pi else 0, 0), "#FFD23F")
 			end
 		end
 	end
+	for i = 1, M.PlotCount do
+		local sd = M.plotSide(i)
+		local z0 = if math.abs(M.plotX(i)) < 1 then M.HubRadius - 2 else AW
+		local len = M.PlotFront - 6 - z0
+		B.part(hub, { name = "Driveway", size = V3.new(14, 1, len), cf = CF.new(M.plotX(i), -0.4, sd * (z0 + len / 2)), color = PATH, mat = "SmoothPlastic" })
+	end
 
-	-- trees in the valley between plots (deterministic)
+	-- trees in the valley: off the avenue, the driveways and the hills
 	local rand = B.rng(424242)
 	local trees = B.folder(world, "Trees")
 	local leaves = { GRASS_D, "#7CF25A", "#FF9EC7", "#FFD23F" }
 	local placed = 0
-	for _ = 1, 400 do
-		if placed >= 70 then
+	for _ = 1, 900 do
+		if placed >= 80 then
 			break
 		end
-		local a = rand() * math.pi * 2
-		local d = 70 + rand() * (M.WorldRadius - 110)
-		local x, z = math.sin(a) * d, math.cos(a) * d
-		if not nearPlot(x, z, 14) and d > M.HubRadius + 14 then
-			Machines.tree(B, trees, CF.new(x, -1, z), B.pick(rand, leaves), 9 + rand() * 7)
-			placed += 1
+		local x = (rand() * 2 - 1) * (M.WorldHalf[1] - 30)
+		local z = (rand() * 2 - 1) * (M.WorldHalf[2] - 30)
+		local clear = math.abs(z) > AW + 10 and math.sqrt(x * x + z * z) > M.HubRadius + 12
+		for i = 1, M.PlotCount do
+			if math.abs(x - M.plotX(i)) < 16 and z * M.plotSide(i) > 0 and math.abs(z) < M.PlotFront + 4 then
+				clear = false
+			end
+		end
+		if clear then
+			local h = Hill.height(x, z)
+			local hasHill = #Hill.plotsNear(x, z) > 0
+			if h < 3 and (not hasHill or h < 0.5) then
+				Machines.tree(B, trees, CF.new(x, h - 0.6, z), B.pick(rand, leaves), 9 + rand() * 7)
+				placed += 1
+			end
 		end
 	end
 
-	-- the mountain ring closing the edge
-	local ring = B.folder(world, "Mountains")
-	local n = 44
-	for j = 0, n - 1 do
-		local a = (j + 0.5) / n * math.pi * 2
-		local d = M.WorldRadius + 50 + rand() * 30
-		local h = 120 + rand() * 90
-		local w = 130 + rand() * 40
-		B.part(ring, { name = "Peak", size = V3.new(w, h, 90), cf = CF.new(math.sin(a) * d, h / 2 - 20, math.cos(a) * d) * CF.Angles(0, a, 0) * CF.Angles(math.rad(-12 - rand() * 10), math.rad(rand() * 30 - 15), 0), color = if j % 2 == 0 then ROCK else ROCK_D, mat = "Slate" })
-		B.part(ring, { name = "Snow", size = V3.new(w * 0.45, 14, 40), cf = CF.new(math.sin(a) * (d - 8), h - 22, math.cos(a) * (d - 8)) * CF.Angles(0, a, 0) * CF.Angles(math.rad(-15), 0, 0), color = "#FFFFFF", mat = "SmoothPlastic" })
-	end
-	-- invisible edge: a ring of walls well inside the mountains
+	-- invisible edge: four walls inside the edge mountains
 	local edge = B.folder(world, "EdgeWalls")
-	for j = 0, 31 do
-		local a = j / 32 * math.pi * 2
-		local p = B.part(edge, { name = "EdgeWall", size = V3.new(160, 300, 4), cf = CF.new(math.sin(a) * M.WorldRadius, 140, math.cos(a) * M.WorldRadius) * CF.Angles(0, a, 0), t = 1, cq = false })
+	local hx, hz = M.WorldHalf[1], M.WorldHalf[2]
+	for _, w in { { hx, 0, 4, hz * 2 }, { -hx, 0, 4, hz * 2 }, { 0, hz, hx * 2, 4 }, { 0, -hz, hx * 2, 4 } } do
+		local p = B.part(edge, { name = "EdgeWall", size = V3.new(w[3], 500, w[4]), cf = CF.new(w[1], 240, w[2]), t = 1, cq = false })
 		p:SetAttribute("EdgeWall", true)
 	end
 end

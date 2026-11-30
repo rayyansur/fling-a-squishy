@@ -129,7 +129,7 @@ function Plots.setButtons(i: number, stage: number, keys: { string })
 	for _, k in keys do
 		local id = FM.id(stage, k)
 		if not folder:FindFirstChild(id) then
-			local spot = M.Buttons[k]
+			local spot = M.buttonSpot(stage, k)
 			local b = tmpl:Clone()
 			b.Name = id
 			b:SetAttribute("Item", id)
@@ -165,27 +165,26 @@ function Plots.clearButtons(i: number)
 	end
 end
 
--- the barrier up from terrace `stage` (open = removed)
+-- the road up from yard `stage` (the climb beside it and the next yard's street): built when
+-- the gate item is bought. Road parts keep their built look in OpenT (shut: invisible, no
+-- collision); the "LOCKED" hologram keeps its look in ShutT. Clients animate the build.
 function Plots.setGate(i: number, stage: number, open: boolean)
 	local plot = Plots.model(i)
 	local gate = plot and plot:FindFirstChild("Gate" .. stage)
 	if not gate then
 		return
 	end
-	-- the force field and its lights fade; their shut look is in ShutT (clients hide the
-	-- hologram text from the gate's Open attribute)
 	for _, d in gate:GetDescendants() do
 		if d:IsA("BasePart") then
-			if d.Name == "Barrier" then
-				d.CanCollide = not open
-			else
-				local shut = d:GetAttribute("ShutT")
-				if type(shut) == "number" then
-					d.Transparency = if open then 1 else shut
-				end
+			local openT = d:GetAttribute("OpenT")
+			local shut = d:GetAttribute("ShutT")
+			if type(openT) == "number" then
+				d.Transparency = if open then openT else 1
+				d.CanCollide = open and d:GetAttribute("Solid") ~= false
+				d.CanQuery = open
+			elseif type(shut) == "number" then
+				d.Transparency = if open then 1 else shut
 			end
-		elseif d:IsA("SurfaceGui") then
-			d.Enabled = not open
 		end
 	end
 	gate:SetAttribute("Open", open)
@@ -269,9 +268,23 @@ end
 function Plots.sendHome(player: Player)
 	local i = Plots.of(player)
 	local char = player.Character
-	if i and char then
-		char:PivotTo(Plots.spawnCFrame(i))
+	if not (i and char) then
+		return
 	end
+	if workspace:GetAttribute("TerrainReady") then
+		char:PivotTo(Plots.spawnCFrame(i))
+		return
+	end
+	-- the hill is still being written (server boot): wait for it, players stay on the hub
+	task.spawn(function()
+		local t0 = os.clock()
+		while not workspace:GetAttribute("TerrainReady") and os.clock() - t0 < 20 do
+			task.wait(0.2)
+		end
+		if player.Parent and player.Character == char and Plots.of(player) == i then
+			char:PivotTo(Plots.spawnCFrame(i))
+		end
+	end)
 end
 
 function Plots.start()
