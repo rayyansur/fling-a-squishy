@@ -49,11 +49,27 @@ This repo is the **template**. Every game gets its own private repo made from it
      Tunables, save defaults (`Config.Data`) and theme (`Config.Theme`) in
      `game/src/ReplicatedStorage/Shared/Config.luau`.
    - Tests: `tests/cloud/<feature>.test.luau` for every feature (they run in a real server).
+   - **Look APIs up, don't recall them.** Before using an engine API or service you haven't seen
+     work in this repo, check it: Studio MCP `skill` (Roblox's best practices) and `http_get` on
+     the create.roblox.com reference, or WebFetch of the same page from the cloud. Made-up
+     properties and methods are the most common AI Luau bug.
 3. **Models.** Anything curved or detailed is a Blender model: `art/models/<name>.py`
    (`build(bpy, kit)`, 1 unit = 1 stud, base at Z=0; see `examples/lantern-plaza`).
+   Script parametric pieces; **source** hero props, creatures and anything organic (GUIDELINES,
+   Art): a low-poly library model (Poly Pizza, Kenney, Quaternius) or a generated mesh, saved in
+   `art/sources/` and credited in `art/sources/CREDITS.md`, then `kit.source("file.glb", height=…)`
+   in the model script (rescales, cuts to the triangle budget, recolours to `art/palette.json`).
+   Downloading needs Rayyan's Mac (blender-mcp there, or a file he drops in); from the cloud, ask
+   him for the file.
    `python3 tools/art_build.py <name>` → open `out/art/<name>.png` (four angles + a 5-stud
    player) and judge every view; iterate until it matches the art direction. Place it with `ctx.Assets:place(parent, "<name>", cframe)`.
    Commit `art/out/<name>.fbx` + `art/out/manifest.json`; CI uploads and fills `art/assets.lock.json`.
+   **Animations** (throw, shovel, cheer, NPC idles): Studio MCP `generate_animation` (R15, text
+   prompt, up to 10 s) on a rig in the workbench, then `execute_luau` (Edit) with
+   `tools/studio/anim_export.luau`: first with `TARGET = ""` to find what it made, then with its
+   path. Save the returned JSON verbatim as `art/anims/<name>.json`. CI uploads it, and the game
+   plays `Kit.Anims.<name>` (an `""` id means not uploaded yet: skip playing it). Watch it play in
+   the Studio pass (HANDBOOK section 8, Animations).
    **UI icons** are pictures, never emoji: `art/icons/*.py` → `tools/icon_build.py` → sprite
    one image per icon in `art/images/` (CI uploads them) → `Kit.Icon` (`kit/README.md`).
 4. **Offline checks.** `tools/check.sh` green. Never weaken or skip a check.
@@ -80,6 +96,15 @@ This repo is the **template**. Every game gets its own private repo made from it
      directly with `execute_luau` in the `Server` and `Client` datamodels → stop. Any error or
      warning from game scripts is a bug; fix before shipping. Use `character_navigation` /
      `user_keyboard_input` to walk the core loop when the change touches it.
+   - Multiplayer feature (lobby, party, trading, stealing, shared world)? Run
+     `tools/studio/mp_test.luau` with a server-side test for it (HANDBOOK section 13).
+   - **Critic pass** (any change to the core loop, a new space, or UI): run a fresh subagent that
+     hasn't seen the build. Give it only `DESIGN.md`, HANDBOOK sections 1 and 10, and this pass's
+     captures (plus a `screen_capture` video of the core action, if it records). It scores
+     out of 10: first 30 seconds, feel of each action in the Feel table, art matching the palette
+     and shape rules, HUD clarity, clutter, closeness to the reference games. It also lists the
+     top 5 problems. Fix anything under 7 and re-capture (at most 2 rounds), and put the scores in
+     the PR. It's a second pair of eyes, not the fun gate: that stays Rayyan's.
 6. **Ship.** Commit (clear message), push, open a PR (what changed, checks, Studio findings,
    known limits). GraphQL is blocked here, so use REST:
    `gh api repos/<repo>/pulls -f title=… -f head=<branch> -f base=main -F body=@body.md`. CI: upload art → build + checks → publish TEST place → crash test in

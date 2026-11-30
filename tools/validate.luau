@@ -26,9 +26,15 @@ for _, d in game:GetDescendants() do
 			counts.placeholders += 1
 			table.insert(warnings, ("art '%s' not uploaded yet (placeholder in the map)"):format(d:GetAttribute("PendingArt")))
 		end
+		if d:IsA("PartOperation") then
+			fail("union/negate (PartOperation) can't go through CI's place publish; build it from parts or a Blender model: " .. d:GetFullName())
+		end
 		if d.Size.X <= 0 or d.Size.Y <= 0 or d.Size.Z <= 0 then
 			fail("zero-size part: " .. d:GetFullName())
 		end
+	elseif d:IsA("SurfaceAppearance") or d:IsA("BaseWrap") then
+		-- the Open Cloud place publish (CI) doesn't update these; they'd ship stale or missing
+		fail(("%s can't go through CI's place publish (use flat colours / a MeshPart TextureID): %s"):format(d.ClassName, d:GetFullName()))
 	elseif d:IsA("Light") then
 		counts.lights += 1
 	elseif d:IsA("ParticleEmitter") then

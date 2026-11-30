@@ -29,7 +29,8 @@ Build these in from the first PR and most feedback rounds disappear.
 - Generous pacing (section 3). Clean map edges, no clutter, nothing floating (section 10).
 
 **Second PR: reasons to come back**
-- Daily and weekly quests, a 7-day login reward, codes, all-time leaderboards (`Kit.Leaderboard`).
+- Daily and weekly quests, a 7-day login reward, codes (`Kit.Rewards`), all-time leaderboards
+  (`Kit.Leaderboard`).
 - Music that fits the setting and mood, plus ambience.
 - Something to chase after the last upgrade: rebirth, a collection index, titles.
 - Co-op that pays fairly, if the game has co-op.
@@ -161,6 +162,19 @@ and say so in the report.
 - **Data-driven tuning:** `Shared/Config` (pacing, prices, save defaults, theme) and a
   `Shared/Upgrades` list (id, price, requirement, effect). The server applies it, the client
   shows it, and the cloud tests check the maths with plain tables (the crash test has no players).
+- **Collection games (Rayyan asks for all of these):**
+  - **Overflow goes to an inventory**, not a "shelf full" prompt. Its panel has a tab, plus
+    sell, sell all, merge, equip/store and **Equip Best** (top earners onto the display).
+  - Keep per-item cooldowns keyed by uid, so moving items can't reset them.
+  - Add **rare modifiers** (Big/Giant/Galactic-style) as a separate roll from rarity. They
+    scale size and income, show in the name, merge only with the same kind, and are saved as
+    an optional field so old saves load unchanged.
+  - **Catch moments in two levels:** a small card for rare, a full-screen reveal for the top
+    tiers (dim, rays, model spin-in, title, confetti, fanfare, click to skip). Queue them so
+    they never overlap.
+- **Every upgrade tier gets its own icon** (Rayyan noticed shared ones). Build them as
+  parameterised families in one icon file (`goo_1..6`, `gloves_1..6`), each with its own
+  garnish, not just a recolour.
 - **One `Shared/Theme`:** palette, one font, three corner radii, one outline, pill buttons, a
   `Theme.tag()` helper for world billboards. Point `Config.Theme` at it so the kit matches.
 - **One plot per player:** build one plot in the map, clone it N times, assign each player the
@@ -184,6 +198,10 @@ and say so in the report.
   ring, aiming at targets (accuracy × time), key rhythm, timed stop. To feel fair: count only
   full travel, a short cooldown between presses, a server-issued **token** per task checked on
   finish, a cancel path, generous targets early on.
+- **Hold-to-charge meters** (a sweet spot on a looping bar): the client sends `ChargeBegin`, and
+  on release the server accepts the claimed charge only if the meter could have shown it within
+  ±0.12 s of the hold time it measured. Otherwise it uses its own value, so "always send 1.0"
+  gains nothing and real latency still gets PERFECTs.
 - **A repeated action that feels good** (hammering, mining, clicking):
   - a slow wind-up, a short hang, then an accelerating strike that **visibly lands** (measure the
     tool's contact point against the target in Studio);
@@ -193,6 +211,15 @@ and say so in the report.
   - run the impact on each client from a shared beat (`T0 + k × period` on server time) so
     picture and sound line up; the server's event carries only the reward;
   - other players' hits are quieter, short range, no effects past ~90 studs.
+- **A charge-and-release action** (throw, shot, launch) gets called "spammy" and "power doesn't
+  work" when a tap is as good as a charge. Make charging win on rate × reward: a minimum hold
+  (a tap throws nothing, with a hint), a short reload that starts the charge if still held, a
+  meter slow enough to time (~0.25 s gold window), a low floor, and a PERFECT that pays extra
+  (distance and the progression stat) with a capped streak. Check it as a number (reward per
+  second, tap vs perfect) in a test. Aim with the mouse cursor on the ground, steer with A/D or
+  the thumbstick while charging (freeze the walk), drag the pressing finger on phones; preview
+  the whole outcome (bounces, landing zone). Release on the input that pressed: a global
+  `Touch` InputEnded also fires when the movement thumb lifts.
 - **A ride or launch:** `rideAt(kind, length, t)` in a Shared module; the server stores start
   time, kind and path. A good "rocket" feel is a 0.3-0.4 s quadratic launch into a long ease-out
   `1-(1-u)^2.6`. Obstacles come from one deterministic layout function shared by map, server,
@@ -253,8 +280,8 @@ and say so in the report.
   nothing. Put the Robux button on the item's card as well as in the Passes tab.
 - **A progress track across levels:** a clipped HUD strip, one segment per zone, headshot
   markers per player, a flag at the player's reach; ease the scroll to keep the player centred.
-- **Quests:** 3 dailies (reset 00:00 UTC) and 1 weekly (Monday), dealt from pools in `Config`.
-  Progress hooks into the same events as earnings. A panel plus a toast on completion.
+- **Quests:** 3 dailies (reset 00:00 UTC) and 1 weekly (Monday), dealt from pools in `Config`
+  by `Kit.Rewards`. Progress (`Rewards.add`) hooks into the same events as earnings. A panel plus a toast on completion.
 - **A set to curate:** the player buys items, then picks which are "on" in a few slots. It turns
   a flat shop list into choices.
 - **Placeable furniture (decorate mode):** catalog + grid rules in one Shared module that the
@@ -289,7 +316,7 @@ and say so in the report.
   server refuses removing the last seat (the tutorial's first guest needs one).
 - **A bare table looks like seating to a player.** After placing one, go straight on to placing
   a chair and say why ("nobody sits at a table without one").
-- **Free hooks:** codes, a 7-day reward (toast a few seconds after join), a group bonus (leave
+- **Free hooks** (`Kit.Rewards`): codes, a 7-day reward (toast a few seconds after join), playtime gifts, a group bonus (leave
   `Config.GroupId = 0` until Rayyan gives one).
 - **Monetization that fit:** 2x cash, a VIP area, speed perks, a cosmetic name tag; products for
   cash scaled to progress, a temporary boost, a random box with odds shown. **Count
@@ -316,6 +343,10 @@ Then grep each identifier and read the type checker's new "unused local" notes.
 ## 3. Pacing and economy
 
 - **Slower is easier to fix than faster.** Ship generous, tighten if he says it's too easy.
+- **Sim a spec's own numbers before the first merge** (Lune, on the game's shared modules). A
+  free per-action stat (+1 power per throw, distance ∝ √power) reached the last zone in minutes
+  against a 2 h target, and no cost tuning could fix it. Ship his numbers, then show him the
+  milestone table with one recommended lever. Don't rebalance silently.
 - **Exponential progressions:** before picking constants, write a 50-line Python sim of an
   optimal player and print the hour each tier is reached. A 25-tier ramp that worked: tier 10
   at ~2 h, tier 25 at ~27 h (power ×8.85 per tier, boosts ×9.2 per level, costs ×12, income ×8).
@@ -385,8 +416,13 @@ Never say something is fixed without seeing it fixed.
 ## 5. Roblox engine traps
 
 ### Text and UI
+- **Stat pills + 5-6 menu buttons in one left column overlap on a 700 px tall screen.** Use a
+  2-column grid (88 px cells) under the pills, and put a reset/prestige button bottom-left.
 - **`TextWrapped = false` turns `TextScaled` off** when a place file loads. Signs look fine in
   the build and tiny on the server. Use both true (`B.surface{ wrap = true }`).
+- **Panels must be `Active = true`.** A non-Active Frame passes clicks through with
+  `gameProcessedEvent = false`: a click on a panel's empty space started a throw in the world.
+  Set it on every modal root.
 - **Glyphs:** FredokaOne has no `✕` (use "X"); some newer emoji (🫓, 🪙) don't render. Write
   "coins", not 🪙. Check in a capture.
 - A SurfaceGui's `Front` is the part's local −Z. Wrong face = mirrored or upside-down sign.
@@ -402,10 +438,18 @@ Never say something is fixed without seeing it fixed.
   (`min(1, screen / (size × screenScale))`), refit on change, and make the HUD fit a 1250 × 700
   virtual screen. A phone in landscape is ~390 px tall.
 - Keep ≥ 12 px between a button and its card's edge. Don't blanket-replace UDim2 offsets.
+- **Number abbreviations:** trimming trailing zeros with `gsub("%.?0+$", "")` also eats whole
+  numbers (270K → "27K", 100K → "1K"). Trim only when the string has a decimal point, and pin
+  100K / 270K / 500M in a test.
+- **Corners sized from a frame's height** (a pill helper's `size.Y.Offset / 2`) are 0 for cells a
+  `UIGridLayout` sizes, so grid cards come out square. Give grid cards a fixed radius.
 - Hide a name tag while a more important billboard shows over the same head.
 - **A row of BillboardGuis** (one per pad, stall, plot): size them in studs (`UDim2.fromScale`)
   with scale-sized labels, so far ones shrink. Pixel-sized boards stack into a wall from a
   distance. Hide the one for the thing the player is already in.
+- **ViewportFrame thumbnails:** models face −Z, so the camera goes on the −Z side, aimed at the
+  `GetBoundingBox()` centre (not the pivot). From +Z, pale squishies showed their blank backs and
+  the cards read as empty.
 
 ### Prompts
 - **A ProximityPrompt trigger is validated against the prompt's SERVER position.** If clients
@@ -417,6 +461,10 @@ Never say something is fixed without seeing it fixed.
   prompts.
 
 ### Replication and Luau
+- **A Model with a `PrimaryPart` ignores `WorldPivot`.** Its pivot is the primary part's
+  (`PivotOffset`). Code that set `WorldPivot` to the base sank every squishy halfway into the
+  shelf. To pivot at the base, set `root.PivotOffset = root.CFrame:ToObjectSpace(base)`, or
+  don't set a PrimaryPart.
 - **Attributes replicate one at a time.** If a client starts on attribute X, write X last on the
   server (clear it first) and have the client re-read missing values each frame.
 - **Multiple returns spread into calls:** `math.min(a, f())` where `f` returns two values is
@@ -441,6 +489,21 @@ Never say something is fixed without seeing it fixed.
   that already holds the batch must be preceded by its ack.
 - **Rate-limit movement-made actions by movement:** a token bucket filled by server-seen
   distance (and idle time), +25% and a burst for lag spikes, not by remote calls per second.
+- **Per-player connections leak.** A `:Connect` made when a player joins (to their character,
+  attributes, parts) lives until disconnected. Keep them in a per-player list and disconnect on
+  `PlayerRemoving` (and on `CharacterRemoving` for character ones). Server memory otherwise grows
+  with every visitor.
+- **No yields in a module body.** `require` runs it synchronously: a `WaitForChild` or
+  `task.wait` at top level blocks every requirer, and two such modules requiring each other
+  deadlock. Wait inside `start()`, never at require time.
+- **`WaitForChild` on a startup path gets a timeout** and a clear error if it's missing. Without
+  one it hangs forever behind an easy-to-miss "Infinite yield possible" warning.
+- **`#t` is undefined on a table with nil holes.** Remove with `table.remove`, or keep a count for
+  keyed tables.
+- **Luau string patterns aren't regex:** `%d %a %s`, not `\d \w \s`; no `|`, no `*?`. Validate
+  codes and names with a pattern tested in `execute_luau` first.
+- **`task.wait/spawn/delay` only.** Legacy `wait()`, `spawn()` and `delay()` are throttled, and
+  `spawn` swallows errors.
 
 ### Input
 - The default camera "processes" arrows and WASD. Sink them with ContextActionService while a
@@ -474,6 +537,12 @@ Never say something is fixed without seeing it fixed.
   invisible `Root` part at the pivot as its `PrimaryPart`.
 
 ### Audio
+- **Finding sounds:** `search_asset` with `verifiedCreatorsOnly` still returns user uploads,
+  many of them rips of other games. Use only **APMOfficial** (licensed music; descriptions give
+  tempo, mood, instruments) and **ProSoundEffects** (SFX; add "(SFX)" to the query, read the
+  category line). Load-check every id in Studio (`IsLoaded`, `TimeLength`) before committing,
+  and leave a slot at 0 rather than ship an unvetted upload. Tell Rayyan the picks were chosen
+  by description, so he should listen to them.
 - Pick from Roblox's licensed library with `search_asset`. For SFX, add "Pro Sound Effects" to
   the query and keep only creators `ProSoundEffects` or `APMOfficial` (APM "stings" make good
   comedy noises).
@@ -484,6 +553,9 @@ Never say something is fixed without seeing it fixed.
   User-uploaded audio may only play in its owner's games; stick to the two library creators.
 
 ### Data
+- **Offline income + any reset (rebirth/prestige):** zero the saved logout income in the same
+  update that resets, and refresh it on every income change, not only on a timer. Otherwise
+  leaving right after a reset pays hours of offline income at the pre-reset rate.
 - `TextService:FilterStringAsync` fails in Studio: allow raw text only when `IsStudio()`. Live
   servers refuse when the filter errors, and reject results containing `#`.
 - OrderedDataStores only work in a published place. Values only go up (`Kit.Leaderboard`).
@@ -521,8 +593,19 @@ Never say something is fixed without seeing it fixed.
   to open it.
 - Delete the workbench's own Baseplate, Bloom, ColorGrading and test objects before judging looks.
 - The sync skips properties left at their default, and can't set `Lighting.Technology`.
+  It can't set `TextChatService.ChatVersion` either: on a legacy-chat workbench the chat stays
+  top-left whatever `ChatWindowConfiguration` says. Judge chat placement in the test place.
 
 ### Captures
+- `screen_capture` in a playtest can leave out **BillboardGuis** (a red probe label over the
+  character didn't show either). Check a billboard by its properties (`Enabled`, `TextBounds`)
+  rather than calling it missing. `user_mouse_input` x/y are **viewport** pixels
+  (`workspace.CurrentCamera.ViewportSize`), not the capture's pixels.
+- **A playtest client that isn't rendering** (Studio minimized/covered, or after the console says
+  "Assistant plugin version changed … restart Roblox Studio") hangs `screen_capture` and never
+  steps `RenderStepped` or TweenService. Code on those looked broken in tests. Ask Rayyan to
+  restart Studio for captures; keep gameplay/HUD logic on `Heartbeat` so it doesn't depend on
+  rendering.
 - `screen_capture` with a camera position and look-at, **one at a time** (parallel captures hang
   or return the wrong shot). In Play, setting the client's `CurrentCamera` doesn't move it.
 - Capture every `pipeline.json` view, each sign straight-on, and each new space at eye height
@@ -540,6 +623,9 @@ Never say something is fixed without seeing it fixed.
   makes retries free.
 
 ### execute_luau
+- **`require` from `execute_luau` gets a fresh copy of the module**, not the running game's: a
+  server module's tables are empty there (`Data.get(player)` is nil). Drive checks through the
+  real remotes from the Client datamodel (fire the remote, read attributes/events back).
 - Needs `datamodel_type` (Edit, Server, Client). **It gets its own copy of every ModuleScript:**
   `require` runs the module fresh, so the game's live state isn't there. Read the instance tree
   and attributes, and change state the way a player would: fire the game's remotes from the
@@ -559,9 +645,14 @@ Never say something is fixed without seeing it fixed.
   game scripts is a bug) → check state in Server and Client → watch moving things for a minute →
   stop.
 - **Clicking UI:** `user_mouse_input` with an `instance_path`; name buttons by id so paths are
-  stable. For coordinates, ask the Client for the target's centre in viewport space:
-  `b.AbsolutePosition + b.AbsoluteSize / 2 + GuiService:GetGuiInset()`. Clicking a HUD button
-  while a panel is open hits the shade and just closes it.
+  stable. For coordinates, ask the Client for the target's centre and pass
+  `b.AbsolutePosition + b.AbsoluteSize / 2` as is, for a normal ScreenGui (`IgnoreGuiInset` off).
+  Adding `GetGuiInset()` missed by the 58 px top bar (2026-11-25). The action is
+  `mouseButtonClick`. Clicking a HUD button while a panel is open hits the shade and just closes
+  it.
+- **Rare outcomes:** add a Studio-only dev command that forces the *next* real roll (e.g. "next
+  catch is Galactic"), then do the real action. That tests the whole path (server roll, save,
+  reveal, display) instead of a faked client call.
 - **Mouse input may not arrive** (Studio unfocused): the tool reports success, nothing happens.
   Check with a capture; else verify through remotes and say which screen went unseen.
 - **Moving the character:** `character_navigation` fails inside fenced plots. Teleport with
@@ -604,6 +695,8 @@ Never say something is fixed without seeing it fixed.
 - **Big pale floors wash out to white**, and pure white ground is blinding. Use SmoothPlastic or
   Snow in mid tones, a step darker and more saturated than you want them to read, with a clear
   second tone. Keep Ice and bright colours for features.
+- **Atmosphere haze over a long map** (Haze 0.8, Density 0.2, bright ambient) fogged a 900-stud
+  candy valley to white. Haze ~0.15, Density ~0.12, Brightness ~2.2, ExposureCompensation −0.25.
 - **Surface textures** (checker, planks): a transparent PNG in `art/images/` tints any part
   colour. In the map script, read `art/images.lock.json`, check the sha256 like `build/main.luau`
   does, and add `Texture`s only when the id is there. It exists only after the "Upload art" bot
@@ -658,6 +751,29 @@ Never say something is fixed without seeing it fixed.
   each to one place (head *or* body *or* hand) so they combine without clipping.
 - Rebuild **all** models before committing; a preview render may leave a stale FBX.
 - Code that swaps parts for models keeps the old parts until the lock has the model.
+
+### Sourced models (`kit.source`)
+- Pick a source already close to the style (low-poly, flat colours): recolouring fixes hue, not
+  shape. Look at its own preview before downloading.
+- One mesh per colour comes out, named by palette colour, so a source with 20 shades collapses
+  to the few palette colours nearest them. If two parts merge that shouldn't (eye and body), pass
+  `colors={"<source material>": "<palette name>"}`.
+- Textured sources are sampled once per face: fine for palette-atlas models, muddy for painted
+  or photo textures. Skip those.
+- Check `tris` in the manifest: heavy sources get decimated hard. A part that lost its shape
+  needs a lighter source, not a bigger budget.
+
+### Animations (`Kit.Anims`)
+- The CI-built `.rbxmx` upload works: a hand-written 5-keyframe R15 test uploaded and loaded
+  through `KeyframeSequenceProvider` in the crash test (2026-11). Still unverified: where
+  `generate_animation` puts its result (find it with `anim_export.luau`, `TARGET = ""`) and the
+  CurveAnimation sampling path. Record both on first real use. If Roblox ever refuses one,
+  upload it from Studio and put `{"assetId": "<id>"}` in the JSON instead.
+- An animation only plays in a live game if the game's owner (Rayyan) owns it. CI uploads as
+  him, so `Kit.Anims` ids are fine; ids copied from the Creator Store usually aren't.
+- Play it with an `Animator` on the character (`humanoid:FindFirstChildOfClass("Animator")`),
+  `LoadAnimation` once per character and cache the track; use priority Action so walk/idle
+  don't override it.
 
 ### UI icons
 - `art/icons/*.py` → `tools/icon_build.py <names>` (Blender venv) → check
@@ -730,6 +846,8 @@ Never say something is fixed without seeing it fixed.
   - **Place Scripts don't run there** (it's a script-execution server). Only ModuleScripts that
     are direct children of a server Script get started, by the harness. Keep boot logic in such
     a module (`Boot.start()`), never in the Script's own body, or nothing boots in the test.
+  - **`start()` must return within 10 s.** Put forever loops (income ticks) in `task.spawn`, or
+    the harness fails it as "still yielding".
   - That server has a `PrivateServerId` and `PrivateServerOwnerId == 0`, so it looks like a
     reserved server. A lobby + runs place boots as a run there: test the lobby's layout from its
     map template, not from `workspace`.
@@ -787,8 +905,9 @@ Never say something is fixed without seeing it fixed.
   before every capture**: they can be real friends' avatars and usernames.
 - Pose anchored avatars with forward kinematics: `child.CFrame = parent.CFrame *
   parentAtt.CFrame * rotation * childAtt.CFrame:Inverse()`. Accessories move with the head.
-  Destroy every Constraint and Attachment after posing, and the Humanoid's `Animator` (its rig
-  overlay draws joint lines over the capture).
+  Destroy every Constraint, Attachment, JointInstance and **NoCollisionConstraint** after
+  posing, and the Humanoid's `Animator`: NoCollisionConstraints (not Constraints) draw purple
+  lines over the body in Edit captures.
 - **Faces:** the default head has no face and ignores `HumanoidDescription.Face`. Hide it and
   add a `Part` with a `SpecialMesh` (`MeshType.Head`) and a face `Decal`
   (`rbxasset://textures/face.png`, or `InsertService:LoadAsset(faceId)` for a classic one).
@@ -798,6 +917,25 @@ Never say something is fixed without seeing it fixed.
   and restore the game's Lighting around it. A sync replaces Lighting's children, so never reuse
   saved references across one. Edit mode can't show the game's lighting technology either: a
   night street captures near-black, so shoot real-game thumbnails in daylight.
+
+### Staging the whole shot in the real map (no Blender)
+- When the game's own models carry the shot (squishies, props, a slingshot), stage everything in
+  Edit in the real map and skip Blender: `fling-a-squishy/marketing/` (`studio_stage.luau`
+  helpers + `compose.py`).
+- **Mask capture instead of a green screen:** capture the shot, then from the same camera set
+  every staged part white SmoothPlastic (no textures, decals, clothing or particles), hide the
+  rest of the map, Ambient and OutdoorAmbient white, Brightness 0, post effects and Sky off.
+  Threshold it and open/close it (that also removes the night stars) for a pixel-exact matte,
+  even for green subjects. Neon glows past the edge: don't use it for the mask.
+- Paste the foreground back from the plain capture **before** adding glows, rays or streaks,
+  or the hero washes out under them.
+- Game modules required from `execute_luau` keep running in Edit: a `Heartbeat` colour cycle
+  (a rainbow squishy) changes between captures. Swap in a clone it doesn't track.
+- Runtime-placed Beams (slingshot bands) sit at their parent's origin in Edit and draw as green
+  dots: swap them for staged parts for the shot.
+- Lay out arcs (a flying trail) in screen space, (u, v, depth) through the camera's CFrame and
+  `tan(fov/2)`, or they bunch up along the view direction.
+- LuckiestGuy's `=` is tiny next to its capitals: draw it as two rounded bars in the glyph style.
 
 ### Blender scene + real avatar
 - Import the game's own `art/models` `build()` functions into the scene. Render scenery and
@@ -876,9 +1014,17 @@ Never say something is fixed without seeing it fixed.
 
 ## 13. Known limits of the pipeline
 
-- No multiplayer testing before Rayyan's playtest (Studio MCP is solo; the crash test has no
-  players). Keep multiplayer logic unit-testable (roles, wallet routing, plot assignment) and
-  ask him to test with a friend.
+- **Multiplayer tests work from the built-in Studio MCP** (verified 2026-11, no extra servers):
+  `tools/studio/mp_test.luau` via `execute_luau` (Edit) runs one server + N clients through
+  `StudioTestService:ExecuteMultiplayerTestAsync` and returns what the server-side test returns.
+  Each client is a full Studio window and takes 1-2 minutes to open on the Mac, so give the join
+  wait minutes, not seconds (a 60 s wait saw 1 of 2 players). Use it for lobbies, parties,
+  stealing, shared plots, and anything where one player's action reaches another.
+- The crash test runs through Open Cloud Luau Execution: **no physics**, and place Scripts
+  don't run. Throwing, flinging, vehicles and anything else physical are only proven in the
+  Studio playtest, so drive them there with real input every time they change.
+- CI's place publish doesn't update `SurfaceAppearance`, `BaseWrap` or unions (`PartOperation`);
+  `tools/validate.luau` fails the build on them. Colour models with materials and flat colours.
 - Published-only features (OrderedDataStores, the text filter, real purchases) are verified by
   Rayyan.
 - Game page art is made by Claude and uploaded by Rayyan, like everything else on the page.

@@ -5,6 +5,7 @@
 local Kit = game:GetService("ServerScriptService"):WaitForChild("Kit")
 require(Kit:WaitForChild("Data")).start()
 require(Kit:WaitForChild("Shop")).start()
+require(Kit:WaitForChild("Rewards")).start()
 
 for _, child in script:GetChildren() do
 	if child:IsA("ModuleScript") then
