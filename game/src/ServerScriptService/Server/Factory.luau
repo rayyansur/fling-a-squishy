@@ -564,10 +564,13 @@ function Factory.start()
 		Plots.sendHome(player)
 	end)
 	game:GetService("ProximityPromptService").PromptTriggered:Connect(onPrompt)
-	while not Plots.ready do
-		task.wait(0.1)
-	end
-	Data.onLoaded(onLoaded)
+	-- plots boot in their own start(); wait for them off the start path (start must return)
+	task.spawn(function()
+		while not Plots.ready do
+			task.wait(0.1)
+		end
+		Data.onLoaded(onLoaded)
+	end)
 	Players.PlayerRemoving:Connect(function(p)
 		touching[p] = nil
 		Factory.forceRarity[p] = nil

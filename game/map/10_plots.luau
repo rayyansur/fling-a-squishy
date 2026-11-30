@@ -201,6 +201,8 @@ return function(B, ctx)
 		-- zipline from the field to the hopper
 		local zip = B.model(startParent, "zipline")
 		tagItem(zip, "zipline")
+		local zroot = box(zip, "Root", tcf, M.Hopper[1] - 0.5, 0, M.Hopper[2] - 0.5, M.Hopper[1] + 0.5, 1, M.Hopper[2] + 0.5, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
+		zip.PrimaryPart = zroot
 		local pole = box(zip, "Pole", tcf, M.Field.x1 + 1.2, 0, M.Hopper[2] + 4.4, M.Field.x1 + 2, 13, M.Hopper[2] + 5.2, ROCK_D, "WoodPlanks")
 		_ = pole
 		local a = (tcf * CF.new(M.Field.x1 + 1.6, 12.6, M.Hopper[2] + 4.8)).Position
