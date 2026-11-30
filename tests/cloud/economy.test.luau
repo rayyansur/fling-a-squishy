@@ -27,9 +27,25 @@ return function(t)
 
 	t.test("thrower levels: cost grows, catch and speed improve, milestones double (x3 at 100s)", function()
 		t.expect(FM.levelCost(1, 10) > FM.levelCost(1, 9), "level cost grows")
-		t.expect(FM.catch(5) == FM.catch(0) + 1, "+1 catch every 5 levels")
+		t.expect(FM.catch(2) == FM.catch(0) + 1, "the first levels add catch quickly")
+		t.expect(FM.catch(100) - FM.catch(50) < FM.catch(50) - FM.catch(0), "catch gains slow down (diminishing)")
+		t.expect(FM.catch(10000) > FM.catch(1000), "never capped")
 		t.expect(FM.autoInterval(50) < FM.autoInterval(0), "faster with levels")
-		t.expect(FM.autoInterval(10000) == F.AutoIntervalMin, "interval floor")
+		t.expect(FM.autoInterval(300) > F.AutoIntervalMin and FM.autoInterval(300) < F.AutoIntervalMin + 0.01 and FM.autoInterval(100000) >= F.AutoIntervalMin, "interval eases toward its floor, never below")
+		-- belt levels: line speed grows forever but each level adds less while it costs more
+		t.expect(FM.lineMult(0) == 1, "level 0 belt = x1")
+		local g1, g100 = FM.lineMult(1) - FM.lineMult(0), FM.lineMult(101) - FM.lineMult(100)
+		t.expect(g1 > 0.1 and g100 > 0 and g100 < g1 / 10, "belt gains diminish")
+		t.expect(FM.beltLevelCost(1, 101) > FM.beltLevelCost(1, 100) * 1.1, "belt costs keep growing")
+		t.expect(FM.levelCostN(1, 0, 10) == (function()
+			local s = 0
+			for j = 0, 9 do
+				s += FM.levelCost(1, j)
+			end
+			return s
+		end)(), "x10 costs the sum of 10 levels")
+		local st = { owned = {}, level = 0, belt = 10 }
+		t.expect(math.abs(FM.processRate(st) - math.min(F.BeltRate[1], F.SqueezeRate[1]) * FM.lineMult(10)) < 1e-9, "belt level speeds the line")
 		t.expect(FM.milestoneMult(9) == 1 and FM.milestoneMult(10) == 2, "first milestone at 10")
 		t.expect(FM.milestoneMult(100) == 2 * 2 * 2 * 3, "x3 at 100")
 		t.expect(FM.nextMilestone(10) == 25 and FM.nextMilestone(500) == nil, "next milestone")

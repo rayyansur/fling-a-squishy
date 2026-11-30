@@ -44,16 +44,45 @@ return function(t)
 		end
 	end)
 
-	t.test("every thrower has a held, custom-UI upgrade prompt", function()
+	t.test("every thrower and belt has held, custom-UI x1 (E) and x10 (R) upgrade prompts", function()
 		local templates = SS:WaitForChild("Templates", 10)
 		for k = 1, last do
-			local thr = templates["Stage" .. k]:FindFirstChild("thrower")
-			local pp = thr and thr:FindFirstChild("LevelPrompt", true)
-			t.expect(pp and pp:IsA("ProximityPrompt"), "stage " .. k .. " prompt")
-			t.expect(math.abs(pp.HoldDuration - Config.Game.PromptHold) < 1e-6, "hold 0.5 s")
-			t.expect(pp.Style == Enum.ProximityPromptStyle.Custom, "custom UI")
-			t.expect(pp:GetAttribute("Stage") == k, "stage attribute")
+			local stash = templates["Stage" .. k]
+			local machines = { { "thrower", "LevelPrompt" }, { "belt1", "BeltPrompt" }, { "belt2", "BeltPrompt" }, { "belt3", "BeltPrompt" } }
+			for _, mc in machines do
+				local model = stash:FindFirstChild(mc[1])
+				for _, name in { mc[2], mc[2] .. "10" } do
+					local pp = model and model:FindFirstChild(name, true)
+					local where = ("stage %d %s %s"):format(k, mc[1], name)
+					t.expect(pp and pp:IsA("ProximityPrompt"), where)
+					t.expect(math.abs(pp.HoldDuration - Config.Game.PromptHold) < 1e-6, where .. " hold 0.5 s")
+					t.expect(pp.Style == Enum.ProximityPromptStyle.Custom, where .. " custom UI")
+					t.expect(pp:GetAttribute("Stage") == k, where .. " stage attribute")
+					local key = if string.sub(name, -2) == "10" then Enum.KeyCode.R else Enum.KeyCode.E
+					t.expect(pp.KeyboardKeyCode == key, where .. " key")
+				end
+			end
 		end
+	end)
+
+	t.test("a gate's force field fades when it opens and comes back when shut", function()
+		local Plots = require(game:GetService("ServerScriptService").Server.Plots)
+		local gate = workspace.Plots.Plot1:FindFirstChild("Gate1")
+		t.expect(gate ~= nil, "Gate1 exists")
+		local function field()
+			for _, d in gate:GetDescendants() do
+				if d:IsA("BasePart") and d.Name == "Bars" and d:GetAttribute("ShutT") == 0.82 then
+					return d
+				end
+			end
+			return nil
+		end
+		local f = field()
+		t.expect(f ~= nil, "force field part")
+		Plots.setGate(1, 1, true)
+		t.expect(f.Transparency == 1 and gate.Barrier.CanCollide == false, "open: field gone, walk through")
+		Plots.setGate(1, 1, false)
+		t.expect(math.abs(f.Transparency - 0.82) < 1e-6 and gate.Barrier.CanCollide == true, "shut again")
 	end)
 
 	t.test("item names and ids round-trip", function()

@@ -15,7 +15,7 @@ local function nearPlot(x, z, margin)
 		-- plot-local coords: rotate back
 		local lx = x * math.cos(a) - z * math.sin(a)
 		local lz = x * math.sin(a) + z * math.cos(a) - M.PlotDistance
-		if lx > -M.HalfWidth - margin and lx < M.StairX[2] + margin and lz > -30 and lz < M.TerraceDepth * (M.TerraceCount + 1) + margin then
+		if lx > -M.HalfWidth - margin and lx < M.HalfWidth + margin and lz > -30 and lz < M.Stride * M.TerraceCount + M.SummitDepth + margin then
 			return true
 		end
 	end
@@ -28,7 +28,7 @@ return function(B, ctx)
 	local world = B.folder(ws, "World")
 
 	-- ground: a big grass disc a little below the hub
-	B.part(world, { name = "Ground", size = V3.new(4, 1300, 1300), cf = CF.new(0, -3, 0) * CF.Angles(0, 0, math.rad(90)), shape = "Cylinder", color = GRASS, mat = "Grass" })
+	B.part(world, { name = "Ground", size = V3.new(4, M.WorldRadius * 2 + 300, M.WorldRadius * 2 + 300), cf = CF.new(0, -3, 0) * CF.Angles(0, 0, math.rad(90)), shape = "Cylinder", color = GRASS, mat = "Grass" })
 
 	-- hub: hex plaza with a coral rim
 	local hub = B.model(world, "Hub")
@@ -91,11 +91,11 @@ return function(B, ctx)
 	local leaves = { GRASS_D, "#7CF25A", "#FF9EC7", "#FFD23F" }
 	local placed = 0
 	for _ = 1, 400 do
-		if placed >= 46 then
+		if placed >= 70 then
 			break
 		end
 		local a = rand() * math.pi * 2
-		local d = 70 + rand() * 470
+		local d = 70 + rand() * (M.WorldRadius - 110)
 		local x, z = math.sin(a) * d, math.cos(a) * d
 		if not nearPlot(x, z, 14) and d > M.HubRadius + 14 then
 			Machines.tree(B, trees, CF.new(x, -1, z), B.pick(rand, leaves), 9 + rand() * 7)
@@ -105,10 +105,10 @@ return function(B, ctx)
 
 	-- the mountain ring closing the edge
 	local ring = B.folder(world, "Mountains")
-	local n = 36
+	local n = 44
 	for j = 0, n - 1 do
 		local a = (j + 0.5) / n * math.pi * 2
-		local d = 600 + rand() * 30
+		local d = M.WorldRadius + 50 + rand() * 30
 		local h = 120 + rand() * 90
 		local w = 130 + rand() * 40
 		B.part(ring, { name = "Peak", size = V3.new(w, h, 90), cf = CF.new(math.sin(a) * d, h / 2 - 20, math.cos(a) * d) * CF.Angles(0, a, 0) * CF.Angles(math.rad(-12 - rand() * 10), math.rad(rand() * 30 - 15), 0), color = if j % 2 == 0 then ROCK else ROCK_D, mat = "Slate" })
@@ -116,9 +116,9 @@ return function(B, ctx)
 	end
 	-- invisible edge: a ring of walls well inside the mountains
 	local edge = B.folder(world, "EdgeWalls")
-	for j = 0, 23 do
-		local a = j / 24 * math.pi * 2
-		local p = B.part(edge, { name = "EdgeWall", size = V3.new(150, 300, 4), cf = CF.new(math.sin(a) * 560, 140, math.cos(a) * 560) * CF.Angles(0, a, 0), t = 1, cq = false })
+	for j = 0, 31 do
+		local a = j / 32 * math.pi * 2
+		local p = B.part(edge, { name = "EdgeWall", size = V3.new(160, 300, 4), cf = CF.new(math.sin(a) * M.WorldRadius, 140, math.cos(a) * M.WorldRadius) * CF.Angles(0, a, 0), t = 1, cq = false })
 		p:SetAttribute("EdgeWall", true)
 	end
 end

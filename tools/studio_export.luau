@@ -27,12 +27,16 @@ local SKIP = {
 	PivotOffset = true, WorldPivotData = true, ModelMeshCFrame = true, ModelMeshData = true, ModelMeshSize = true,
 	NeedsPivotMigration = true, LevelOfDetail = true, ModelStreamingMode = true, ScaleFactor = true,
 	BrickColor = true, Color3uint8 = true, size = true, formFactorRaw = true, shape = true,
-	Font = true, FontSize = true, Style = true, TextColor = true, Velocity = true, RotVelocity = true,
+	Font = true, FontSize = true, TextColor = true, Velocity = true, RotVelocity = true,
 	AssemblyLinearVelocity = true, AssemblyAngularVelocity = true, CollisionGroupId = true,
 }
 
 -- aliases of CFrame on parts and attachments (CFrame is synced instead); on GUI objects,
 -- gradients and the rest they're real properties and must sync
+-- `Style` is a legacy alias on GUI objects, but a real property on ProximityPrompt (Custom
+-- prompts lost it and drew Roblox's default bubble over the custom UI)
+local KEEP_STYLE = { ProximityPrompt = true }
+
 local CFRAME_ALIASES = { Position = true, Orientation = true, Rotation = true }
 local CFRAME_OWNERS = { BasePart = true, Attachment = true }
 
@@ -42,7 +46,8 @@ local function classProps(className)
 	while cls do
 		for name, prop in cls.Properties do
 			local alias = CFRAME_ALIASES[name] and CFRAME_OWNERS[cls.Name]
-			if not SKIP[name] and not alias and prop.Scriptability ~= "None" and prop.Scriptability ~= "Custom" then
+			local legacyStyle = name == "Style" and not KEEP_STYLE[className]
+			if not SKIP[name] and not alias and not legacyStyle and prop.Scriptability ~= "None" and prop.Scriptability ~= "Custom" then
 				list[name] = prop
 			end
 		end

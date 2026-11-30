@@ -7,4 +7,14 @@ return {
 	DrawOthersWithin = 260, -- studs: belts and squishies of plots further away aren't drawn
 	SquishiesPerField = 7, -- wild squishies hopping in each catch field (client only)
 	MaxBeltSquishies = 24, -- drawn per belt at once
+	-- buy buttons are colour-coded by what they build (the gate takes the next stage's colour)
+	KindColors = {
+		auto = "#FFD23F",
+		upgrader = "#9B5CFF",
+		belt = "#3EC5FF",
+		squeezer = "#FF5C7A",
+		storage = "#FF8A3D",
+		building = "#7CF25A",
+		decor = "#FF4FA3",
+	},
 }
