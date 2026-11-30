@@ -15,14 +15,16 @@ M.PlotSpacing = 330 -- plot centres along the avenue
 M.PlotFront = 80 -- avenue centre line to a plot's front edge (its first street)
 M.TerraceDepth = 64 -- a flat yard (deep enough for the stage's factory building)
 M.StreetDepth = 14 -- the road in front of each yard
-M.BankDepth = 22 -- grass bank between a yard's back and the next street
+M.BankDepth = 26 -- grass and rock bank between a yard's back and the next street
 M.Stride = M.TerraceDepth + M.BankDepth + M.StreetDepth
-M.TerraceRise = 12 -- a multiple of 4 so terrain voxels meet the yard floors exactly
+M.TerraceRise = 16 -- a multiple of 4 so terrain voxels meet the yard floors exactly
 M.TerraceCount = 8
 M.HalfWidth = 64 -- yard half width (x from -64 to +64)
 M.Ramp = { 76, 90 } -- |x| of the road climbing beside a yard (side alternates per stage)
 M.RoadHalf = 90 -- streets run x from -90 to +90
-M.WorldHalf = { 650, 1100 } -- invisible edge (x, z); terrain mountains rise just outside
+M.WorldHalf = { 540, 1150 } -- invisible edge (x, z); terrain mountains rise just outside
+M.WallX = { 165 } -- |x| of the big stone walls between neighbouring plots (half way between them)
+M.WallHeight = 34
 
 -- terrace-local layout (x, z); y = 0 is the terrace floor
 M.Field = { x0 = -60, x1 = -24, z0 = 4, z1 = 36 } -- catch field (meadow), left side

@@ -70,7 +70,7 @@ return function(B, ctx)
 		local W = M.HalfWidth
 		local SDp = M.StreetDepth
 		local function hAt(x, z)
-			return Hill.localHeight(x, z)
+			return (Hill.localHeight(x, z))
 		end
 
 		-- a road slab (top 0.1 over the road line), with kerbs; `parts` collects for Gate<k>
@@ -175,18 +175,21 @@ return function(B, ctx)
 			end
 		end
 
-		-- trees on the hill: off the yards and roads, on gentle ground
+		-- trees on the hill: in woods and copses (where the noise says), off the yards and
+		-- roads, on gentle ground, inside the plot's walls
 		local trees = B.folder(land, "Trees")
 		local placed, tries = 0, 0
-		while placed < 34 and tries < 600 do
+		local leafy = { GRASS_D, "#4F9A3E", "#6BBE4A", GRASS_D, "#4F9A3E", "#FF9EC7" }
+		while placed < 100 and tries < 4000 do
 			tries += 1
-			local x = (rand() * 2 - 1) * 250
-			local z = -20 + rand() * (M.yardZ(M.TerraceCount) + 200)
-			if not Hill.isWorked(x, z, 9) then
+			local x = (rand() * 2 - 1) * 155
+			local z = -20 + rand() * (M.yardZ(M.TerraceCount) + 260)
+			local wood = Hill.fbm(x + 900, z, 90, 2, 6.6)
+			if wood > 0.05 and not Hill.isWorked(x, z, 9) then
 				local h = hAt(x, z)
 				local slope = math.max(math.abs(hAt(x + 3, z) - hAt(x - 3, z)), math.abs(hAt(x, z + 3) - hAt(x, z - 3))) / 6
-				if h > 1.5 and slope < 0.7 then
-					Machines.tree(B, trees, pcf * CF.new(x, h - 0.6, z), B.pick(rand, { GRASS_D, "#7CF25A", "#FF9EC7", "#FFD23F", GRASS_D }), 9 + rand() * 6)
+				if h > 1.5 and slope < 0.75 then
+					Machines.tree(B, trees, pcf * CF.new(x, h - 0.8, z), B.pick(rand, leafy), 10 + rand() * 9)
 					placed += 1
 				end
 			end

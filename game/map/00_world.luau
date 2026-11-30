@@ -14,10 +14,11 @@ return function(B, ctx)
 	local ws = ctx.workspace
 	local CF, V3 = B.CF, B.V3
 	local world = B.folder(ws, "World")
-	-- smooth cartoon grass: no grass blades on the Terrain written at boot
+	-- real-looking grass: blades on the Terrain grass written at boot (yards and roads sit on
+	-- LeafyGrass, which has none, so nothing pokes through the slabs)
 	local terr = ws:FindFirstChildOfClass("Terrain")
 	if terr then
-		terr.Decoration = false
+		terr.Decoration = true
 	end
 
 
@@ -27,8 +28,8 @@ return function(B, ctx)
 	for j = 0, 5 do
 		local a = math.rad(j * 60 + 30)
 		local w = r * 2 * math.tan(math.rad(30))
-		B.part(hub, { name = "Plaza", size = V3.new(w + 0.05, 1.2, r), cf = CF.new(0, -0.4, 0) * CF.Angles(0, a, 0) * CF.new(0, 0, r / 2), color = CREAM, mat = "SmoothPlastic" })
-		B.part(hub, { name = "Rim", size = V3.new(w + 1.6, 1.3, 1.6), cf = CF.new(0, -0.35, 0) * CF.Angles(0, a, 0) * CF.new(0, 0, r + 0.6), color = "#FF5C7A", mat = "SmoothPlastic" })
+		B.part(hub, { name = "Plaza", size = V3.new(w + 0.05, 2.2, r), cf = CF.new(0, -0.9, 0) * CF.Angles(0, a, 0) * CF.new(0, 0, r / 2), color = CREAM, mat = "SmoothPlastic" })
+		B.part(hub, { name = "Rim", size = V3.new(w + 1.6, 2.3, 1.6), cf = CF.new(0, -0.85, 0) * CF.Angles(0, a, 0) * CF.new(0, 0, r + 0.6), color = "#FF5C7A", mat = "SmoothPlastic" })
 	end
 	-- a checker of soft pink tiles in a ring
 	for j = 0, 11 do
@@ -63,11 +64,11 @@ return function(B, ctx)
 	B.partCount += 1
 
 	-- the avenue along X, lamps both sides, and a driveway up to each plot's arch
-	local ax = M.WorldHalf[1] - 20
+	local ax = M.WorldHalf[1] - 50
 	local AW = M.AvenueHalfWidth
-	B.part(hub, { name = "Avenue", size = V3.new(ax * 2, 1, AW * 2), cf = CF.new(0, -0.4, 0), color = PATH, mat = "SmoothPlastic" })
+	B.part(hub, { name = "Avenue", size = V3.new(ax * 2, 2, AW * 2), cf = CF.new(0, -0.9, 0), color = PATH, mat = "SmoothPlastic" })
 	for _, sz in { -1, 1 } do
-		B.part(hub, { name = "AvenueKerb", size = V3.new(ax * 2, 0.6, 1), cf = CF.new(0, 0.2, sz * (AW + 0.5)), color = CREAM, mat = "SmoothPlastic", cc = false })
+		B.part(hub, { name = "AvenueKerb", size = V3.new(ax * 2, 1.6, 1), cf = CF.new(0, -0.3, sz * (AW + 0.5)), color = CREAM, mat = "SmoothPlastic", cc = false })
 		for x = -ax + 20, ax - 20, 44 do
 			if math.abs(x) > M.HubRadius + 6 then
 				Machines.lamp(B, hub, CF.new(x, 0, sz * (AW + 3)) * CF.Angles(0, if sz > 0 then math.pi else 0, 0), "#FFD23F")
@@ -78,32 +79,81 @@ return function(B, ctx)
 		local sd = M.plotSide(i)
 		local z0 = if math.abs(M.plotX(i)) < 1 then M.HubRadius - 2 else AW
 		local len = M.PlotFront - 6 - z0
-		B.part(hub, { name = "Driveway", size = V3.new(14, 1, len), cf = CF.new(M.plotX(i), -0.4, sd * (z0 + len / 2)), color = PATH, mat = "SmoothPlastic" })
+		B.part(hub, { name = "Driveway", size = V3.new(14, 2, len), cf = CF.new(M.plotX(i), -0.9, sd * (z0 + len / 2)), color = PATH, mat = "SmoothPlastic" })
 	end
 
-	-- trees in the valley: off the avenue, the driveways and the hills
+	-- trees along the avenue's verges and in front of the hills: off the roads and the walls
 	local rand = B.rng(424242)
 	local trees = B.folder(world, "Trees")
-	local leaves = { GRASS_D, "#7CF25A", "#FF9EC7", "#FFD23F" }
+	local leaves = { GRASS_D, "#4F9A3E", "#6BBE4A", GRASS_D, "#FF9EC7" }
 	local placed = 0
-	for _ = 1, 900 do
-		if placed >= 80 then
+	for _ = 1, 1500 do
+		if placed >= 70 then
 			break
 		end
 		local x = (rand() * 2 - 1) * (M.WorldHalf[1] - 30)
-		local z = (rand() * 2 - 1) * (M.WorldHalf[2] - 30)
-		local clear = math.abs(z) > AW + 10 and math.sqrt(x * x + z * z) > M.HubRadius + 12
-		for i = 1, M.PlotCount do
-			if math.abs(x - M.plotX(i)) < 16 and z * M.plotSide(i) > 0 and math.abs(z) < M.PlotFront + 4 then
+		local z = (rand() * 2 - 1) * (M.PlotFront + 30)
+		local clear = Hill.valleyDist(x, z) > 10 and math.abs(z) > M.AvenueHalfWidth + 9
+		for _, wx in M.WallX do
+			if math.abs(math.abs(x) - wx) < 12 then
 				clear = false
+			end
+		end
+		for i = 1, M.PlotCount do
+			local lx, lz = M.toLocal(i, x, z)
+			if lz > -14 and math.abs(lx) < M.RoadHalf + 10 then
+				clear = false -- the plot's arch and first street
 			end
 		end
 		if clear then
 			local h = Hill.height(x, z)
-			local hasHill = #Hill.plotsNear(x, z) > 0
-			if h < 3 and (not hasHill or h < 0.5) then
-				Machines.tree(B, trees, CF.new(x, h - 0.6, z), B.pick(rand, leaves), 9 + rand() * 7)
-				placed += 1
+			Machines.tree(B, trees, CF.new(x, h - 0.6, z), B.pick(rand, leaves), 10 + rand() * 8)
+			placed += 1
+		end
+	end
+
+	-- big stone walls between neighbouring plots, from the avenue's verge up into the
+	-- mountains, following the valley floor: battlements on top, a tower every few segments
+	local walls = B.folder(world, "PlotWalls")
+	local WH, SEG, TH = M.WallHeight, 24, 7
+	local STONE, STONE_D, CAP = "#C9B79A", "#A8957A", "#E2D4BC"
+	for _, sz in { -1, 1 } do
+		for _, wxa in M.WallX do
+			for _, sx in { -1, 1 } do
+				local x = sx * wxa
+				local wall = B.model(walls, "PlotWall")
+				wall:SetAttribute("PlotWall", true)
+				local z = M.AvenueHalfWidth + 9
+				local n = 0
+				while z < M.WorldHalf[2] - 10 do
+					local zc = z + SEG / 2
+					local lo, hi = math.huge, -math.huge
+					for _, dz in { -SEG / 2, -SEG / 4, 0, SEG / 4, SEG / 2 } do
+						for _, dx in { -TH / 2, 0, TH / 2 } do
+							local h = Hill.height(x + dx, sz * (zc + dz))
+							lo, hi = math.min(lo, h), math.max(hi, h)
+						end
+					end
+					local mid = Hill.height(x, sz * zc)
+					if mid > 170 then
+						break -- into the mountains
+					end
+					local top = math.max(mid + WH, hi + 10)
+					local bot = lo - 6
+					local cf = CF.new(x, (top + bot) / 2, sz * zc)
+					B.part(wall, { name = "Wall", size = V3.new(TH, top - bot, SEG + 0.1), cf = cf, color = STONE, mat = "Cobblestone" })
+					B.part(wall, { name = "WallCap", size = V3.new(TH + 1.4, 1.2, SEG + 0.1), cf = CF.new(x, top + 0.6, sz * zc), color = CAP, mat = "SmoothPlastic" })
+					for _, m in { -SEG / 4, SEG / 4 } do
+						B.part(wall, { name = "Merlon", size = V3.new(TH + 1, 3.4, 5), cf = CF.new(x, top + 2.9, sz * (zc + m)), color = STONE_D, mat = "Cobblestone" })
+					end
+					if n % 4 == 0 then
+						local tt = top + 8
+						B.part(wall, { name = "Tower", size = V3.new(TH + 6, tt - bot, 11), cf = CF.new(x, (tt + bot) / 2, sz * z), color = STONE_D, mat = "Cobblestone" })
+						B.part(wall, { name = "TowerCap", size = V3.new(TH + 8, 1.4, 13), cf = CF.new(x, tt + 0.7, sz * z), color = CAP, mat = "SmoothPlastic" })
+					end
+					n += 1
+					z += SEG
+				end
 			end
 		end
 	end
