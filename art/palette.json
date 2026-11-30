@@ -1,0 +1,20 @@
+{
+  "grass": "#5CC95A",
+  "grass_dark": "#3E9E4A",
+  "rock": "#E0976A",
+  "rock_dark": "#B56F4E",
+  "path": "#F2D3A0",
+  "cream": "#FFF1DA",
+  "coral": "#FF5C7A",
+  "pink": "#FF4FA3",
+  "lemon": "#FFD23F",
+  "sky": "#3EC5FF",
+  "grape": "#9B5CFF",
+  "lime": "#7CF25A",
+  "orange": "#FF8A3D",
+  "steel": "#5E6F94",
+  "steel_light": "#A9BAD6",
+  "night": "#2E2468",
+  "ink": "#2B1B4A",
+  "white": "#FFFFFF"
+}

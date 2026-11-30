@@ -1,5 +1,5 @@
 --!nocheck
--- Build-time config validation (DESIGN 13): same checks the server runs at boot.
+-- Build-time config validation: the same checks the server runs at boot.
 local Shared = require("./lib/Shared")
 
 return function(B, ctx)
@@ -9,5 +9,5 @@ return function(B, ctx)
 	if #problems > 0 then
 		error("Config validation failed:\n  " .. table.concat(problems, "\n  "))
 	end
-	print(("config valid: %d zones, %d squishies, %d jelly pads"):format(#Config.Zones.List, #Config.Squishies.List, #Config.Map.JellyPads))
+	print(("config valid: %d stages, %d items per stage, %d parts so far"):format(#Config.Factory.Stages, #Config.Factory.Items, B.partCount))
 end

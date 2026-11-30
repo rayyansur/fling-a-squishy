@@ -2,7 +2,7 @@
   "name": "Throw a Squishy",
   "repo": "rayyansur/fling-a-squishy",
   "placeFile": "out/Game.rbxlx",
-  "maxPlayers": 12,
+  "maxPlayers": 6,
   "roblox": {
     "testPlaceId": "100567007156204",
     "testUniverseId": "10778038428",
@@ -24,78 +24,65 @@
       "name": "overview",
       "pos": [
         0,
-        140,
-        -160
+        220,
+        -260
       ],
       "look": [
         0,
-        0,
-        250
-      ]
-    },
-    {
-      "name": "plots",
-      "pos": [
-        -60,
-        24,
-        30
-      ],
-      "look": [
-        -60,
-        6,
-        -30
-      ]
-    },
-    {
-      "name": "plot_close",
-      "pos": [
-        -16,
-        14,
-        8
-      ],
-      "look": [
-        -16,
-        5,
-        -38
+        30,
+        150
       ]
     },
     {
       "name": "hub",
       "pos": [
         0,
-        30,
-        -30
+        40,
+        -90
       ],
       "look": [
         0,
         4,
-        -95
+        0
       ]
     },
     {
-      "name": "valley",
+      "name": "plot1_front",
       "pos": [
-        0,
-        60,
-        40
+        5,
+        30,
+        118
       ],
       "look": [
-        0,
-        0,
-        400
+        5,
+        2,
+        170
       ]
     },
     {
-      "name": "rainbow_rim",
+      "name": "plot1_climb",
       "pos": [
-        0,
-        70,
-        560
+        90,
+        90,
+        180
       ],
       "look": [
         0,
-        10,
-        820
+        40,
+        320
+      ]
+    },
+    {
+      "name": "summit",
+      "pos": [
+        0,
+        150,
+        470
+      ],
+      "look": [
+        0,
+        40,
+        200
       ]
     }
   ]

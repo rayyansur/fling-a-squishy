@@ -1,28 +1,59 @@
 --!nonstrict
--- DESIGN 4.8 income formula, 4.4 squeeze payout.
+-- Factory economy (DESIGN "Progression"): price ramps go up within and across stages, stage
+-- values grow x30, thrower levels and milestones, throughput = min(belt, squeezer), number
+-- formatting up to decillions. Plain tables, no players.
 return function(t)
 	local RS = game:GetService("ReplicatedStorage")
 	local Config = require(RS.Shared.Config)
-	local Income = require(RS.Shared.Util.Income)
-	local S, Z, E, Mo = Config.Squishies, Config.Zones, Config.Economy, Config.Monetization
+	local FM = require(RS.Shared.Util.FactoryMath)
+	local Format = require(RS.Shared.Util.Format)
+	local F = Config.Factory
 
-	t.test("final income multiplies every factor", function()
-		local data = { shelfLevel = 3, reSquishes = 2 }
-		local m = Income.mults(data, E, true, true, Mo.CoinsPassMult, Mo.PartyMult)
-		local v = Income.of({ s = "boba_bear", z = 2, g = true }, S, Z, m)
-		-- 14 x 4 (Chonky) x 3 (Glitter) x 1.25 (shelf L3) x 2.0 (Re-Squish 2) x 2 (pass) x 2 (party)
-		t.expect(math.abs(v - 14 * 4 * 3 * 1.25 * 2 * 2 * 2) < 1e-6, "got " .. v)
+	t.test("prices rise along each stage's ramp and every stage costs more than the last", function()
+		for k = 1, #F.Stages do
+			local last = 0
+			for _, it in F.Items do
+				local p = FM.price(k, it.key)
+				t.expect(p >= last, ("stage %d %s cheaper than the item before"):format(k, it.key))
+				last = p
+			end
+			if k > 1 then
+				t.expect(FM.price(k, "auto") > FM.price(k - 1, "auto"), "stage " .. k .. " auto not pricier")
+				t.expect(FM.price(k, "gate") > FM.price(k - 1, "gate"), "stage " .. k .. " gate not pricier")
+			end
+		end
+		t.expect(FM.baseValue(2) == FM.baseValue(1) * F.StageGrowth, "x30 per stage")
 	end)
 
-	t.test("plain Normal squishy pays its base", function()
-		local m = Income.mults({ shelfLevel = 1, reSquishes = 0 }, E, false, false, 2, 2)
-		t.expect(Income.of({ s = "jelly_bean", z = 1, g = false }, S, Z, m) == 1.5, "1.5/s")
-		t.expect(Income.of({ s = "nope", z = 1 }, S, Z, m) == 0, "unknown = 0")
+	t.test("thrower levels: cost grows, catch and speed improve, milestones double (x3 at 100s)", function()
+		t.expect(FM.levelCost(1, 10) > FM.levelCost(1, 9), "level cost grows")
+		t.expect(FM.catch(5) == FM.catch(0) + 1, "+1 catch every 5 levels")
+		t.expect(FM.autoInterval(50) < FM.autoInterval(0), "faster with levels")
+		t.expect(FM.autoInterval(10000) == F.AutoIntervalMin, "interval floor")
+		t.expect(FM.milestoneMult(9) == 1 and FM.milestoneMult(10) == 2, "first milestone at 10")
+		t.expect(FM.milestoneMult(100) == 2 * 2 * 2 * 3, "x3 at 100")
+		t.expect(FM.nextMilestone(10) == 25 and FM.nextMilestone(500) == nil, "next milestone")
 	end)
 
-	t.test("squeeze pays 5 s of income", function()
-		local m = Income.mults({ shelfLevel = 1, reSquishes = 0 }, E, false, false, 2, 2)
-		local per = Income.of({ s = "mega_mochi", z = 3 }, S, Z, m)
-		t.expect(per * Config.Game.SqueezeSeconds == 1000 * 16 * 5, "mega mochi burst")
+	t.test("throughput is min(belt, squeezer); upgraders and squeezer tiers multiply value", function()
+		local st = { owned = {}, level = 0 }
+		t.expect(FM.processRate(st) == math.min(F.BeltRate[1], F.SqueezeRate[1]), "tier 1")
+		st.owned.sqz2 = true
+		st.owned.sqz3 = true
+		t.expect(FM.tier(st, "squeezer") == 3, "highest squeezer tier")
+		t.expect(FM.processRate(st) == math.min(F.BeltRate[1], F.SqueezeRate[3]), "belt caps it")
+		local before = FM.machineMult(st)
+		st.owned.upg1 = true
+		t.expect(math.abs(FM.machineMult(st) / before - F.UpgraderMult[1]) < 1e-9, "upgrader multiplies")
+		t.expect(FM.storageCap({ owned = { store2 = true }, level = 0 }) == F.StorageCap[2], "storage tier")
+	end)
+
+	t.test("numbers format up to decillions, never 1e+", function()
+		t.expect(Format.abbrev(100000) == "100K", "100K got " .. Format.abbrev(100000))
+		t.expect(Format.abbrev(270000) == "270K", "270K")
+		t.expect(Format.abbrev(500e6) == "500M", "500M")
+		local big = Format.abbrev(3.2e33)
+		t.expect(big == "3.2Dc", "decillions got " .. big)
+		t.expect(not string.find(Format.abbrev(FM.price(8, "gate")), "e", 1, true), "stage 8 gate")
 	end)
 end

@@ -1,67 +1,131 @@
 --!strict
--- The 24 squishies (DESIGN 4.8). income = coins/s at Normal size, before multipliers.
--- Optional look flags: mat (Roblox material for the body), glass (transparency), neon (accent
--- parts glow), rainbow (body colour cycles), fx (particle name on the model).
-export type Species = {
-	id: string,
-	name: string,
-	rarity: string,
-	body: string,
-	color: string,
-	acc: string?,
-	scale: number,
-	income: number,
-	mat: string?,
-	transparency: number?,
-	rainbow: boolean?,
-	fx: string?,
+-- The 8 squishy types (one per stage) and their 6 subtypes, one per rarity (DESIGN "The 8
+-- stages"). Plain data: the map build and the tests read it too.
+export type Sub = { id: string, name: string, color: string, accent: string, rarity: number }
+export type Type = { id: string, name: string, size: number, shape: string, pitch: number, subs: { Sub } }
+
+local Rarities = {
+	{ name = "Common", weight = 55, mult = 1, color = "#B8C4D6" },
+	{ name = "Uncommon", weight = 25, mult = 2, color = "#4CD964" },
+	{ name = "Rare", weight = 12, mult = 5, color = "#3EC5FF" },
+	{ name = "Epic", weight = 6, mult = 15, color = "#9B5CFF" },
+	{ name = "Legendary", weight = 1.8, mult = 60, color = "#FF8A3D" },
+	{ name = "Mythic", weight = 0.2, mult = 300, color = "#FF2E88" },
 }
 
-local S = {}
-
-S.Bodies = { "bun", "loaf", "bean", "blob" }
-S.SizeNames = { "Normal", "Chonky", "Mega" }
-S.SizeMult = { 1, 4, 16 }
-S.SizeScale = { 1, 1.4, 1.9 }
-
-S.List = {
-	{ id = "bao_bun", name = "Bao Bun", rarity = "Common", body = "bun", color = "#FFF4E0", acc = "acc_steam", scale = 1.0, income = 1 },
-	{ id = "mochi_blob", name = "Mochi Blob", rarity = "Common", body = "blob", color = "#FFD6E8", scale = 1.0, income = 1 },
-	{ id = "jelly_bean", name = "Jelly Bean", rarity = "Common", body = "bean", color = "#FF6B6B", scale = 1.0, income = 1.5 },
-	{ id = "marshmallow", name = "Marshmallow", rarity = "Common", body = "bun", color = "#FFFFFF", acc = "acc_toasted", scale = 0.9, income = 1.5 },
-
-	{ id = "strawberry_puff", name = "Strawberry Puff", rarity = "Uncommon", body = "bun", color = "#FF4F6E", acc = "acc_strawberry", scale = 1.0, income = 4 },
-	{ id = "peach_loaf", name = "Peach Loaf", rarity = "Uncommon", body = "loaf", color = "#FFB38A", acc = "acc_leaf", scale = 1.0, income = 4 },
-	{ id = "cloud_puff", name = "Cloud Puff", rarity = "Uncommon", body = "blob", color = "#E6F7FF", acc = "acc_raindrop", scale = 1.0, income = 5 },
-	{ id = "froggy_jelly", name = "Froggy Jelly", rarity = "Uncommon", body = "bean", color = "#7CF25A", acc = "acc_frog_eyes", scale = 1.0, income = 5 },
-
-	{ id = "boba_bear", name = "Boba Bear", rarity = "Rare", body = "bun", color = "#E8C9A0", acc = "acc_boba", scale = 1.0, income = 14 },
-	{ id = "avocado_pal", name = "Avocado Pal", rarity = "Rare", body = "bean", color = "#9BE36D", acc = "acc_avocado", scale = 1.0, income = 15 },
-	{ id = "sushi_roll", name = "Sushi Roll", rarity = "Rare", body = "bun", color = "#FFFFFF", acc = "acc_sushi", scale = 1.0, income = 16 },
-	{ id = "taco_pup", name = "Taco Pup", rarity = "Rare", body = "loaf", color = "#FFD23F", acc = "acc_taco", scale = 1.0, income = 18 },
-
-	{ id = "donut_dragon", name = "Donut Dragon", rarity = "Epic", body = "loaf", color = "#FF4FA3", acc = "acc_donut_dragon", scale = 1.1, income = 50 },
-	{ id = "cupcake_cat", name = "Cupcake Cat", rarity = "Epic", body = "loaf", color = "#FFE3F1", acc = "acc_cupcake", scale = 1.1, income = 55 },
-	{ id = "octo_jelly", name = "Octo Jelly", rarity = "Epic", body = "blob", color = "#B78CFF", acc = "acc_tentacles", scale = 1.1, income = 60 },
-	{ id = "unicorn_puff", name = "Unicorn Puff", rarity = "Epic", body = "bun", color = "#FFFFFF", acc = "acc_unicorn", scale = 1.1, income = 65 },
-
-	{ id = "galaxy_cat", name = "Galaxy Cat", rarity = "Legendary", body = "loaf", color = "#2B1B4A", scale = 1.25, income = 180, fx = "stars" },
-	{ id = "crown_cake", name = "Crown Cake", rarity = "Legendary", body = "bun", color = "#FFE3F1", acc = "acc_crown", scale = 1.25, income = 200 },
-	{ id = "lava_mochi", name = "Lava Mochi", rarity = "Legendary", body = "blob", color = "#FF5A1F", acc = "acc_lava_cracks", scale = 1.25, income = 220, fx = "embers" },
-	{ id = "crystal_bunny", name = "Crystal Bunny", rarity = "Legendary", body = "bean", color = "#BFF3FF", acc = "acc_bunny_ears", scale = 1.25, income = 240, mat = "Glass", transparency = 0.2 },
-
-	{ id = "prism_blob", name = "Prism Blob", rarity = "Mythic", body = "blob", color = "#FF4FA3", acc = "acc_prism", scale = 1.4, income = 700, rainbow = true, fx = "prism" },
-	{ id = "golden_bao", name = "Golden Bao", rarity = "Mythic", body = "bun", color = "#FFD23F", acc = "acc_gold_steam", scale = 1.4, income = 800 },
-	{ id = "cosmic_whale", name = "Cosmic Whale", rarity = "Mythic", body = "loaf", color = "#3A2E8C", acc = "acc_star_spout", scale = 1.5, income = 900, fx = "nebula" },
-	{ id = "mega_mochi", name = "Mega Mochi", rarity = "Mythic", body = "blob", color = "#FFD6E8", acc = "acc_party_hat", scale = 2.0, income = 1000 },
-} :: { Species }
-
-S.ById = {} :: { [string]: Species }
-S.ByRarity = {} :: { [string]: { Species } }
-for _, s in S.List do
-	S.ById[s.id] = s
-	S.ByRarity[s.rarity] = S.ByRarity[s.rarity] or {}
-	table.insert(S.ByRarity[s.rarity], s)
+-- each row: id, name, body colour, accent (garnish) colour
+local function subs(prefix: string, rows: { { string } }): { Sub }
+	local out = {}
+	for i, r in rows do
+		table.insert(out, { id = prefix .. "_" .. r[1], name = r[2], color = r[3], accent = r[4], rarity = i })
+	end
+	return out
 end
 
-return S
+local Types: { Type } = {
+	{
+		id = "dumpling", name = "Dumpling", size = 1.5, shape = "dumpling", pitch = 1.15,
+		subs = subs("dumpling", {
+			{ "plain", "Plain Dumpling", "#FFF1DA", "#F2D3A0" },
+			{ "pork", "Pork Pleat", "#F7C9A4", "#E0976A" },
+			{ "shrimp", "Shrimp Pink", "#FFB3C8", "#FF5C7A" },
+			{ "matcha", "Matcha Dumpling", "#A8E07A", "#5CC95A" },
+			{ "golden", "Golden Har Gow", "#FFD23F", "#FF8A3D" },
+			{ "rainbow", "Rainbow Bao", "#FF9EC7", "#3EC5FF" },
+		}),
+	},
+	{
+		id = "butter", name = "Butter", size = 2, shape = "block", pitch = 1.05,
+		subs = subs("butter", {
+			{ "salted", "Salted Butter", "#FFE98A", "#FFF1DA" },
+			{ "honey", "Honey Butter", "#FFC94A", "#FF8A3D" },
+			{ "strawberry", "Strawberry Butter", "#FFB3C8", "#FF4FA3" },
+			{ "herb", "Garlic Herb", "#E8F2A0", "#5CC95A" },
+			{ "ghee", "Golden Ghee", "#FFD23F", "#FFFFFF" },
+			{ "rainbow", "Rainbow Butter", "#FFE98A", "#9B5CFF" },
+		}),
+	},
+	{
+		id = "boba", name = "Popping Boba", size = 2.5, shape = "pearl", pitch = 1.3,
+		subs = subs("boba", {
+			{ "classic", "Classic Pearl", "#6B4A3A", "#B56F4E" },
+			{ "taro", "Taro Pearl", "#C9A6F2", "#9B5CFF" },
+			{ "mango", "Mango Pop", "#FFB13F", "#FFD23F" },
+			{ "lychee", "Lychee Pop", "#FFE3EC", "#FF4FA3" },
+			{ "brown_sugar", "Golden Brown Sugar", "#E0A040", "#FFD23F" },
+			{ "galaxy", "Galaxy Pearl", "#5A3FC9", "#3EC5FF" },
+		}),
+	},
+	{
+		id = "mochi", name = "Mochi", size = 3.2, shape = "mochi", pitch = 0.95,
+		subs = subs("mochi", {
+			{ "plain", "Plain Mochi", "#FFFFFF", "#FFF1DA" },
+			{ "sakura", "Sakura Mochi", "#FFC2DA", "#FF5C7A" },
+			{ "matcha", "Matcha Mochi", "#9ED67A", "#3E9E4A" },
+			{ "ube", "Ube Mochi", "#B58AF0", "#9B5CFF" },
+			{ "kinako", "Golden Kinako", "#F2C46A", "#FFD23F" },
+			{ "rainbow", "Rainbow Daifuku", "#FFB3D9", "#7CF25A" },
+		}),
+	},
+	{
+		id = "gummy", name = "Gummy", size = 4, shape = "bear", pitch = 1.0,
+		subs = subs("gummy", {
+			{ "cherry", "Cherry Gummy", "#FF5C7A", "#FFFFFF" },
+			{ "lime", "Lime Gummy", "#7CF25A", "#FFFFFF" },
+			{ "blue", "Blue Raspberry", "#3EC5FF", "#FFFFFF" },
+			{ "grape", "Grape Gummy", "#9B5CFF", "#FFFFFF" },
+			{ "honey", "Golden Honey Gummy", "#FFD23F", "#FF8A3D" },
+			{ "sour", "Rainbow Sour", "#FF4FA3", "#FFD23F" },
+		}),
+	},
+	{
+		id = "cloud", name = "Cloud", size = 5, shape = "cloud", pitch = 0.85,
+		subs = subs("cloud", {
+			{ "puffy", "Puffy Cloud", "#F4F7FF", "#A9BAD6" },
+			{ "sunset", "Sunset Cloud", "#FFC29E", "#FF8A3D" },
+			{ "mint", "Mint Cloud", "#B8F5DA", "#5CC95A" },
+			{ "thunder", "Thunder Cloud", "#8C96B8", "#FFD23F" },
+			{ "golden", "Golden Hour", "#FFE07A", "#FFFFFF" },
+			{ "aurora", "Aurora Cloud", "#A6F0FF", "#9B5CFF" },
+		}),
+	},
+	{
+		id = "crystal", name = "Crystal", size = 6, shape = "gem", pitch = 1.2,
+		subs = subs("crystal", {
+			{ "quartz", "Quartz", "#F0EAFF", "#A9BAD6" },
+			{ "amethyst", "Amethyst", "#B57CFF", "#9B5CFF" },
+			{ "sapphire", "Sapphire", "#4A8CFF", "#3EC5FF" },
+			{ "emerald", "Emerald", "#3ED68A", "#7CF25A" },
+			{ "topaz", "Golden Topaz", "#FFC93F", "#FF8A3D" },
+			{ "prism", "Prism Crystal", "#FFFFFF", "#FF4FA3" },
+		}),
+	},
+	{
+		id = "galaxy", name = "Galaxy", size = 8, shape = "planet", pitch = 0.75,
+		subs = subs("galaxy", {
+			{ "moonlet", "Moonlet", "#C9CDE0", "#8C96B8" },
+			{ "nebula", "Nebula", "#7A4AD6", "#FF4FA3" },
+			{ "comet", "Comet", "#5ACFFF", "#FFFFFF" },
+			{ "supernova", "Supernova", "#FF6A3D", "#FFD23F" },
+			{ "star", "Golden Star", "#FFD23F", "#FFFFFF" },
+			{ "cosmic", "Cosmic Rainbow", "#2E2468", "#7CF25A" },
+		}),
+	},
+}
+
+local ById: { [string]: Sub } = {}
+for _, t in Types do
+	for _, s in t.subs do
+		ById[s.id] = s
+	end
+end
+
+return {
+	Rarities = Rarities,
+	Types = Types,
+	ById = ById,
+	GiantChance = 0.01, -- a separate roll: 2.5x size, x5 value
+	GiantSize = 2.5,
+	GiantValue = 5,
+	LuckRarityFrom = 3, -- luck multiplies the weights of Rare and above only
+}

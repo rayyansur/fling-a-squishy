@@ -6,13 +6,10 @@ local Analytics = {}
 
 Analytics.Funnel = {
 	"Joined",
-	"FirstFling",
-	"FirstBounce",
-	"FirstSquishyArrived",
-	"FirstSqueeze",
-	"FirstMerge",
-	"FirstUpgrade",
-	"TutorialDone",
+	"FirstThrow",
+	"FirstBuy",
+	"FirstLevel",
+	"Stage2",
 }
 
 local logged: { [Player]: { [number]: boolean } } = {}
@@ -34,7 +31,7 @@ function Analytics.source(player: Player, amount: number, balance: number, name:
 		return
 	end
 	pcall(function()
-		AnalyticsService:LogEconomyEvent(player, Enum.AnalyticsEconomyFlowType.Source, "Coins", math.floor(amount), math.floor(balance), Enum.AnalyticsEconomyTransactionType.Gameplay.Name, name)
+		AnalyticsService:LogEconomyEvent(player, Enum.AnalyticsEconomyFlowType.Source, "Cash", math.floor(amount), math.floor(balance), Enum.AnalyticsEconomyTransactionType.Gameplay.Name, name)
 	end)
 end
 
@@ -43,7 +40,7 @@ function Analytics.sink(player: Player, amount: number, balance: number, name: s
 		return
 	end
 	pcall(function()
-		AnalyticsService:LogEconomyEvent(player, Enum.AnalyticsEconomyFlowType.Sink, "Coins", math.floor(amount), math.floor(balance), Enum.AnalyticsEconomyTransactionType.Shop.Name, name)
+		AnalyticsService:LogEconomyEvent(player, Enum.AnalyticsEconomyFlowType.Sink, "Cash", math.floor(amount), math.floor(balance), Enum.AnalyticsEconomyTransactionType.Shop.Name, name)
 	end)
 end
 

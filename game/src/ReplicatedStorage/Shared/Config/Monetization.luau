@@ -1,16 +1,17 @@
 --!strict
--- Game passes + products live in game/monetization.json (CI fills the ids); effects here.
+-- Effects of the passes + products in game/monetization.json (CI fills the ids). The keys are
+-- v1's; their effects are the factory's (DESIGN "Monetization").
 return {
-	CoinsPassMult = 2,
-	AutoFlingInterval = 1.5,
-	AutoFlingCharge = 0.8,
-	AutoSqueezeInterval = 10,
+	CashPassMult = 2, -- coins_2x: all squeeze cash
+	SuperThrowCatch = 2, -- auto_fling: manual throws catch x2 ...
+	SuperThrowSpeed = 1.25, -- ... and every auto thrower is 25% faster
+	TurboSqueeze = 1.5, -- auto_squeeze: every squeezer handles 1.5x as many
 	PartyMult = 2,
 	PartyMinutes = 5,
 	PartyMaxMinutes = 30,
-	CoinPacks = {
-		coin_bag = { floor = 5000, minutes = 10 },
-		coin_jar = { floor = 25000, minutes = 45 },
-		coin_tub = { floor = 120000, minutes = 180 },
+	CashPacks = { -- minutes of the player's current income, with a floor
+		coin_bag = { minutes = 10, floor = 500 },
+		coin_jar = { minutes = 45, floor = 2500 },
+		coin_tub = { minutes = 180, floor = 12000 },
 	},
 }

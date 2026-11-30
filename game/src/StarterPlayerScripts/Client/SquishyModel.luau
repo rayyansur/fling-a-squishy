@@ -1,192 +1,123 @@
 --!strict
--- Builds a squishy Model from the templates in ReplicatedStorage.Assets: the species' body
--- (recoloured "Body" part + the shared face), its accessory, size scale, Glitter sparkle.
--- Bodies and accessories share one Pin bounding box, so they line up at the same pivot.
+-- Client-only squishy visuals: soft round shapes per type (dumpling, butter block, pearl, mochi,
+-- gummy bear, cloud, gem, planet), the same face on every one (two ink eyes with a white dot,
+-- blush). Anchored, no collisions, no shadows: belts and fields draw many of these.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Mod = require(ReplicatedStorage.Shared.Util.Modifier)
-local S, Z = Config.Squishies, Config.Zones
+
+local S = Config.Squishies
+local INK = Color3.fromHex("#2B1B4A")
+local BLUSH = Color3.fromHex("#FF5C7A")
 
 local SquishyModel = {}
 
--- studs: a Normal squishy at species scale 1 is about this wide
-SquishyModel.BASE_WIDTH = 2
-
-local assets = ReplicatedStorage:WaitForChild("Assets")
-local rainbowParts: { BasePart } = {}
-
-local function template(folder: string, name: string): Model?
-	local f = assets:FindFirstChild(folder)
-	return f and f:FindFirstChild(name) :: Model?
-end
-
-local function stripPins(m: Instance)
-	for _, d in m:GetDescendants() do
-		if d:IsA("BasePart") and d.Name == "Pin" then
-			d:Destroy()
-		end
+local stageOfSub: { [string]: number } = {}
+for k, t in S.Types do
+	for _, sub in t.subs do
+		stageOfSub[sub.id] = k
 	end
 end
+SquishyModel.stageOf = stageOfSub
 
-local FX = {
-	stars = { color = Color3.fromHex("#FFF6A8"), rate = 4, size = 0.25 },
-	embers = { color = Color3.fromHex("#FF8A3D"), rate = 6, size = 0.2 },
-	prism = { color = Color3.fromHex("#FFFFFF"), rate = 6, size = 0.3 },
-	nebula = { color = Color3.fromHex("#B78CFF"), rate = 5, size = 0.35 },
-	glitter = { color = Color3.fromHex("#FFFFFF"), rate = 5, size = 0.22 },
-	galactic = { color = Color3.fromHex("#C9B8FF"), rate = 10, size = 0.3 },
-	giant = { color = Color3.fromHex("#FFD23F"), rate = 3, size = 0.35 },
-}
-
-local function sparkle(parent: BasePart, kind: string)
-	local f = FX[kind]
-	if not f then
-		return
-	end
-	local pe = Instance.new("ParticleEmitter")
-	pe.Name = "Sparkle"
-	pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	pe.Color = ColorSequence.new(f.color)
-	pe.Size = NumberSequence.new(f.size)
-	pe.Lifetime = NumberRange.new(0.6, 1.2)
-	pe.Rate = f.rate
-	pe.Speed = NumberRange.new(0.5, 1.5)
-	pe.SpreadAngle = Vector2.new(180, 180)
-	pe.LightEmission = 0.8
-	pe.Parent = parent
+local function part(m: Model, name: string, shape: Enum.PartType, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Shape = shape
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = mat or Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = m
+	return p
 end
 
--- height of a squishy model in studs (for billboards / pops)
-function SquishyModel.height(speciesId: string, size: number, mod: string?): number
-	local sp = S.ById[speciesId]
-	return 2 * (sp and sp.scale or 1) * S.SizeScale[size or 1] * Mod.scale(Z, mod)
+-- a ball part squashed with a SpecialMesh (scale relative to the part's size)
+local function blob(m: Model, name: string, d: number, scale: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?): Part
+	local p = part(m, name, Enum.PartType.Ball, Vector3.new(d, d, d), cf, color, mat)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Scale = scale
+	mesh.Parent = p
+	return p
 end
 
-function SquishyModel.width(speciesId: string, size: number, mod: string?): number
-	local sp = S.ById[speciesId]
-	return SquishyModel.BASE_WIDTH * (sp and sp.scale or 1) * S.SizeScale[size or 1] * Mod.scale(Z, mod)
+-- build a squishy for a subtype id; size in studs (giant already applied)
+function SquishyModel.new(subId: string, size: number?): Model
+	local k = stageOfSub[subId] or 1
+	local t = S.Types[k]
+	local sub = S.ById[subId] or t.subs[1]
+	local d = size or t.size
+	local body = Color3.fromHex(sub.color)
+	local accent = Color3.fromHex(sub.accent)
+	local m = Instance.new("Model")
+	m.Name = "Squishy"
+	m:SetAttribute("Sub", sub.id)
+	local c = CFrame.new()
+	local faceY, faceZ = 0.05 * d, -0.48 * d
+	local root: Part
+	local shape = t.shape
+	if shape == "dumpling" then
+		root = blob(m, "Body", d, Vector3.new(1, 0.72, 1), c, body)
+		for i = -2, 2 do
+			blob(m, "Pleat", d * 0.22, Vector3.new(1, 1.4, 0.7), c * CFrame.new(i * d * 0.11, d * 0.34, 0.05 * d), accent)
+		end
+		faceY = -0.02 * d
+	elseif shape == "block" then
+		root = part(m, "Body", Enum.PartType.Block, Vector3.new(d, d * 0.72, d * 0.86), c, body)
+		blob(m, "Pat", d * 0.5, Vector3.new(1, 0.35, 1), c * CFrame.new(0, d * 0.38, 0), accent)
+		faceZ = -0.44 * d
+	elseif shape == "pearl" then
+		root = blob(m, "Body", d, Vector3.new(1, 0.95, 1), c, body, Enum.Material.Glass)
+		root.Transparency = 0.05
+		blob(m, "Shine", d * 0.28, Vector3.new(1, 0.6, 0.5), c * CFrame.new(-d * 0.2, d * 0.28, -d * 0.36), Color3.new(1, 1, 1))
+	elseif shape == "mochi" then
+		root = blob(m, "Body", d, Vector3.new(1, 0.68, 1), c, body)
+		blob(m, "Dust", d * 0.6, Vector3.new(1, 0.25, 1), c * CFrame.new(0, d * 0.32, 0), accent)
+		faceY = -0.03 * d
+	elseif shape == "bear" then
+		root = blob(m, "Body", d * 0.8, Vector3.new(1, 0.9, 0.9), c * CFrame.new(0, -d * 0.2, 0), body, Enum.Material.Glass)
+		local head = blob(m, "Head", d * 0.66, Vector3.new(1, 0.95, 0.95), c * CFrame.new(0, d * 0.28, 0), body, Enum.Material.Glass)
+		head.Transparency = 0.1
+		root.Transparency = 0.1
+		for _, s in { -1, 1 } do
+			blob(m, "Ear", d * 0.24, Vector3.new(1, 1, 0.7), c * CFrame.new(s * d * 0.24, d * 0.58, 0), body, Enum.Material.Glass)
+		end
+		faceY, faceZ = 0.3 * d, -0.3 * d
+	elseif shape == "cloud" then
+		root = blob(m, "Body", d * 0.8, Vector3.new(1, 0.85, 0.9), c, body)
+		for _, o in { { -0.38, -0.08 }, { 0.38, -0.08 }, { 0, 0.3 } } do
+			blob(m, "Puff", d * 0.55, Vector3.new(1, 0.9, 0.9), c * CFrame.new(o[1] * d, o[2] * d, 0.05 * d), body)
+		end
+		blob(m, "Tint", d * 0.4, Vector3.new(1, 0.5, 0.9), c * CFrame.new(0, -0.3 * d, 0), accent)
+		faceZ = -0.38 * d
+	elseif shape == "gem" then
+		root = part(m, "Body", Enum.PartType.Block, Vector3.new(d * 0.7, d * 0.7, d * 0.7), c * CFrame.Angles(math.rad(45), 0, math.rad(45)), body, Enum.Material.Glass)
+		root.Transparency = 0.15
+		part(m, "Core", Enum.PartType.Ball, Vector3.new(d * 0.45, d * 0.45, d * 0.45), c, accent, Enum.Material.Neon)
+		faceZ = -0.42 * d
+	else -- planet
+		root = blob(m, "Body", d * 0.85, Vector3.new(1, 1, 1), c, body)
+		local ring = part(m, "Ring", Enum.PartType.Cylinder, Vector3.new(0.12 * d, d * 1.35, d * 1.35), c * CFrame.Angles(0, 0, math.rad(90 - 18)), accent, Enum.Material.Neon)
+		ring.Transparency = 0.25
+		faceZ = -0.42 * d
+	end
+	-- the face (front is -Z)
+	for _, s in { -1, 1 } do
+		blob(m, "Eye", d * 0.14, Vector3.new(0.8, 1.15, 0.6), c * CFrame.new(s * d * 0.15, faceY + d * 0.05, faceZ), INK)
+		blob(m, "EyeDot", d * 0.05, Vector3.new(1, 1, 0.5), c * CFrame.new(s * d * 0.15 - d * 0.02, faceY + d * 0.09, faceZ - d * 0.04), Color3.new(1, 1, 1))
+		local cheek = blob(m, "Blush", d * 0.13, Vector3.new(1.3, 0.7, 0.4), c * CFrame.new(s * d * 0.27, faceY - d * 0.05, faceZ + d * 0.04), BLUSH)
+		cheek.Transparency = 0.35
+	end
+	m.PrimaryPart = root
+	return m
 end
-
--- a see-through shell just outside the body (Shiny rim, Galactic force field)
-local function shell(root: BasePart, model: Model, name: string, material: Enum.Material, color: Color3, t: number, grow: number)
-	local rim = root:Clone()
-	rim:ClearAllChildren()
-	rim.Name = name
-	rim.Material = material
-	rim.Color = color
-	rim.Transparency = t
-	rim.Size = root.Size * grow
-	rim.CFrame = root.CFrame
-	rim.Parent = model
-end
-
--- returns an anchored, non-colliding Model pivoted at its base centre
-function SquishyModel.build(speciesId: string, size: number?, glitter: boolean?, mod: string?): Model
-	mod = Mod.clean(Z, mod)
-	local sp = S.ById[speciesId] or S.List[1]
-	local model = Instance.new("Model")
-	model.Name = sp.id
-	local body = template("Bodies", "body_" .. sp.body)
-	local root: BasePart? = nil
-	if body then
-		for _, c in body:GetChildren() do
-			if c:IsA("BasePart") then
-				local p = c:Clone()
-				if p.Name == "Body" or p.Name == "Placeholder" then
-					p.Color = if mod == "galactic" then Color3.fromHex("#3A2A8C") else Color3.fromHex(sp.color)
-					if sp.mat then
-						p.Material = (Enum.Material :: any)[sp.mat]
-					end
-					if sp.transparency then
-						p.Transparency = sp.transparency
-					end
-					if sp.rainbow then
-						table.insert(rainbowParts, p)
-					end
-					root = p
-				end
-				p.Parent = model
-			end
-		end
-	end
-	if sp.acc then
-		local acc = template("Accessories", sp.acc)
-		if acc then
-			for _, c in acc:GetChildren() do
-				if c:IsA("BasePart") and c.Name ~= "Placeholder" then
-					c:Clone().Parent = model
-				end
-			end
-		end
-	end
-	stripPins(model)
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.CastShadow = false
-		end
-	end
-	if not root then
-		root = model:FindFirstChildWhichIsA("BasePart")
-	end
-	if root then
-		model.PrimaryPart = root
-	end
-	-- the templates are authored at scale 1 = BASE_WIDTH studs wide; pivot at the base
-	local cf, bbox = model:GetBoundingBox()
-	local base = cf * CFrame.new(0, -bbox.Y / 2, 0)
-	-- with a PrimaryPart the model's pivot IS the primary part's pivot (WorldPivot is ignored),
-	-- so set it through PivotOffset or everything sits half sunk into the shelf
-	if root then
-		root.PivotOffset = root.CFrame:ToObjectSpace(base)
-	else
-		model.WorldPivot = base
-	end
-	local s = (sp.scale or 1) * S.SizeScale[size or 1] * Mod.scale(Z, mod)
-	if s ~= 1 and #model:GetChildren() > 0 then
-		model:ScaleTo(s)
-	end
-	if root then
-		if sp.fx then
-			sparkle(root, sp.fx)
-		end
-		if glitter then
-			sparkle(root, "glitter")
-			shell(root, model, "GlitterRim", Enum.Material.Neon, Color3.fromHex("#FFF6A8"), 0.82, 1.06)
-		end
-		if mod == "galactic" then
-			sparkle(root, "galactic")
-			sparkle(root, "stars")
-			shell(root, model, "GalaxyShell", Enum.Material.ForceField, Color3.fromHex("#9B7CFF"), 0, 1.12)
-		elseif mod == "giant" then
-			sparkle(root, "giant")
-		end
-	end
-	model:SetAttribute("Mod", mod or "")
-	model:SetAttribute("Species", sp.id)
-	model:SetAttribute("Size", size or 1)
-	return model
-end
-
--- the Prism Blob body cycles through the rainbow
-RunService.Heartbeat:Connect(function()
-	if #rainbowParts == 0 then
-		return
-	end
-	local c = Color3.fromHSV((os.clock() * 0.25) % 1, 0.55, 1)
-	for i = #rainbowParts, 1, -1 do
-		local p = rainbowParts[i]
-		if p.Parent then
-			p.Color = c
-		else
-			table.remove(rainbowParts, i)
-		end
-	end
-end)
 
 return SquishyModel

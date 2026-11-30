@@ -1,353 +1,339 @@
 --!strict
--- HUD (DESIGN 7.2): stat pills, menu buttons, FLING with its power ring, SQUEEZE with its ready
--- ring, Auto-Merge chip, hint chip, announcement banner. Other modules drive it through the API.
+-- The HUD (DESIGN "UI"): cash (huge) and $/s bottom-left, one goal pill top-centre, a 2-column
+-- menu on the left (Shop, Home, Settings), toasts, and the stage-unlock title card. Friendly and
+-- sparse: the factory is the show.
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local TextChatService = game:GetService("TextChatService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Theme = require(ReplicatedStorage.Shared.Theme)
+local Attr = require(ReplicatedStorage.Shared.Util.Attr)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Theme = require(ReplicatedStorage.Shared.Theme)
 local Net = require(ReplicatedStorage.Kit.Net)
-local Candy = require(script.Parent.Candy)
+local Icon = require(ReplicatedStorage.Kit.Icon)
+local StoreUI = require(ReplicatedStorage.Kit.StoreUI)
+local Sound = require(script.Parent.Sound)
+local Fx = require(script.Parent.Fx)
 
-local P, F = Theme.Palette, Theme.Fonts
-local E = Config.Economy
-local player = Players.LocalPlayer
+local P = Theme.Palette
+local F = Config.Factory
 
 local Hud = {}
-Hud.buttons = {} :: { [string]: GuiObject }
-Hud.panels = {} :: { [string]: (string?) -> () } -- name -> open(tab)
-Hud.ready = false
+local player = Players.LocalPlayer
 
 local gui: ScreenGui
-local coinsLabel: TextLabel
-local rateLabel: TextLabel
-local shelfLabel: TextLabel
-local spLabel: TextLabel
-local hintChip: Frame
-local hintLabel: TextLabel
-local flingRing: { Frame } = {}
-local squeezeRing: { Frame } = {}
-local flingLabel: TextLabel
-local awayPill: Frame
-local squeezeLabel: TextLabel
-local autoChip: Candy.Button
-local banner: Frame
-local bannerLabel: TextLabel
+local toastList: Frame
 
-local RING = 40
-
--- a ring of segments around a circle; returns the segment frames
-local function ring(parent: GuiObject, diameter: number, thickness: number): { Frame }
-	local segs = {}
-	local r = diameter / 2 + thickness / 2 + 4
-	for i = 1, RING do
-		local a = (i - 0.5) / RING * math.pi * 2 - math.pi / 2
-		local seg = Candy.make("Frame", {
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(thickness, math.ceil(2 * math.pi * r / RING) + 2),
-			Position = UDim2.new(0.5, math.cos(a) * r, 0.5, math.sin(a) * r),
-			Rotation = math.deg(a),
-			BorderSizePixel = 0,
-			BackgroundColor3 = Color3.fromHex("#E8E1F5"),
-			ZIndex = 0,
-			Parent = parent,
-		})
-		table.insert(segs, seg)
+------------------------------------------------------------------ helpers
+local function icon(parent: Instance, name: string, size: number, pos: UDim2?, fallback: string): GuiObject
+	if Icon.has(name) then
+		return Icon.new(name, { Size = UDim2.fromOffset(size, size), Position = pos or UDim2.new(), Parent = parent, BackgroundTransparency = 1 })
 	end
-	return segs
+	return Theme.label(parent, fallback, { Size = UDim2.fromOffset(size, size), Position = pos or UDim2.new() })
 end
 
-local function chargeColor(f: number): Color3
-	if f < 0.5 then
-		return P.lime:Lerp(P.lemon, f / 0.5)
-	end
-	return P.lemon:Lerp(P.pink, (f - 0.5) / 0.5)
+-- a chunky menu button: coloured face with a lip, picture + label
+local function menuButton(parent: Instance, name: string, label: string, iconName: string, fallback: string, colors: { Color3 }, onClick: () -> ()): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Text = ""
+	b.AutoButtonColor = false
+	b.BackgroundColor3 = colors[2]
+	b.Size = UDim2.fromOffset(84, 84)
+	b.BorderSizePixel = 0
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, Theme.Corner.medium)
+	c.Parent = b
+	local s = Instance.new("UIStroke")
+	s.Color = P.ink
+	s.Thickness = Theme.Stroke
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = b
+	local face = Theme.box(b, colors[1], Theme.Corner.medium, { Size = UDim2.new(1, 0, 1, -5), Name = "Face" });
+	(face:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+	icon(face, iconName, 46, UDim2.new(0.5, -23, 0, 5), fallback)
+	Theme.label(face, label, { Size = UDim2.new(1, -8, 0, 22), Position = UDim2.new(0, 4, 1, -26), Name = "Label" })
+	b.Parent = parent
+	b.MouseButton1Down:Connect(function()
+		face.Position = UDim2.fromOffset(0, 4)
+	end)
+	b.MouseButton1Up:Connect(function()
+		face.Position = UDim2.new()
+	end)
+	b.MouseLeave:Connect(function()
+		face.Position = UDim2.new()
+	end)
+	b.Activated:Connect(function()
+		Sound.play("click", 1, 4, 0.2)
+		onClick()
+	end)
+	return b
 end
 
-local flingState = "loading"
-local reloading = false
-
--- fill the FLING ring to `charge` (0..1); the sweet spot segments are always gold
-function Hud.setCharge(charge: number)
-	reloading = false
-	if flingLabel and flingState == "ready" then
-		flingLabel.Text = if charge >= Config.Game.SweetSpot then "NOW!" else "THROW"
+------------------------------------------------------------------ toasts
+function Hud.toast(text: string, color: Color3?, seconds: number?)
+	local f = Theme.box(toastList, color or P.white, Theme.Corner.medium, { Size = UDim2.fromOffset(420, 46), BackgroundTransparency = 0 })
+	local label = Theme.label(f, text, { Size = UDim2.new(1, -20, 1, -10), Position = UDim2.fromOffset(10, 5) })
+	if not color or color == P.white then
+		label.TextColor3 = P.ink;
+		(label:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
-	for i, seg in flingRing do
-		local f = (i - 0.5) / RING
-		local sweet = f >= Config.Game.SweetSpot
-		if f <= charge then
-			seg.BackgroundColor3 = if sweet then P.lemon else chargeColor(f)
-			seg.BackgroundTransparency = 0
-		else
-			seg.BackgroundColor3 = if sweet then Color3.fromHex("#FFE89A") else Color3.fromHex("#E8E1F5")
-			seg.BackgroundTransparency = 0
-		end
-	end
-end
-
--- the next squishy loading after a throw: the ring refills in grape (`frac` 0..1)
-function Hud.setReload(frac: number)
-	reloading = true
-	if flingLabel and flingState == "ready" then
-		flingLabel.Text = "LOADING"
-	end
-	for i, seg in flingRing do
-		local f = (i - 0.5) / RING
-		seg.BackgroundColor3 = if f <= frac then P.grape else Color3.fromHex("#E8E1F5")
-		seg.BackgroundTransparency = 0
-	end
-end
-
--- a little pop when the next squishy is loaded
-function Hud.popFling()
-	local btn = Hud.buttons.Fling
-	if not btn then
-		return
-	end
-	local s = btn:FindFirstChildOfClass("UIScale") or Candy.make("UIScale", { Parent = btn })
-	s.Scale = 1.08
-	TweenService:Create(s, Candy.POP, { Scale = 1 }):Play()
-end
-
--- "ready" | "away" | "busy" | "loading"
-function Hud.setFlingState(state: string)
-	flingState = state
-	local fling = Hud.buttons.Fling
-	if not fling then
-		return
-	end
-	fling.Visible = state ~= "away"
-	awayPill.Visible = state == "away"
-	local face = fling:FindFirstChild("Face") :: GuiObject?
-	local lip = fling:FindFirstChild("Lip") :: GuiObject?
-	if face and lip then
-		local kind = if state == "ready" then Theme.Buttons.primary else Theme.Buttons.disabled
-		face.BackgroundColor3 = kind[1]
-		lip.BackgroundColor3 = kind[2]
-	end
-	flingLabel.Text = if state == "busy" then "Squishies incoming…" elseif state == "loading" then "Loading…" elseif reloading then "LOADING" else "THROW"
-	flingLabel.TextScaled = true
-end
-
-function Hud.setSqueeze(ready: number, total: number)
-	squeezeLabel.Text = "SQUEEZE ×" .. ready
-	local frac = if total > 0 then ready / total else 0
-	for i, seg in squeezeRing do
-		seg.BackgroundColor3 = if (i - 0.5) / RING <= frac then P.lime else Color3.fromHex("#E8E1F5")
-	end
-	local btn = Hud.buttons.Squeeze
-	local pulsing = btn and btn:GetAttribute("Pulsing")
-	if btn and total > 0 and frac >= 0.5 and not pulsing then
-		btn:SetAttribute("Pulsing", true)
-		local stop = Candy.pulse(btn)
-		task.spawn(function()
-			while btn:GetAttribute("Pulsing") do
-				task.wait(0.2)
-			end
-			stop()
-		end)
-	elseif btn and (total == 0 or frac < 0.5) and pulsing then
-		btn:SetAttribute("Pulsing", false)
-	end
-end
-
-function Hud.hint(text: string?)
-	hintChip.Visible = text ~= nil and text ~= ""
-	hintLabel.Text = text or ""
-	if text and text ~= "" then
-		local s = hintChip:FindFirstChildOfClass("UIScale") or Candy.make("UIScale", { Parent = hintChip })
-		s.Scale = 1.15
-		TweenService:Create(s, Candy.POP, { Scale = 1 }):Play()
-	end
-end
-
-function Hud.announce(text: string, color: Color3?)
-	bannerLabel.Text = text
-	banner.BackgroundColor3 = color or P.grape
-	banner.Visible = true
-	local s = banner:FindFirstChildOfClass("UIScale") or Candy.make("UIScale", { Parent = banner })
-	s.Scale = 0.6
-	TweenService:Create(s, Candy.POP, { Scale = 1 }):Play()
-	local token = os.clock()
-	banner:SetAttribute("Token", token)
-	task.delay(4, function()
-		if banner:GetAttribute("Token") == token then
-			banner.Visible = false
-		end
+	local ui = Instance.new("UIScale")
+	ui.Scale = 0.6
+	ui.Parent = f
+	TweenService:Create(ui, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(seconds or Config.UI.ToastSeconds, function()
+		TweenService:Create(ui, TweenInfo.new(0.15), { Scale = 0 }):Play()
+		task.wait(0.16)
+		f:Destroy()
 	end)
 end
 
-function Hud.gui(): ScreenGui
-	return gui
+-- a big title card in the middle ("BUTTER BLUFFS UNLOCKED")
+function Hud.titleCard(title: string, sub: string, color: Color3)
+	local card = Instance.new("Frame")
+	card.Name = "TitleCard"
+	card.BackgroundTransparency = 1
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.32)
+	card.Size = UDim2.fromOffset(640, 150)
+	card.Parent = gui
+	local t = Theme.label(card, title, { Size = UDim2.new(1, 0, 0, 90), TextColor3 = color })
+	local stroke = t:FindFirstChildOfClass("UIStroke") :: UIStroke
+	stroke.Thickness = 5
+	Theme.label(card, sub, { Size = UDim2.new(1, 0, 0, 44), Position = UDim2.fromOffset(0, 96) })
+	local ui = Instance.new("UIScale")
+	ui.Scale = 0.2
+	ui.Parent = card
+	TweenService:Create(ui, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(3.2, function()
+		TweenService:Create(ui, TweenInfo.new(0.25), { Scale = 0 }):Play()
+		task.wait(0.3)
+		card:Destroy()
+	end)
 end
 
-function Hud.coinTarget(): GuiObject
-	return coinsLabel
+------------------------------------------------------------------ goal pill
+-- the next thing to aim for: the gate when it's showing, else the cheapest button on the
+-- newest stage
+local function goal(): (string?, number?)
+	local i = player:GetAttribute("PlotIndex")
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = plots and i and plots:FindFirstChild("Plot" .. i)
+	local buttons = plot and plot:FindFirstChild("Buttons")
+	if not buttons then
+		return nil, nil
+	end
+	local best, bestPrice, bestStage, gate = nil, math.huge, 0, nil
+	for _, b in buttons:GetChildren() do
+		local price = Attr.num(b, "Price", math.huge)
+		local stage = Attr.num(b, "Stage", 0)
+		if b:GetAttribute("Gate") then
+			gate = b
+		end
+		if stage > bestStage or (stage == bestStage and price < bestPrice) then
+			best, bestPrice, bestStage = b, price, stage
+		end
+	end
+	local pick = gate or best
+	if not pick then
+		return nil, nil
+	end
+	return pick:GetAttribute("Title"), pick:GetAttribute("Price")
 end
 
-local function statPill(parent: Instance, order: number, icon: string, w: number, h: number): (Frame, TextLabel)
-	local pill = Candy.pill(parent, UDim2.fromOffset(w, h), P.white, { LayoutOrder = order })
-	local ic = Candy.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(h - 12, h - 12), Position = UDim2.fromOffset(8, 6), Parent = pill })
-	Candy.icon(ic, icon, { TextColor3 = P.ink })
-	local l = Candy.label(pill, "", { Font = F.number, Size = UDim2.new(1, -h - 16, 1, -12), Position = UDim2.fromOffset(h + 2, 6), TextXAlignment = Enum.TextXAlignment.Left })
-	return pill, l
+------------------------------------------------------------------ settings
+local function openSettings()
+	local UI = require(ReplicatedStorage.Kit.UI)
+	local body = UI.modal("Settings", 420, 330)
+	local state = {
+		music = player:GetAttribute("SetMusic") ~= false,
+		sfx = player:GetAttribute("SetSfx") ~= false,
+		offers = player:GetAttribute("SetOffers") ~= false,
+	}
+	local function row(key: string, text: string)
+		local b: TextButton
+		local function label(): string
+			return text .. ": " .. (if state[key] then "ON" else "OFF")
+		end
+		b = UI.button(body, label(), function()
+			state[key] = not state[key]
+			b.Text = label()
+			Net.send("SettingsSave", state.music, state.sfx, state.offers)
+		end, { Size = UDim2.new(1, -8, 0, 56), Name = "Toggle_" .. key })
+	end
+	row("music", "Music")
+	row("sfx", "Sound effects")
+	row("offers", "Offer cards")
 end
 
-function Hud.menuButton(name: string, icon: string, order: number, open: () -> ())
-	local holder = gui:FindFirstChild("Menu") :: Frame
-	local b = Candy.button(holder, "", "secondary", UDim2.fromOffset(88, 92), open, { LayoutOrder = order, Name = name })
-	local ic = Candy.make("Frame", { BackgroundTransparency = 1, Size = UDim2.fromOffset(52, 52), Position = UDim2.fromOffset(18, 8), Parent = b.face })
-	Candy.icon(ic, icon)
-	local l = Candy.label(b.face, name, { Font = F.header, TextColor3 = P.white, Size = UDim2.new(1, -6, 0, 20), Position = UDim2.new(0, 3, 1, -24) })
-	Candy.textStroke(l, 1.5)
-	local badge = Candy.pill(b.frame, UDim2.fromOffset(30, 30), P.pink, { Name = "Badge", Visible = false, Position = UDim2.new(1, -22, 0, -8), ZIndex = 5 })
-	Candy.label(badge, "!", { Font = F.header, TextColor3 = P.white, ZIndex = 6 })
-	Hud.buttons[name] = b.frame
-end
-
+------------------------------------------------------------------ build
 function Hud.start()
-	-- chat lives top-right so it never covers the stat pills (HANDBOOK 5)
-	pcall(function()
-		local cw = TextChatService:FindFirstChildOfClass("ChatWindowConfiguration")
-		if cw then
-			cw.HorizontalAlignment = Enum.HorizontalAlignment.Right
-			cw.VerticalAlignment = Enum.VerticalAlignment.Top
-		end
-	end)
-
-	gui = Candy.screen("Hud", 5)
-
-	-- top-left stats
-	local stats = Candy.make("Frame", { Name = "Stats", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 24), Size = UDim2.fromOffset(330, 260), Parent = gui })
-	Candy.make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, Parent = stats })
-	local _coinsPill: Frame
-	_coinsPill, coinsLabel = statPill(stats, 1, "coin", 300, 64)
-	coinsLabel.TextColor3 = P.ink
-	rateLabel = Candy.label(stats, "+0/s", { LayoutOrder = 2, Font = F.number, TextColor3 = P.lime, Size = UDim2.fromOffset(280, 26), TextXAlignment = Enum.TextXAlignment.Left })
-	Candy.textStroke(rateLabel, 2)
-	local shelfPill
-	shelfPill, shelfLabel = statPill(stats, 3, "squishy", 220, 52)
-	local shelfBtn = Candy.make("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), Parent = shelfPill })
-	shelfBtn.Activated:Connect(function()
-		local open = Hud.panels.Shelf
-		if open then
-			open()
-		end
-	end)
-	local _spPill: Frame
-	_spPill, spLabel = statPill(stats, 4, "sp", 300, 52)
-
-	-- left menu column
-	-- two columns under the stat pills, so 6 buttons fit a 700 px tall screen with the pills
-	local menu = Candy.make("Frame", { Name = "Menu", BackgroundTransparency = 1, Position = UDim2.fromOffset(24, 266), Size = UDim2.fromOffset(196, 320), Parent = gui })
-	Candy.make("UIGridLayout", { CellSize = UDim2.fromOffset(88, 92), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder, Parent = menu })
-
-	-- FLING (bottom-centre)
-	local d = if Candy.isTouch() then 220 else 190
-	local fling = Candy.button(gui, "", "primary", UDim2.fromOffset(d, d + Theme.Lip), nil, { Name = "Fling", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -40) })
-	for _, c in fling.frame:GetDescendants() do
-		if c:IsA("UICorner") then
-			c.CornerRadius = UDim.new(0.5, 0)
-		end
+	gui = Instance.new("ScreenGui")
+	gui.Name = "Hud"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local scale = Instance.new("UIScale")
+	scale.Parent = gui
+	local function fit()
+		local cam = workspace.CurrentCamera
+		local v = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+		scale.Scale = math.clamp(math.min(v.X / 1250, v.Y / 700), 0.55, 1.15)
 	end
-	fling.label:Destroy()
-	flingLabel = Candy.label(fling.face, "THROW", { Font = F.header, TextColor3 = P.white, Size = UDim2.new(0.8, 0, 0.3, 0), Position = UDim2.fromScale(0.1, 0.35) })
-	Candy.textStroke(flingLabel, 3)
-	flingRing = ring(fling.face, d, 16)
-	Hud.buttons.Fling = fling.frame
-	Hud.flingFace = fling.face
-	Hud.setCharge(0)
+	fit()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+	end
 
-	awayPill = Candy.pill(gui, UDim2.fromOffset(380, 70), P.pink, { Name = "BackHome", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -60), Visible = false })
-	local away = Candy.label(awayPill, "⬆ Back to your slingshot", { Font = F.header, TextColor3 = P.white, Size = UDim2.new(1, -24, 1, -16), Position = UDim2.fromOffset(12, 8) })
-	Candy.textStroke(away, 2)
-	local awayBtn = Candy.make("TextButton", { BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), Parent = awayPill })
-	awayBtn.Activated:Connect(function()
+	-- cash, bottom-left
+	local cashBox = Theme.box(gui, P.white, Theme.Corner.large, {
+		Name = "Cash",
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -16),
+		Size = UDim2.fromOffset(300, 96),
+	})
+	icon(cashBox, "coin", 64, UDim2.fromOffset(10, 16), "$")
+	local cash = Theme.label(cashBox, "$0", { Name = "Amount", Size = UDim2.new(1, -90, 0, 54), Position = UDim2.fromOffset(82, 6), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.money })
+	local rate = Theme.label(cashBox, "$0/s", { Name = "Rate", Size = UDim2.new(1, -90, 0, 28), Position = UDim2.fromOffset(84, 60), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.lemon })
+	local shown = 0
+	local function cashNow(): number
+		return Attr.num(player, "cash", 0)
+	end
+	RunService.Heartbeat:Connect(function(dt: number)
+		local target = cashNow()
+		-- tick toward the real value so income feels alive
+		if math.abs(target - shown) < 1 or target < shown then
+			shown = target
+		else
+			shown += (target - shown) * math.min(1, dt * 8)
+		end
+		local text = "$" .. Format.abbrev(math.floor(shown))
+		if cash.Text ~= text then
+			cash.Text = text
+		end
+		local r = "$" .. Format.abbrev(Attr.num(player, "Income", 0)) .. "/s"
+		if rate.Text ~= r then
+			rate.Text = r
+		end
+	end)
+
+	-- goal pill, top-centre
+	local pill = Theme.box(gui, P.white, 22, {
+		Name = "Goal",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 10),
+		Size = UDim2.fromOffset(440, 44),
+	})
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BackgroundColor3 = P.lime
+	fill.BorderSizePixel = 0
+	fill.Size = UDim2.fromScale(0, 1)
+	local fc = Instance.new("UICorner")
+	fc.CornerRadius = UDim.new(0, 22)
+	fc.Parent = fill
+	fill.Parent = pill
+	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -24, 1, -10), Position = UDim2.fromOffset(12, 5), ZIndex = 2 })
+	task.spawn(function()
+		while gui.Parent do
+			local title, price = goal()
+			if title and price then
+				pill.Visible = true
+				local c = cashNow()
+				local u = math.clamp(c / price, 0, 1)
+				fill.Size = UDim2.fromScale(math.max(u, 0.08), 1)
+				fill.BackgroundColor3 = if u >= 1 then P.lime else P.lemon
+				goalText.Text = title .. "  $" .. Format.abbrev(math.min(c, price)) .. " / $" .. Format.abbrev(price)
+			else
+				pill.Visible = false
+			end
+			task.wait(0.25)
+		end
+	end)
+
+	-- party timer (only while one is on)
+	local party = Theme.box(gui, P.pink, 18, {
+		Name = "Party",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 60),
+		Size = UDim2.fromOffset(260, 34),
+		Visible = false,
+	})
+	local partyText = Theme.label(party, "", { Size = UDim2.new(1, -16, 1, -6), Position = UDim2.fromOffset(8, 3) })
+	task.spawn(function()
+		while gui.Parent do
+			local ends = workspace:GetAttribute("PartyEnds")
+			local left = if type(ends) == "number" then ends - workspace:GetServerTimeNow() else 0
+			party.Visible = left > 0
+			if left > 0 then
+				partyText.Text = "SQUISH PARTY x2  " .. Format.clock(left)
+			end
+			task.wait(0.5)
+		end
+	end)
+
+	-- menu: a 2-column grid on the left, above the cash box
+	local menu = Instance.new("Frame")
+	menu.Name = "Menu"
+	menu.BackgroundTransparency = 1
+	menu.AnchorPoint = Vector2.new(0, 1)
+	menu.Position = UDim2.new(0, 16, 1, -126)
+	menu.Size = UDim2.fromOffset(184, 184)
+	menu.Parent = gui
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.fromOffset(84, 84)
+	grid.CellPadding = UDim2.fromOffset(12, 12)
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	grid.Parent = menu
+	local shop = menuButton(menu, "Shop", "Shop", "shop", "Shop", Theme.Buttons.coral, function()
+		StoreUI.open()
+	end)
+	shop.LayoutOrder = 1
+	local home = menuButton(menu, "Home", "Home", "home", "Home", Theme.Buttons.secondary, function()
 		Net.send("GoHome")
 	end)
+	home.LayoutOrder = 2
+	local settings = menuButton(menu, "Settings", "Settings", "settings", "Set", Theme.Buttons.grape, openSettings)
+	settings.LayoutOrder = 3
 
-	-- SQUEEZE (bottom-right) + Auto-Merge chip
-	local sq = Candy.button(gui, "", "secondary", UDim2.fromOffset(150, 150 + Theme.Lip), function()
-		Hud.onSqueeze()
-	end, { Name = "Squeeze", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -60, 1, -50) })
-	for _, c in sq.frame:GetDescendants() do
-		if c:IsA("UICorner") then
-			c.CornerRadius = UDim.new(0.5, 0)
-		end
-	end
-	sq.label:Destroy()
-	squeezeLabel = Candy.label(sq.face, "SQUEEZE ×0", { Font = F.header, TextColor3 = P.white, Size = UDim2.new(0.84, 0, 0.3, 0), Position = UDim2.fromScale(0.08, 0.35) })
-	Candy.textStroke(squeezeLabel, 2)
-	squeezeRing = ring(sq.face, 150, 12)
-	Hud.buttons.Squeeze = sq.frame
+	-- toasts, under the goal pill
+	toastList = Instance.new("Frame")
+	toastList.Name = "Toasts"
+	toastList.BackgroundTransparency = 1
+	toastList.AnchorPoint = Vector2.new(0.5, 0)
+	toastList.Position = UDim2.new(0.5, 0, 0, 104)
+	toastList.Size = UDim2.fromOffset(440, 300)
+	toastList.Parent = gui
+	local tl = Instance.new("UIListLayout")
+	tl.Padding = UDim.new(0, 6)
+	tl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	tl.Parent = toastList
 
-	autoChip = Candy.button(gui, "Auto-Merge: ON", "success", UDim2.fromOffset(220, 52), function()
-		Net.send("SetAutoMerge", player:GetAttribute("autoMerge") == false)
-	end, { Name = "AutoMerge", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -232) })
-	Hud.buttons.AutoMerge = autoChip.frame
-
-	-- top-centre hint chip + announcement banner
-	hintChip = Candy.pill(gui, UDim2.fromOffset(640, 60), P.white, { Name = "Hint", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 88), Visible = false })
-	hintLabel = Candy.label(hintChip, "", { Font = F.header, Size = UDim2.new(1, -32, 1, -16), Position = UDim2.fromOffset(16, 8) })
-	banner = Candy.pill(gui, UDim2.fromOffset(820, 70), P.grape, { Name = "Banner", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 160), Visible = false })
-	bannerLabel = Candy.label(banner, "", { Font = F.header, TextColor3 = P.white, Size = UDim2.new(1, -32, 1, -16), Position = UDim2.fromOffset(16, 8) })
-	Candy.textStroke(bannerLabel, 2)
-
-	-- live stats
-	local function refresh()
-		local coins = (player:GetAttribute("coins") :: number?) or 0
-		Candy.countTo(coinsLabel, coins, function(n: number): string
-			return Format.abbrev(math.floor(n)) -- whole coins on the pill; income is fractional
-		end)
-		rateLabel.Text = "+" .. Format.abbrev((player:GetAttribute("IncomePerSec") :: number?) or 0) .. "/s"
-		shelfLabel.Text = ("%d / %d"):format((player:GetAttribute("ShelfCount") :: number?) or 0, (player:GetAttribute("Slots") :: number?) or E.Slots.start)
-		local gloves = (player:GetAttribute("gloves") :: number?) or 1
-		spLabel.Text = ("SP %s (+%d/throw)"):format(Format.abbrev((player:GetAttribute("sp") :: number?) or 1), E.Gloves[gloves].sp)
-		local on = player:GetAttribute("autoMerge") ~= false
-		autoChip.setText(if on then "Auto-Merge: ON" else "Auto-Merge: OFF")
-		autoChip.setKind(if on then "success" else "disabled")
-	end
-	for _, a in { "coins", "IncomePerSec", "ShelfCount", "Slots", "sp", "gloves", "autoMerge" } do
-		player:GetAttributeChangedSignal(a):Connect(refresh)
-	end
-	refresh()
-
-	Net.listen("Announce", function(text: string, rarity: string)
-		local hex = Config.Zones.RarityColors[rarity]
-		Hud.announce(text, if hex then Color3.fromHex(hex) else nil)
+	------------------------------------------------------------ server messages
+	Net.listen("Notify", function(kind: string, text: string)
+		local color = if kind == "money" then P.lime elseif kind == "party" then P.pink elseif kind == "bad" then P.coral else P.white
+		Hud.toast(text, color)
 	end)
-	Hud.ready = true
+	Net.listen("StageUnlocked", function(stage: number)
+		local st = F.Stages[stage]
+		Sound.sting("unlock_sting")
+		Hud.titleCard(string.upper(st.name) .. " UNLOCKED", "A new squishy: " .. Config.Squishies.Types[stage].name .. "!", Color3.fromHex(st.color))
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			Fx.burst("confetti", root.Position + Vector3.new(0, 4, 0), nil, 60)
+		end
+	end)
+	Net.listen("LevelUp", function(stage: number, level: number, milestone: boolean)
+		Sound.play("level", 1 + math.min(level % 10, 9) * 0.03, 6, 0.2)
+		if milestone then
+			Hud.titleCard("x" .. (if level % 100 == 0 then 3 else 2) .. " OUTPUT!", F.Stages[stage].thrower .. " reached level " .. level, P.lemon)
+		end
+	end)
 end
-
--- bottom-left Re-Squish pill (DESIGN 7.2); glows when a Re-Squish is ready
-local stopGlow: (() -> ())? = nil
-function Hud.reSquishButton(open: () -> ())
-	local b = Candy.button(gui, "Re-Squish", "grape", UDim2.fromOffset(230, 64), open, { Name = "ReSquish", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 24, 1, -24) })
-	Hud.buttons.ReSquish = b.frame
-	Candy.buttonIcon(b, "resquish")
-end
-
-function Hud.setReSquishReady(ready: boolean)
-	local b = Hud.buttons.ReSquish
-	if not b then
-		return
-	end
-	if ready and not stopGlow then
-		stopGlow = Candy.pulse(b)
-	elseif not ready and stopGlow then
-		stopGlow()
-		stopGlow = nil
-	end
-end
-
--- set by the Shelf view (it knows which squishies are ready)
-Hud.onSqueeze = function()
-	Net.send("SqueezeRequest")
-end
-Hud.flingFace = nil :: GuiObject?
 
 return Hud

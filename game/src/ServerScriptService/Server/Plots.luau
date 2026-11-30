@@ -1,45 +1,38 @@
 --!strict
--- Plot assignment (DESIGN 6.1): lowest free plot on join, "Loading…" until the save loads, then
--- teleport to the slingshot. On leave the plot is cleared. Also publishes each shelf as a
--- compact plot attribute so every client can draw every shelf.
+-- Plots (DESIGN "Map"): the lowest free plot on join, the owner's name on the arch, and the
+-- plot's models: the server clones each stage's machine templates into place and shows the buy
+-- buttons the owner can use next. A free plot shows stage 1's starting machines.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local ConfigCheck = require(ReplicatedStorage.Shared.Util.ConfigCheck)
-local Format = require(ReplicatedStorage.Shared.Util.Format)
-local Data = require(ServerScriptService.Kit.Data)
-local Net = require(ReplicatedStorage.Kit.Net)
-local Products = require(ReplicatedStorage.Kit.Products)
+local FM = require(ReplicatedStorage.Shared.Util.FactoryMath)
 local State = require(script.Parent.State)
 
 local M = Config.Map
+local F = Config.Factory
+
 local Plots = {}
 Plots.ready = false
+Plots.claimed = Instance.new("BindableEvent") -- (player, index)
 
 local owners: { [number]: Player } = {}
 
-local function folder(): Instance
-	return workspace:WaitForChild("Plots")
+local function plotsFolder(): Instance
+	return workspace:WaitForChild("Plots", 30) :: Instance
 end
 
 function Plots.model(i: number): Model?
-	return folder():FindFirstChild("Plot" .. i) :: Model?
+	return plotsFolder():FindFirstChild("Plot" .. i) :: Model?
 end
 
-function Plots.indexOf(player: Player): number?
+function Plots.of(player: Player): number?
 	return State.get(player).plot
 end
 
-function Plots.flingPoint(i: number): Vector3
-	local p = M.flingPoint(i)
-	return Vector3.new(p[1], p[2], p[3])
-end
-
-function Plots.shelfPoint(i: number): Vector3
-	local p = M.shelfPoint(i)
-	return Vector3.new(p[1], p[2], p[3])
+function Plots.owner(i: number): Player?
+	return owners[i]
 end
 
 -- lowest free index, or nil when all are taken (pure, for tests)
@@ -52,153 +45,229 @@ function Plots.lowestFree(taken: { [number]: any }, count: number): number?
 	return nil
 end
 
-local function sign(i: number): BillboardGui?
+local function template(stage: number, key: string): Model?
+	local t = ServerStorage:FindFirstChild("Templates")
+	local folder = t and t:FindFirstChild("Stage" .. stage)
+	return folder and folder:FindFirstChild(key) :: Model?
+end
+
+local function stageFolder(i: number, stage: number): Folder?
 	local plot = Plots.model(i)
-	local anchor = plot and plot:FindFirstChild("SignAnchor")
-	return anchor and anchor:FindFirstChild("NameSign") :: BillboardGui?
+	local items = plot and plot:FindFirstChild("Items")
+	if not items then
+		return nil
+	end
+	local f = items:FindFirstChild("Stage" .. stage) :: Folder?
+	if not f then
+		local nf = Instance.new("Folder")
+		nf.Name = "Stage" .. stage
+		nf:SetAttribute("Stage", stage)
+		nf.Parent = items
+		f = nf
+	end
+	return f
 end
+Plots.stageFolder = stageFolder
 
-local RAINBOW = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromHex("#FF4F6E")),
-	ColorSequenceKeypoint.new(0.2, Color3.fromHex("#FF9A3D")),
-	ColorSequenceKeypoint.new(0.4, Color3.fromHex("#FFE14D")),
-	ColorSequenceKeypoint.new(0.6, Color3.fromHex("#7CF25A")),
-	ColorSequenceKeypoint.new(0.8, Color3.fromHex("#3EC5FF")),
-	ColorSequenceKeypoint.new(1, Color3.fromHex("#B36BFF")),
-})
-
-function Plots.setSign(i: number, owner: string, income: string, title: string, rainbow: boolean?)
-	local bb = sign(i)
-	if not bb then
+-- make the stage's models match `keys` (template names): add missing, remove the rest
+function Plots.setModels(i: number, stage: number, keys: { string })
+	local f = stageFolder(i, stage)
+	if not f then
 		return
 	end
-	local ownerLabel = bb:FindFirstChild("Owner") :: TextLabel
-	ownerLabel.Text = owner
-	-- Rainbow Trail pass: the owner's name in rainbow (white text so the gradient shows true)
-	local grad = ownerLabel:FindFirstChild("Rainbow") :: UIGradient?
-	if rainbow and not grad then
-		local g = Instance.new("UIGradient")
-		g.Name = "Rainbow"
-		g.Color = RAINBOW
-		g.Parent = ownerLabel
-		ownerLabel:SetAttribute("BaseColor", ownerLabel.TextColor3)
-		ownerLabel.TextColor3 = Color3.new(1, 1, 1)
-	elseif not rainbow and grad then
-		grad:Destroy()
-		local base = ownerLabel:GetAttribute("BaseColor")
-		if typeof(base) == "Color3" then
-			ownerLabel.TextColor3 = base
+	local want: { [string]: boolean } = {}
+	for _, k in keys do
+		want[k] = true
+	end
+	for _, child in f:GetChildren() do
+		if child:IsA("Model") and not want[child.Name] then
+			child:Destroy()
 		end
-	end;
-	(bb:FindFirstChild("Income") :: TextLabel).Text = income;
-	(bb:FindFirstChild("Title") :: TextLabel).Text = title
+	end
+	local tcf = M.terraceCFrame(i, stage)
+	for _, k in keys do
+		if not f:FindFirstChild(k) then
+			local t = template(stage, k)
+			if t then
+				local c = t:Clone()
+				c:PivotTo(tcf * t:GetPivot())
+				c:SetAttribute("JustBuilt", os.clock())
+				c.Parent = f
+			else
+				warn("[Plots] missing template Stage" .. stage .. "/" .. k)
+			end
+		end
+	end
 end
 
-function Plots.refreshSign(player: Player)
-	local i = Plots.indexOf(player)
-	local data = Data.get(player)
-	if not i or not data then
+function Plots.clearStage(i: number, stage: number)
+	local f = stageFolder(i, stage)
+	if f then
+		f:Destroy()
+	end
+end
+
+-- buy buttons: one generic template, coloured per stage; the client fills the board
+function Plots.setButtons(i: number, stage: number, keys: { string })
+	local plot = Plots.model(i)
+	local folder = plot and plot:FindFirstChild("Buttons")
+	local t = ServerStorage:FindFirstChild("Templates")
+	local tmpl = t and t:FindFirstChild("Button") :: Model?
+	if not folder or not tmpl then
 		return
 	end
-	local title = if data.reSquishes > 0 then "Re-Squish " .. Format.roman(data.reSquishes) else ""
-	local rainbow = player:GetAttribute(Products.passAttribute("rainbow_trail")) == true
-	Plots.setSign(i, player.DisplayName, "+" .. Format.abbrev(State.get(player).incomePerSec) .. "/s", title, rainbow)
-end
-
--- "speciesId:size:glitter;..." for other clients' shelf renderers
-function Plots.encodeShelf(shelf: { any }): string
-	local parts = table.create(#shelf)
-	for _, e in shelf do
-		table.insert(parts, ("%s:%d:%d:%s"):format(e.s, e.z or 1, if e.g then 1 else 0, e.m or ""))
+	local want: { [string]: boolean } = {}
+	for _, k in keys do
+		want[FM.id(stage, k)] = true
 	end
-	return table.concat(parts, ";")
-end
-
-function Plots.publishShelf(player: Player)
-	local i = Plots.indexOf(player)
-	local data = Data.get(player)
-	local plot = i and Plots.model(i)
-	if plot and data then
-		plot:SetAttribute("Shelf", Plots.encodeShelf(data.shelf))
-		plot:SetAttribute("Slots", Config.Economy.slotCount(data.slotUpgrades))
-		plot:SetAttribute("ShelfLevel", data.shelfLevel)
-		plot:SetAttribute("Sling", data.sling or 1)
+	for _, b in folder:GetChildren() do
+		if b:GetAttribute("Stage") == stage and not want[b.Name] then
+			b:Destroy()
+		end
+	end
+	local st = F.Stages[stage]
+	for _, k in keys do
+		local id = FM.id(stage, k)
+		if not folder:FindFirstChild(id) then
+			local spot = M.Buttons[k]
+			local b = tmpl:Clone()
+			b.Name = id
+			b:SetAttribute("Item", id)
+			b:SetAttribute("Stage", stage)
+			b:SetAttribute("Price", FM.price(stage, k))
+			b:SetAttribute("Title", FM.itemName(stage, k))
+			b:SetAttribute("Effect", FM.itemEffect(k))
+			b:SetAttribute("Gate", k == "gate")
+			local pad = b:FindFirstChild("Pad") :: BasePart
+			pad.Color = Color3.fromHex(st.color)
+			-- keep the template's own pivot (the rim cylinder is turned upright)
+			b:PivotTo(M.terraceCFrame(i, stage) * CFrame.new(spot[1], 0, spot[2]) * tmpl:GetPivot())
+			if k == "gate" then
+				b:ScaleTo(1.4)
+			end
+			b.Parent = folder
+		end
 	end
 end
 
-function Plots.teleportHome(player: Player)
-	local i = Plots.indexOf(player)
-	local char = player.Character
-	if not i or not char then
+function Plots.clearButtons(i: number)
+	local plot = Plots.model(i)
+	local folder = plot and plot:FindFirstChild("Buttons")
+	if folder then
+		folder:ClearAllChildren()
+	end
+end
+
+-- the barrier up from terrace `stage` (open = removed)
+function Plots.setGate(i: number, stage: number, open: boolean)
+	local plot = Plots.model(i)
+	local gate = plot and plot:FindFirstChild("Gate" .. stage)
+	if not gate then
 		return
 	end
-	local fp = Plots.flingPoint(i)
-	local stand = Vector3.new(fp.X, M.TerraceTop + 3, fp.Z - 4)
-	char:PivotTo(CFrame.lookAt(stand, stand + Vector3.new(0, 0, 1)))
-	-- tells the client to put the camera behind the player, looking down the valley
-	player:SetAttribute("HomeSeq", ((player:GetAttribute("HomeSeq") :: number?) or 0) + 1)
+	for _, d in gate:GetDescendants() do
+		if d:IsA("BasePart") then
+			if d.Name == "Barrier" then
+				d.CanCollide = not open
+			elseif d.Name == "Bars" or d.Name == "LockSign" then
+				d.Transparency = if open then 1 else (if d.Name == "Bars" then 0.15 else 0)
+				d.CanCollide = not open
+			end
+		elseif d:IsA("SurfaceGui") then
+			d.Enabled = not open
+		end
+	end
+	gate:SetAttribute("Open", open)
 end
 
-local function assign(player: Player)
+-- a plot with nobody on it: stage 1's free machines, every gate shut
+function Plots.reset(i: number)
+	Plots.clearButtons(i)
+	for k = 1, M.TerraceCount do
+		Plots.clearStage(i, k)
+		Plots.setGate(i, k, false)
+	end
+	Plots.setModels(i, 1, FM.visibleModels({ owned = {}, level = 0 }))
+end
+
+local function setSign(i: number, text: string, color: Color3?)
+	local plot = Plots.model(i)
+	local entrance = plot and plot:FindFirstChild("Entrance")
+	local board = entrance and entrance:FindFirstChild("NameBoard")
+	local sg = board and board:FindFirstChild("NameSign")
+	local label = sg and sg:FindFirstChild("Owner") :: TextLabel?
+	if label then
+		label.Text = text
+	end
+	if plot and color then
+		for _, d in plot:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("OwnerColor") then
+				d.Color = color
+			end
+		end
+	end
+end
+
+local PLOT_COLORS = { "#FF5C7A", "#3EC5FF", "#7CF25A", "#FFD23F", "#9B5CFF", "#FF8A3D" }
+
+function Plots.claim(player: Player): number?
+	local s = State.get(player)
+	if s.plot then
+		return s.plot
+	end
 	local i = Plots.lowestFree(owners, M.PlotCount)
 	if not i then
-		warn("[Plots] no free plot for " .. player.Name)
-		return
+		return nil
 	end
 	owners[i] = player
-	State.get(player).plot = i
-	player:SetAttribute("Plot", i)
+	s.plot = i
+	player:SetAttribute("PlotIndex", i)
 	local plot = Plots.model(i)
 	if plot then
 		plot:SetAttribute("OwnerUserId", player.UserId)
+		plot:SetAttribute("OwnerName", player.DisplayName)
 	end
-	Plots.setSign(i, "Loading…", "", "")
+	setSign(i, player.DisplayName .. "'s Factory", Color3.fromHex(PLOT_COLORS[i]))
+	return i
 end
 
-local function release(player: Player)
-	local i = State.get(player).plot
-	if not i or owners[i] ~= player then
+function Plots.release(player: Player)
+	local s = State.get(player)
+	local i = s.plot
+	if not i then
 		return
 	end
 	owners[i] = nil
+	s.plot = nil
 	local plot = Plots.model(i)
 	if plot then
 		plot:SetAttribute("OwnerUserId", 0)
-		plot:SetAttribute("Shelf", "")
-		plot:SetAttribute("Slots", nil)
-		plot:SetAttribute("Sling", nil)
-		plot:SetAttribute("ShelfLevel", nil)
+		plot:SetAttribute("OwnerName", "")
 	end
-	Plots.setSign(i, "Free plot", "", "")
+	setSign(i, "Free plot", Color3.fromHex("#FF5C7A"))
+	Plots.reset(i)
+end
+
+-- where a player lands on their own plot
+function Plots.spawnCFrame(i: number, stage: number?): CFrame
+	local k = stage or 1
+	local p = M.SpawnLocal
+	return M.terraceCFrame(i, k) * CFrame.new(p[1], 4, p[2]) * CFrame.Angles(0, math.rad(90), 0)
+end
+
+function Plots.sendHome(player: Player)
+	local i = Plots.of(player)
+	local char = player.Character
+	if i and char then
+		char:PivotTo(Plots.spawnCFrame(i))
+	end
 end
 
 function Plots.start()
-	local problems = ConfigCheck.run(Config)
-	if #problems > 0 then
-		error("[Config] " .. table.concat(problems, "; "))
+	for i = 1, M.PlotCount do
+		Plots.reset(i)
 	end
-	Players.PlayerAdded:Connect(assign)
-	for _, p in Players:GetPlayers() do
-		if not State.get(p).plot then
-			assign(p)
-		end
-	end
-	Players.PlayerRemoving:Connect(release)
-	Data.onLoaded(function(player)
-		Plots.publishShelf(player)
-		Plots.refreshSign(player)
-		player:SetAttribute("Ready", true)
-		Plots.teleportHome(player)
-		player.CharacterAdded:Connect(function()
-			task.wait(0.2)
-			Plots.teleportHome(player)
-		end)
-	end)
-	Net.on("GoHome", { rate = 1, burst = 2 }, function(player)
-		if player:GetAttribute("Ready") then
-			Plots.teleportHome(player)
-		end
-	end)
+	Players.PlayerRemoving:Connect(Plots.release)
 	Plots.ready = true
 end
 

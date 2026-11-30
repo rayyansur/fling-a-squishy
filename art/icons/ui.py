@@ -287,3 +287,19 @@ def party(bpy, kit):
     spots = [(-1.5, -0.4, 2.2), (1.6, -0.3, 1.9), (-1.3, -0.5, 0.9), (1.4, -0.6, 0.6), (-0.9, -0.6, 2.9), (1.2, -0.4, 2.9)]
     for k, p in enumerate(spots):
         kit.box("Confetti" + str(k % 5), 0.32, 0.08, 0.18, p[0], p[1], p[2], S.M(kit, cols[k % 5]))
+
+
+@icon("home", view=(16, -24))
+def home(bpy, kit):
+    # a little cream house with a coral roof: "go to my factory"
+    wall = S.M(kit, "#FFF1DA")
+    roof = S.M(kit, "#FF5C7A")
+    kit.box("Walls", 2.0, 1.6, 1.6, 0, 0, 0, wall, bevel=0.08)
+    # a prism roof with overhang, ridge along Y
+    w, d, z0, h = 1.35, 1.0, 1.55, 0.95
+    verts = [(-w, -d, z0), (w, -d, z0), (0, -d, z0 + h), (-w, d, z0), (w, d, z0), (0, d, z0 + h)]
+    faces = [(0, 1, 2), (5, 4, 3), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)]
+    S.obj_from(bpy, "Roof", verts, faces, roof)
+    kit.box("Door", 0.55, 0.12, 0.95, 0, -0.82, 0, S.M(kit, "#B56F4E"))
+    kit.box("Window", 0.45, 0.12, 0.45, 0.6, -0.82, 0.7, S.M(kit, "#3EC5FF"))
+    kit.box("Chimney", 0.3, 0.3, 0.8, 0.62, 0.3, 1.7, S.M(kit, "#B56F4E"))
