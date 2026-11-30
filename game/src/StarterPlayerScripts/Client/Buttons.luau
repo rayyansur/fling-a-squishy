@@ -50,7 +50,7 @@ local function track(b: Instance, animate: boolean)
 		glow = b:FindFirstChild("Glow") :: BasePart?,
 		beam = b:FindFirstChild("Beam") :: BasePart?,
 		rest = pad.CFrame,
-		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.3 else 0.85, true) else nil,
+		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.7, true, if gate then 140 else 55) else nil,
 		color = color,
 		born = os.clock(),
 	}

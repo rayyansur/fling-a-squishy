@@ -71,12 +71,14 @@ return function(B, ctx)
 		local S = M.SlopeDepth
 		local function boulder(parent, cf0, x, y, z, size)
 			local sx, sy, sz = size * (0.8 + rand() * 0.5), size * (0.6 + rand() * 0.5), size * (0.8 + rand() * 0.5)
+			-- a squashed ball of soft grey-peach rock, half sunk into the slope
 			return B.part(parent, {
 				name = "Boulder",
-				size = V3.new(sx, sy, sz),
-				cf = cf0 * CF.new(x, y, z) * CF.Angles(math.rad(rand() * 30 - 15), math.rad(rand() * 90), math.rad(rand() * 30 - 15)),
-				color = if rand() < 0.5 then ROCK else ROCK_D,
-				mat = "Slate",
+				size = V3.new(sx, sy * 0.7, sz),
+				cf = cf0 * CF.new(x, y, z) * CF.Angles(0, math.rad(rand() * 90), 0),
+				shape = "Ball",
+				color = if rand() < 0.5 then "#D9B49A" else "#C79A80",
+				mat = "SmoothPlastic",
 			})
 		end
 		local function mound(parent, cf0, x, y, z, w, h, color)
@@ -140,12 +142,16 @@ return function(B, ctx)
 				end
 				local hy = (k - 1) * H
 				flank(yard, hy, 0, D)
-				-- beside the ramp: three steps that follow it up (each tops out at the ramp's
-				-- height where it starts, so none stands above the path)
-				local wr
-				for j = 0, 2 do
-					wr = flank(up, hy + H * j / 3, D + S * j / 3, D + S * (j + 1) / 3) or wr
-				end
+				-- beside the ramp: one flank wedge pitched to the ramp's angle, so its top edge runs
+				-- up with the path in a single smooth slope (its foot sinks into the ground)
+				local th = math.atan2(H, S)
+				local hr = (hy + H) / math.cos(th) + 1
+				local wr = hr * 1.4 + 6
+				local len = math.sqrt(S * S + H * H) + 2
+				B.wedge(up, "Flank",
+					tcf * CF.new(sx * (W + wr / 2), ground + hy + H / 2 - hr / 2 * math.cos(th), D + S / 2 + hr / 2 * math.sin(th))
+						* CF.Angles(-th, 0, 0) * CF.Angles(0, -sx * math.pi / 2, 0),
+					V3.new(len, hr, wr), GRASS, "SmoothPlastic")
 				if k > 1 then
 					mound(yard, tcf, sx * (W + 3), 0, 0, 14, 9, GRASS)
 				end
@@ -179,8 +185,8 @@ return function(B, ctx)
 				local nxt = F.Stages[k + 1]
 				local gate = B.model(plot, "Gate" .. k)
 				gate:SetAttribute("GateFor", FM.id(k, "gate"))
-				local field = box(gate, "Bars", tcf, -W, 0, D + 0.4, W, 16, D + 0.8, nxt.color, "Neon", { t = 0.82, cc = false, cq = false })
-				field:SetAttribute("ShutT", 0.82)
+				local field = box(gate, "Bars", tcf, -W, 0, D + 0.4, W, 6, D + 0.8, nxt.color, "Neon", { t = 0.88, cc = false, cq = false })
+				field:SetAttribute("ShutT", 0.88)
 				for _, x in { M.PathX[1] - 1, M.PathX[2] + 1 } do
 					box(gate, "GatePost", tcf, x - 0.8, 0, D - 0.4, x + 0.8, 10, D + 1.2, STEEL_L, "SmoothPlastic")
 					local cap = box(gate, "Bars", tcf, x - 0.6, 10, D - 0.2, x + 0.6, 10.6, D + 1, nxt.color, "Neon")

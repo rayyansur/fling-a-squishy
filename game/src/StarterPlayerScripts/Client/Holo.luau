@@ -19,14 +19,14 @@ local function lighten(c: Color3, t: number): Color3
 end
 
 -- a hologram over `adornee`: `title` in `color`, an optional second line
-function Holo.make(adornee: BasePart, title: string, color: Color3, scale: number?, withSub: boolean?): Sign
+function Holo.make(adornee: BasePart, title: string, color: Color3, scale: number?, withSub: boolean?, maxDistance: number?): Sign
 	local k = scale or 1
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Holo"
 	gui.Adornee = adornee
 	gui.Size = UDim2.new(11 * k, 0, (if withSub then 4.4 else 2.6) * k, 0)
 	gui.LightInfluence = 0
-	gui.MaxDistance = 140
+	gui.MaxDistance = maxDistance or 140
 	gui.AlwaysOnTop = false
 	gui.ResetOnSpawn = false
 

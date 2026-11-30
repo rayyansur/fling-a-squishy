@@ -71,7 +71,7 @@ return function(t)
 		t.expect(gate ~= nil, "Gate1 exists")
 		local function field()
 			for _, d in gate:GetDescendants() do
-				if d:IsA("BasePart") and d.Name == "Bars" and d:GetAttribute("ShutT") == 0.82 then
+				if d:IsA("BasePart") and d.Name == "Bars" and d:GetAttribute("ShutT") == 0.88 then
 					return d
 				end
 			end
@@ -82,7 +82,7 @@ return function(t)
 		Plots.setGate(1, 1, true)
 		t.expect(f.Transparency == 1 and gate.Barrier.CanCollide == false, "open: field gone, walk through")
 		Plots.setGate(1, 1, false)
-		t.expect(math.abs(f.Transparency - 0.82) < 1e-6 and gate.Barrier.CanCollide == true, "shut again")
+		t.expect(math.abs(f.Transparency - 0.88) < 1e-6 and gate.Barrier.CanCollide == true, "shut again")
 	end)
 
 	t.test("item names and ids round-trip", function()
