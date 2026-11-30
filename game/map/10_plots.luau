@@ -179,6 +179,11 @@ return function(B, ctx)
 		local stageStash = B.folder(templates, "Stage" .. k)
 		local startParent = stageStash
 
+		-- an invisible 1-stud Root: the PrimaryPart (pivot) for group models with no body
+		local function rootAt(model, x, z)
+			return box(model, "Root", tcf, x - 0.5, 0, z - 0.5, x + 0.5, 1, z + 0.5, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
+		end
+
 		local function tagItem(model, key)
 			model.Name = key
 			model:SetAttribute("Item", FM.id(k, key))
@@ -201,8 +206,7 @@ return function(B, ctx)
 		-- zipline from the field to the hopper
 		local zip = B.model(startParent, "zipline")
 		tagItem(zip, "zipline")
-		local zroot = box(zip, "Root", tcf, M.Hopper[1] - 0.5, 0, M.Hopper[2] - 0.5, M.Hopper[1] + 0.5, 1, M.Hopper[2] + 0.5, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
-		zip.PrimaryPart = zroot
+		zip.PrimaryPart = rootAt(zip, M.Hopper[1], M.Hopper[2])
 		local pole = box(zip, "Pole", tcf, M.Field.x1 + 1.2, 0, M.Hopper[2] + 4.4, M.Field.x1 + 2, 13, M.Hopper[2] + 5.2, ROCK_D, "WoodPlanks")
 		_ = pole
 		local a = (tcf * CF.new(M.Field.x1 + 1.6, 12.6, M.Hopper[2] + 4.8)).Position
@@ -245,12 +249,14 @@ return function(B, ctx)
 		-- decor 1: a garden of round trees behind the hopper; decor 2: lamps + benches
 		local garden = B.model(stageStash, "decor1")
 		tagItem(garden, "decor1")
+		garden.PrimaryPart = rootAt(garden, 0, 34)
 		local leaves = { GRASS_D, accent, "#7CF25A" }
 		for j, spot in { { -8, 33 }, { -3, 36 }, { 2, 32.5 }, { 7, 36 } } do
 			Machines.tree(B, garden, lcf(spot[1], spot[2]), leaves[(j % #leaves) + 1], 9 + (j % 2) * 3)
 		end
 		local lamps = B.model(stageStash, "decor2")
 		tagItem(lamps, "decor2")
+		lamps.PrimaryPart = rootAt(lamps, 10, 2.2)
 		for _, x in { -14, 6, 26 } do
 			Machines.lamp(B, lamps, lcf(x, 2.2), accent)
 		end
