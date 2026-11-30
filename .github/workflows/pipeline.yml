@@ -61,6 +61,7 @@ jobs:
           git config user.email "roblox-pipeline@users.noreply.github.com"
           git add art/assets.lock.json
           [ -f art/images.lock.json ] && git add art/images.lock.json
+          [ -f art/anims.lock.json ] && git add art/anims.lock.json
           [ -f game/monetization.lock.json ] && git add game/monetization.lock.json
           git commit -m "art/products: update locks [skip ci]"
           git push

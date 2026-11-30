@@ -12,6 +12,7 @@ return function(t)
 	local Data = require(ServerScriptService.Kit.Data)
 	local Shop = require(ServerScriptService.Kit.Shop)
 	local Leaderboard = require(ServerScriptService.Kit.Leaderboard)
+	local Rewards = require(ServerScriptService.Kit.Rewards)
 
 	t.test("kit: Net rejects bad arguments", function()
 		local spec = { args = { "string", "int" }, maxString = 5 }
@@ -154,6 +155,89 @@ return function(t)
 			b:read()
 			local top = b:top()
 			t.expect(#top == 3 and top[1].userId == 102 and top[3].userId == 103, "in-memory ranking is wrong")
+		end
+	end)
+
+	t.test("kit: Rewards days and weeks (UTC, weeks start Monday)", function()
+		t.expect(Rewards.dayOf(86400 * 10 + 5) == 10, "dayOf")
+		-- 2026-11-30 is a Monday, 2026-11-29 a Sunday
+		local mon, sun = 1795996800, 1795996800 - 3600
+		t.expect(Rewards.weekOf(mon) == Rewards.weekOf(sun) + 1, "week doesn't tick over on Monday")
+		t.expect(Rewards.weekOf(mon + 6 * 86400 + 86399) == Rewards.weekOf(mon), "week ends before Sunday night")
+	end)
+
+	t.test("kit: Rewards daily streak", function()
+		local d = { lastDay = -1, streak = 0 }
+		local day, streak = Rewards.dailyNext(d, 100, 7)
+		t.expect(day == 1 and streak == 1, "first claim")
+		d.lastDay, d.streak = 100, 1
+		t.expect(Rewards.dailyNext(d, 100, 7) == nil, "claimed twice in one day")
+		day, streak = Rewards.dailyNext(d, 101, 7)
+		t.expect(day == 2 and streak == 2, "streak didn't continue")
+		d.lastDay, d.streak = 101, 7
+		day = Rewards.dailyNext(d, 102, 7)
+		t.expect(day == 1, "day 8 should wrap to day 1, got " .. tostring(day))
+		day, streak = Rewards.dailyNext({ lastDay = 100, streak = 5 }, 103, 7)
+		t.expect(day == 1 and streak == 1, "missed day didn't reset the streak")
+	end)
+
+	t.test("kit: Rewards codes", function()
+		local codes = { RELEASE = { reward = {} }, OLD = { reward = {}, expires = 1000 } }
+		local used = {}
+		t.expect(Rewards.codeCheck(codes, used, " release ", 500) == "ok", "case/space-insensitive code rejected")
+		used.RELEASE = true
+		t.expect(Rewards.codeCheck(codes, used, "RELEASE", 500) == "used", "code used twice")
+		t.expect(Rewards.codeCheck(codes, used, "OLD", 2000) == "expired", "expired code accepted")
+		t.expect(Rewards.codeCheck(codes, used, "nope", 500) == "invalid", "unknown code accepted")
+	end)
+
+	t.test("kit: Rewards quests deal, roll over and progress", function()
+		local pool = {
+			{ id = "a", stat = "Throws", goal = 3 },
+			{ id = "b", stat = "Coins", goal = 100 },
+			{ id = "c", stat = "Throws", goal = 10 },
+			{ id = "d", stat = "Jumps", goal = 5 },
+		}
+		local defs = { daily = { count = 3, pool = pool } }
+		local one, two = Rewards.deal(pool, 3, 42), Rewards.deal(pool, 3, 42)
+		t.expect(#one == 3, "dealt " .. #one)
+		local seen = {}
+		for i, q in one do
+			t.expect(q.id == two[i].id, "same seed dealt a different set")
+			t.expect(not seen[q.id], "duplicate quest dealt")
+			seen[q.id] = true
+		end
+		t.expect(#Rewards.deal(pool, 9, 1) == 4, "dealt more quests than the pool has")
+		local quests = {}
+		t.expect(Rewards.rollover(quests, "daily", 100, defs.daily, 5), "first deal")
+		t.expect(not Rewards.rollover(quests, "daily", 100, defs.daily, 5), "re-dealt in the same period")
+		quests.daily = { period = 100, list = { { id = "a", progress = 0, claimed = false }, { id = "b", progress = 0, claimed = false } } }
+		t.expect(Rewards.progress(quests, defs, "Throws", 5), "progress not counted")
+		t.expect(quests.daily.list[1].progress == 3 and quests.daily.list[2].progress == 0, "progress went past the goal or to the wrong stat")
+		t.expect(Rewards.rollover(quests, "daily", 101, defs.daily, 5) and quests.daily.list[1].progress == 0, "new day kept old progress")
+	end)
+
+	t.test("kit: Rewards start", function()
+		Rewards.start()
+		local remotes = ReplicatedStorage.Kit:FindFirstChild("Remotes")
+		for _, n in { "Kit.ClaimDaily", "Kit.ClaimPlaytime", "Kit.Redeem", "Kit.ClaimQuest", "Kit.Rewarded" } do
+			t.expect(remotes and remotes:FindFirstChild(n), n .. " remote missing")
+		end
+	end)
+
+	t.test("kit: every uploaded Kit.Anims id loads as an animation", function()
+		local mod = ReplicatedStorage.Kit:FindFirstChild("Anims")
+		if not mod then
+			return
+		end
+		local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
+		for name, id in require(mod) :: any do
+			if id ~= "" then
+				local ok, seq = pcall(function()
+					return KeyframeSequenceProvider:GetKeyframeSequenceAsync(id)
+				end)
+				t.expect(ok and seq and #seq:GetKeyframes() > 0, ("anim %s (%s) didn't load: %s"):format(name, id, tostring(seq)))
+			end
 		end
 	end)
 

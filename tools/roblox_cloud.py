@@ -294,7 +294,115 @@ def upload_art(args):
         die("set ROBLOX_CREATOR_ID (your Roblox user id)")
     models = upload_models(args, creator)
     images = upload_images(args, creator)
-    output(changed="true" if models or images else "false")
+    anims = upload_anims(args, creator)
+    output(changed="true" if models or images or anims else "false")
+
+
+
+# ------------------------------------------------------------------ animations
+PRIORITY = {"Idle": 0, "Movement": 1, "Action": 2, "Action2": 3, "Action3": 4, "Action4": 5, "Core": 1000}
+EASING = {"Linear": 0, "Constant": 1, "Elastic": 2, "Cubic": 3, "Bounce": 4, "CubicV2": 5}
+
+
+def anim_rbxmx(name, data):
+    """art/anims/<name>.json (from tools/studio/anim_export.luau) -> a KeyframeSequence .rbxmx."""
+    from xml.sax.saxutils import escape
+    ref = [0]
+    out = ['<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" version="4">']
+
+    def item(cls, props, kids=()):
+        ref[0] += 1
+        out.append(f'<Item class="{cls}" referent="RBX{ref[0]}"><Properties>')
+        out.extend(props)
+        out.append("</Properties>")
+        for k in kids:
+            k()
+        out.append("</Item>")
+
+    def pose(p):
+        c = [float(v) for v in p["cf"]]
+        if len(c) != 12:
+            die(f"anim {name}: pose {p.get('name')} has {len(c)} CFrame numbers, not 12")
+        tags = ["X", "Y", "Z", "R00", "R01", "R02", "R10", "R11", "R12", "R20", "R21", "R22"]
+        cfx = "".join(f"<{t}>{v!r}</{t}>" for t, v in zip(tags, c))
+        return lambda: item("Pose", [
+            f'<string name="Name">{escape(p["name"])}</string>',
+            f'<CoordinateFrame name="CFrame">{cfx}</CoordinateFrame>',
+            f'<float name="Weight">{float(p.get("weight", 1))!r}</float>',
+            f'<token name="EasingStyle">{EASING.get(p.get("ease"), 0)}</token>',
+            '<token name="EasingDirection">0</token>',
+        ], [pose(k) for k in p.get("poses", [])])
+
+    def keyframe(k):
+        return lambda: item("Keyframe", [
+            '<string name="Name">Keyframe</string>',
+            f'<float name="Time">{float(k["t"])!r}</float>',
+        ], [pose(p) for p in k.get("poses", [])])
+
+    frames = data.get("keyframes") or []
+    if not frames:
+        die(f"anim {name}: no keyframes")
+    item("KeyframeSequence", [
+        f'<string name="Name">{escape(name)}</string>',
+        f'<bool name="Loop">{"true" if data.get("loop") else "false"}</bool>',
+        f'<token name="Priority">{PRIORITY.get(data.get("priority"), 2)}</token>',
+    ], [keyframe(k) for k in frames])
+    out.append("</roblox>")
+    return "".join(out).encode()
+
+
+def upload_anim_asset(name, body_bytes, creator_id):
+    request = {"assetType": "Animation", "displayName": f"anim_{name}"[:50], "description": "roblox-pipeline animation",
+               "creationContext": {"creator": {"userId": str(creator_id)}}}
+    body, ctype = multipart({"request": json.dumps(request)}, "fileContent", f"{name}.rbxmx", body_bytes, "model/x-rbxm")
+    op = call("POST", f"{API}/assets/v1/assets", body, ctype, retries=2,
+              hint="animations built outside Studio can be refused; if so, upload this one from Studio")
+    op_path = op.get("path") or op.get("operationId")
+    if not op_path.startswith("operations/"):
+        op_path = "operations/" + op_path
+    for _ in range(90):
+        res = call("GET", f"{API}/assets/v1/{op_path}")
+        if res.get("done"):
+            if "response" not in res:
+                die(f"upload of animation {name} failed: {json.dumps(res)}")
+            r = res["response"]
+            state = (r.get("moderationResult") or {}).get("moderationState")
+            print(f"  {name}: animation asset {r['assetId']} ({state or 'no moderation info'})")
+            return str(r["assetId"])
+        time.sleep(3)
+    die(f"upload of animation {name} timed out")
+
+
+def upload_anims(args, creator):
+    """art/anims/<name>.json -> art/anims.lock.json { name: { sha256, assetId } }.
+    A JSON that already holds an assetId (an animation uploaded from Studio) is recorded as is."""
+    folder = os.path.join(ROOT, "art/anims")
+    lock_path = os.path.join(ROOT, "art/anims.lock.json")
+    lock = json.load(open(lock_path)) if os.path.exists(lock_path) else {}
+    files = {os.path.basename(f)[:-5]: f for f in sorted(glob.glob(os.path.join(folder, "*.json")))}
+    changed = False
+    for n in [n for n in lock if n not in files]:
+        del lock[n]
+        changed = True
+    for name, f in files.items():
+        raw = open(f, "rb").read()
+        sha = hashlib.sha256(raw).hexdigest()
+        if lock.get(name, {}).get("sha256") == sha:
+            continue
+        data = json.loads(raw)
+        if data.get("assetId"):
+            asset_id = str(data["assetId"])
+            print(f"  {name}: already uploaded as {asset_id}")
+        else:
+            asset_id = upload_anim_asset(name, anim_rbxmx(name, data), creator)
+        lock[name] = {"sha256": sha, "assetId": asset_id}
+        changed = True
+        json.dump(lock, open(lock_path, "w"), indent=1, sort_keys=True)
+    if changed:
+        json.dump(lock, open(lock_path, "w"), indent=1, sort_keys=True)
+    else:
+        print("art: no animations to upload")
+    return changed
 
 
 def upload_models(args, creator):
@@ -592,6 +700,9 @@ def main():
     c.add_argument("--target", choices=["test", "live"], default="test")
     c.add_argument("--place-id")
     c.add_argument("--creator-id")
+    e = sub.add_parser("anim-rbxmx", help="write art/anims/<name>.json as a .rbxmx (to check or upload by hand)")
+    e.add_argument("name")
+    e.add_argument("--out")
     r = sub.add_parser("render-test", help="write the crash-test script (for offline syntax checks)")
     r.add_argument("--out", default="out/cloud_test.luau")
     d = sub.add_parser("sync-products")
@@ -601,6 +712,13 @@ def main():
     if args.cmd == "render-test":
         with open(os.path.join(ROOT, args.out), "w", encoding="utf-8") as f:
             f.write(render_test(True))
+        return
+    if args.cmd == "anim-rbxmx":
+        data = json.load(open(os.path.join(ROOT, "art/anims", args.name + ".json")))
+        out = args.out or os.path.join(ROOT, "out", args.name + ".rbxmx")
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        open(out, "wb").write(anim_rbxmx(args.name, data))
+        print(out)
         return
     {"publish": publish, "test": run_test, "upload-art": upload_art, "sync-products": sync_products}[args.cmd](args)
 

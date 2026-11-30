@@ -12,6 +12,8 @@ entry scripts start it. `kit/tests/*.test.luau` run in the cloud crash test with
 |---|---|---|
 | `Kit.Data` | server | session-locked saves: `onLoaded`, `get`, `update`, `saveNow`, `changed`. Config: `Config.Data` |
 | `Kit.Shop` | server | passes + products: `onPass`, `onProduct`, `owns`, `prompt`, `passivePrompt` |
+| `Kit.Anims` | shared | generated: `{ [name]: "rbxassetid://…" }` from `art/anims/*.json` (CI uploads); `""` = not uploaded yet |
+| `Kit.Rewards` | server | free hooks: 7-day login, playtime gifts, codes, daily + weekly quests. `onGrant`, `add`. Config: `Config.Rewards` |
 | `Kit.Leaderboard` | server | all-time top lists on OrderedDataStores: `board(name, opts)` → `:set(player, value)`, `:top()`, `:onUpdate(fn)` |
 | `Kit.Net` | both | validated, rate-limited remotes: `on`/`handle`/`fire`/`fireAll` (server), `send`/`call`/`listen` (client) |
 | `Kit.Odds` | both | `roll(weights)` on the server, `percentages`/`format` to show odds |
@@ -77,6 +79,42 @@ Shop.passivePrompt(player, "vip")  -- the one unprompted offer per session; refu
 - A game with its own store screen calls `StoreUI.start({ hudButton = false, toast = false })`,
   lists items with `Products.list(kind)`, buys with `Net.send("Kit.Buy", key)`, reads ownership
   from the `Pass_<key>` player attribute and listens to `Kit.Purchased` for its own toast.
+
+## Free hooks (`Kit.Rewards`)
+The kit decides *when* a player earns something and saves it (`data.KitRewards`); the game
+decides *what* each reward is and draws the panels in its own Theme. Days reset at 00:00 UTC,
+weeks on Monday.
+```lua
+-- Config.luau
+Config.Rewards = {
+  daily    = { { Coins = 100 }, { Coins = 150 }, { Coins = 200 }, { Coins = 300 }, { Coins = 400 }, { Coins = 600 }, { Gems = 5 } },
+  playtime = { { minutes = 5, reward = { Coins = 50 } }, { minutes = 15, reward = { Coins = 200 } } },
+  codes    = { RELEASE = { reward = { Coins = 500 } }, WINTER = { reward = { Gems = 3 }, expires = 1798761600 } },
+  quests   = {
+    daily  = { count = 3, pool = { { id = "throw50", stat = "Throws", goal = 50, text = "Throw 50 squishies", reward = { Coins = 300 } } } },
+    weekly = { count = 1, pool = { { id = "coins1m", stat = "CoinsEarned", goal = 1e6, text = "Earn 1M coins", reward = { Gems = 10 } } } },
+  },
+}
+-- server module
+Rewards.onGrant(function(player, data, reward, source)  -- runs inside Data.update
+  data.Coins += reward.Coins or 0
+  data.Gems += reward.Gems or 0
+end)
+Rewards.add(player, "Throws", 1)          -- hook quest progress into the events that pay the player
+```
+Client, through `Kit.Net`; state comes back as player attributes:
+
+| Feature | Call | Attributes |
+|---|---|---|
+| 7-day login | `Net.send("Kit.ClaimDaily")` | `DailyReady`, `DailyDay` (1..N), `DailyStreak` |
+| Playtime | `Net.send("Kit.ClaimPlaytime", i)` | `PlaytimeStart` (server unix), `PlaytimeClaimed` ("1,3") |
+| Codes | `Net.call("Kit.Redeem", text)` → `"ok"`, `"used"`, `"expired"`, `"invalid"`, `"busy"` | |
+| Quests | `Net.send("Kit.ClaimQuest", "daily" \| "weekly", i)` | `Quests` (JSON: `daily`, `weekly` lists of `{id, text, goal, progress, claimed, reward}`, `dailyEnds`, `weeklyEnds`) |
+
+`Net.listen("Kit.Rewarded", function(source, reward) end)` fires after every grant: toast it.
+Missing a day restarts the streak at day 1. Playtime counts per session. A player's quest set is
+the same all day/week (seeded by user id and period). The template's `Server` script starts it;
+a game made before this module adds `require(Kit.Rewards).start()` after `Shop.start()`.
 
 ## Remotes (`Kit.Net`)
 ```lua

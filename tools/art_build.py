@@ -10,6 +10,11 @@ Outputs per model:
   out/art/<name>.png         preview sheet: front 3/4, front, side, back 3/4, with a 5-stud
                              player for scale (Cycles, CPU). Look at all four views.
 
+Sourced models (a low-poly library model or a generated mesh) go through the same script:
+  def build(bpy, kit):
+      kit.source("penguin.glb", height=3)        # art/sources/penguin.glb, see Kit.source
+The palette for recolouring comes from art/palette.json ({"name": "#hex", ...}).
+
 usage: python3 tools/art_build.py [names...] [--no-render]
 """
 import hashlib, importlib.util, json, math, os, sys
@@ -18,10 +23,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODELS = os.path.join(ROOT, "art", "models")
 OUT = os.path.join(ROOT, "art", "out")
 PREVIEWS = os.path.join(ROOT, "out", "art")
+SOURCES = os.path.join(ROOT, "art", "sources")
+PALETTE = os.path.join(ROOT, "art", "palette.json")
 MAX_TRIS = 10000
 
 import bpy  # noqa: E402
-from mathutils import Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 
 class Kit:
@@ -30,6 +37,7 @@ class Kit:
     def __init__(self, bpy):
         self.bpy = bpy
         self._mats = {}
+        self.palette = json.load(open(PALETTE)) if os.path.exists(PALETTE) else {}
 
     def mat(self, name, color, rough=0.6, metal=0.0, emit=0.0):
         if name in self._mats:
@@ -135,6 +143,192 @@ class Kit:
         obj = self.bpy.data.objects.new(name, mesh)
         self.bpy.context.collection.objects.link(obj)
         return self.finish(obj, mat, name=name)
+
+    # ------------------------------------------------------------------ sourced models
+    def source(self, file, height=None, width=None, yaw=0.0, x=0.0, y=0.0, z=0.0, max_tris=None,
+               palette=True, colors=None, smooth=False, prefix=""):
+        """Import art/sources/<file> (.glb, .gltf, .fbx, .obj) as part of this model.
+
+        It is scaled so its height (or its widest side, with width=) is that many studs, turned
+        `yaw` degrees, put with its base centred at (x, y, z), cut down to `max_tris` triangles
+        (default: what's left of the model's budget), and recoloured: every face takes the colour
+        of its material or of its texture under it, snapped to the nearest palette colour
+        (art/palette.json, or a {name: "#hex"} dict passed as palette=; palette=False keeps the
+        source's own colours). colors={"<source material>": "#hex" or palette name} overrides one.
+        Textures are dropped: Roblox gets one flat colour per mesh, so one mesh per colour comes out.
+        Returns the new objects (named <prefix><colour name>)."""
+        bpy = self.bpy
+        path = os.path.join(SOURCES, file)
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"{path} (put sourced files in art/sources/ and credit them in CREDITS.md)")
+        before = set(bpy.context.scene.objects)
+        ext = os.path.splitext(file)[1].lower()
+        if ext in (".glb", ".gltf"):
+            bpy.ops.import_scene.gltf(filepath=path)
+        elif ext == ".fbx":
+            bpy.ops.import_scene.fbx(filepath=path)
+        elif ext == ".obj":
+            bpy.ops.wm.obj_import(filepath=path)
+        else:
+            raise ValueError(f"{file}: use .glb, .gltf, .fbx or .obj")
+        new = [o for o in bpy.context.scene.objects if o not in before]
+        meshes = [o for o in new if o.type == "MESH"]
+        if not meshes:
+            raise ValueError(f"{file}: no meshes inside")
+        # flatten: own mesh data, no parents, transforms applied, one object
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in meshes:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = meshes[0]
+        bpy.ops.object.make_single_user(object=True, obdata=True)
+        bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
+        for o in new:
+            if o.type != "MESH":
+                bpy.data.objects.remove(o, do_unlink=True)
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+        if len(meshes) > 1:
+            bpy.ops.object.join()
+        obj = bpy.context.view_layer.objects.active
+        me = obj.data
+        # scale, turn, place
+        if yaw:
+            me.transform(Matrix.Rotation(math.radians(yaw), 4, "Z"))
+        lo, hi = self._vbounds(obj)
+        dims = hi - lo
+        if height:
+            k = height / max(dims.z, 1e-6)
+        elif width:
+            k = width / max(dims.x, dims.y, 1e-6)
+        else:
+            k = 1.0
+        c = (lo + hi) / 2
+        me.transform(Matrix.Translation((-c.x, -c.y, -lo.z)))
+        me.transform(Matrix.Scale(k, 4))
+        me.transform(Matrix.Translation((x, y, z)))
+        # triangle budget
+        if max_tris is None:
+            used = sum(sum(len(p.vertices) - 2 for p in o.data.polygons)
+                       for o in bpy.context.scene.objects if o.type == "MESH" and o is not obj)
+            max_tris = int((MAX_TRIS - used) * 0.97)
+        for _ in range(3):
+            tris = sum(len(p.vertices) - 2 for p in me.polygons)
+            if tris <= max_tris:
+                break
+            mod = obj.modifiers.new("decimate", "DECIMATE")
+            mod.ratio = max(0.01, max_tris / tris * 0.97)
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+            me = obj.data
+        # recolour per face, then one object per colour
+        pal = self.palette if palette is True else (palette or {})
+        names = self._face_colours(obj, pal, colors or {})
+        mats = []
+        for key in names:
+            name, hexc = key
+            mats.append(self.mat(prefix + name, hexc))
+        idx = [p.material_index for p in me.polygons]
+        me.materials.clear()  # resets every face to slot 0
+        for m in mats:
+            me.materials.append(m)
+        me.polygons.foreach_set("material_index", idx)
+        me.update()
+        for p in me.polygons:
+            p.use_smooth = bool(smooth)
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        if len(mats) > 1:
+            bpy.ops.object.mode_set(mode="EDIT")
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.mesh.separate(type="MATERIAL")
+            bpy.ops.object.mode_set(mode="OBJECT")
+        out = [o for o in bpy.context.scene.objects if o not in before and o.type == "MESH"]
+        for o in out:
+            used = {p.material_index for p in o.data.polygons}
+            m = o.data.materials[min(used)] if used and o.data.materials else None
+            o.data.materials.clear()
+            if m is not None:
+                o.data.materials.append(m)
+                o.name = m.name
+                o.data.name = m.name
+        bpy.ops.object.select_all(action="DESELECT")
+        return out
+
+    @staticmethod
+    def _vbounds(obj):
+        lo = Vector((1e9, 1e9, 1e9))
+        hi = Vector((-1e9, -1e9, -1e9))
+        for v in obj.data.vertices:
+            lo = Vector((min(lo[i], v.co[i]) for i in range(3)))
+            hi = Vector((max(hi[i], v.co[i]) for i in range(3)))
+        return lo, hi
+
+    @staticmethod
+    def _to_srgb(c):
+        return c * 12.92 if c <= 0.0031308 else 1.055 * (c ** (1 / 2.4)) - 0.055
+
+    @staticmethod
+    def _hex(rgb):
+        return "#" + "".join(f"{max(0, min(255, round(v * 255))):02x}" for v in rgb)
+
+    @staticmethod
+    def _rgb(hexc):
+        return tuple(int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5))
+
+    def _face_colours(self, obj, pal, colors):
+        """Set each face's material_index to a colour slot; returns [(name, "#hex")] by slot."""
+        me = obj.data
+        uv = me.uv_layers.active.data if me.uv_layers.active else None
+        # per source material: a flat sRGB colour, or a texture to sample under each face
+        info = []
+        for m in me.materials:
+            flat, img = (0.8, 0.8, 0.8), None
+            if m is not None:
+                flat = tuple(self._to_srgb(v) for v in m.diffuse_color[:3])
+                if m.use_nodes:
+                    bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                    if bsdf:
+                        inp = bsdf.inputs["Base Color"]
+                        if inp.is_linked:
+                            src = inp.links[0].from_node
+                            if src.type == "TEX_IMAGE" and src.image and src.image.size[0] > 0:
+                                img = src.image
+                        flat = tuple(self._to_srgb(v) for v in inp.default_value[:3])
+            info.append((m.name if m else "", flat, img))
+        pixels = {}
+        for _, _, img in info:
+            if img is not None and img.name not in pixels:
+                px = list(img.pixels)  # sRGB floats, RGBA rows from the bottom
+                pixels[img.name] = (px, img.size[0], img.size[1])
+        pal_rgb = [(n, h, self._rgb(h)) for n, h in pal.items()]
+        slots, out = {}, []
+
+        def slot_for(rgb, src_name):
+            if src_name in colors:
+                want = colors[src_name]
+                hexc = pal.get(want, want)
+                name = want if want in pal else "c" + hexc[1:]
+            elif pal_rgb:
+                name, hexc, _ = min(pal_rgb, key=lambda e: sum((a - b) ** 2 for a, b in zip(e[2], rgb)))
+            else:
+                hexc = self._hex(rgb)
+                name = "c" + hexc[1:]
+            if hexc not in slots:
+                slots[hexc] = len(out)
+                out.append((name, hexc))
+            return slots[hexc]
+
+        for p in me.polygons:
+            src_name, rgb, img = info[p.material_index] if info else ("", (0.8, 0.8, 0.8), None)
+            if img is not None and uv is not None:
+                px, w, h = pixels[img.name]
+                u = sum(uv[i].uv[0] for i in p.loop_indices) / len(p.loop_indices)
+                v = sum(uv[i].uv[1] for i in p.loop_indices) / len(p.loop_indices)
+                ix = int((u % 1.0) * w) % w
+                iy = int((v % 1.0) * h) % h
+                k = (iy * w + ix) * 4
+                rgb = (px[k], px[k + 1], px[k + 2])
+            p.material_index = slot_for(rgb, src_name)
+        return out
 
 
 def reset():
