@@ -213,10 +213,22 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   road runs straight through the valley with **Squish Square (hub)** in the middle (spawn,
   fountain, leaderboards, Dex wall, shop stall, Re-Squish machine). The 6 plots line it, 3 on
   each side, each with a driveway up to its name arch.
-- **Each plot is a natural hill** ("like a real life hill"): smooth Roblox Terrain written at
-  server boot from a height map (`Util/Hill`, `Server/Terrain`): a long rolling dome with lumpy
-  sides falling to the valley, a hilltop lookout (flag in the owner's colour, telescope), trees
-  on the slopes, snowy terrain mountains closing the world edge.
+- **Each plot is a natural hill** ("like a real life hill"; round 2, 2026-11-30: "the hills are
+  not great, do some research and make them look natural"): smooth Roblox Terrain written at
+  server boot from a height map (`Util/Hill`, `Server/Terrain`). A broad ridge climbs from the
+  avenue into the mountains (about 16 studs per stage, ~170 at the crest), its flanks falling to
+  a valley half way to the next plot. The ground is fractal Perlin noise (fBm, 4 octaves) on a
+  domain-warped grid plus broad knolls, so spurs and gullies wander like a real hillside; the
+  yards and roads are cut in level and blend out as grassy banks. Materials follow the ground:
+  grass with real blades, leafy-turf patches, bare earth and rock where it's steep or on
+  outcrops, snow on high peaks; yards, streets and the avenue are plain turf (no blades poking
+  through the floors). The edge mountains are ridged noise with sharp crests. A hilltop lookout
+  (flag in the owner's colour, telescope) and woods of trees (placed in noise clusters) on the
+  slopes.
+- **Big stone walls between plots** (Rayyan 2026-11-30): a battlemented stone wall with towers
+  runs half way between neighbouring plots, from the avenue's verge up the valley into the
+  mountains, following the ground. The outer plots are closed by the mountains. The avenue is
+  open, so you can still walk to anyone's arch.
 - **The road you build** ("a path along it that u slowly make as you go through all the
   factories"): the 8 factory yards are cut into the hill one above the other, each with a street
   along its front. The road climbs beside each yard to the next street, switching sides every
@@ -231,7 +243,8 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   floor with yellow safety lines.
 - Every plot is built once and cloned (identical for everyone). Unbought machines and buildings
   wait in ServerStorage; their floor buttons appear when the previous item is bought.
-- Terrain mountains close the edge; four invisible walls inside them.
+- Terrain mountains close the edge; four invisible walls inside them. The avenue, hub and
+  driveways are sunk 1.2 studs into the ground so their slabs never z-fight it.
 - **Models** (Blender): scripted for parametric pieces (belts, pipes, hoppers, presses, rollers,
   terraces, cliffs, stairs, gates, buttons, buildings); **sourced** (CC0/CC-BY, `art/sources/`) for
   the 8 squishy base shapes, the hero throwers (catapult, cannon, trebuchet, rocket) and organic

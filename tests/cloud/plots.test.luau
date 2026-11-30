@@ -42,6 +42,43 @@ return function(t)
 		t.expect(walls == 4, "4 edge walls")
 	end)
 
+	t.test("big stone walls stand between neighbouring plots, solid, from the avenue uphill", function()
+		local lines = {}
+		for _, w in workspace.World.PlotWalls:GetChildren() do
+			t.expect(w:GetAttribute("PlotWall") == true, "wall tagged")
+			local n, x, zMax = 0, nil, 0
+			for _, p in w:GetChildren() do
+				if p.Name == "Wall" then
+					n += 1
+					t.expect(p.CanCollide and p.Anchored, "wall segment solid")
+					x = p.Position.X
+					zMax = math.max(zMax, math.abs(p.Position.Z))
+				end
+			end
+			t.expect(n >= 15, "wall long enough: " .. n)
+			table.insert(lines, x)
+			-- past the last yard of the plots beside it
+			t.expect(zMax > M.PlotFront + M.yardZ(M.TerraceCount), ("wall reaches %.0f"):format(zMax))
+		end
+		t.expect(#lines == 2 * 2 * #M.WallX, "a wall each side of the middle plots, both sides of the avenue")
+		for _, x in lines do
+			t.expect(math.abs(math.abs(x) - M.WallX[1]) < 1, "half way between plots")
+		end
+	end)
+
+	t.test("the avenue and hub sit on the ground, not under it", function()
+		t.waitFor(function()
+			return workspace:GetAttribute("TerrainReady") == true
+		end, 40)
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { workspace.Terrain, workspace.World }
+		for _, q in { { -260, 0 }, { 120, 4 }, { 0, -40 } } do
+			local hit = workspace:Raycast(Vector3.new(q[1], 40, q[2]), Vector3.new(0, -80, 0), params)
+			t.expect(hit and hit.Instance:IsA("BasePart") and hit.Instance ~= workspace.Terrain, ("road part on top at %d,%d"):format(q[1], q[2]))
+		end
+	end)
+
 	t.test("terrain is written: yard floors are level ground at their height", function()
 		t.waitFor(function()
 			return workspace:GetAttribute("TerrainReady") == true
@@ -55,6 +92,8 @@ return function(t)
 			local hit = workspace:Raycast(p + Vector3.new(0, 30, 0), Vector3.new(0, -60, 0), params)
 			t.expect(hit ~= nil, "terrain under yard " .. k)
 			t.expect(math.abs(hit.Position.Y - p.Y) < 1.2, ("yard %d ground at %.2f, floor %.2f"):format(k, hit.Position.Y, p.Y))
+			-- yards are plain turf: no grass blades poking through the machines and floors
+			t.expect(hit.Material == Enum.Material.LeafyGrass, ("yard %d turf is %s"):format(k, hit.Material.Name))
 		end
 	end)
 
