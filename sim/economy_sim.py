@@ -1,3 +1,4 @@
+# Economy sim for DESIGN "Progression" (greedy buyer). Run: python3 sim/economy_sim.py 1.5e5 2.5 10 1.15
 import math, sys
 # --- model (mirrors Shared/Factory) ---
 STAGES=8
