@@ -138,8 +138,15 @@ function Plots.setButtons(i: number, stage: number, keys: { string })
 			b:SetAttribute("Title", FM.itemName(stage, k))
 			b:SetAttribute("Effect", FM.itemEffect(k))
 			b:SetAttribute("Gate", k == "gate")
-			local pad = b:FindFirstChild("Pad") :: BasePart
-			pad.Color = Color3.fromHex(st.color)
+			local kind = FM.itemByKey[k].kind
+			local hex = if kind == "gate" then (F.Stages[stage + 1] or st).color else Config.UI.KindColors[kind] or st.color
+			b:SetAttribute("Color", hex)
+			for _, name in { "Pad", "Glow", "Beam" } do
+				local part = b:FindFirstChild(name) :: BasePart?
+				if part then
+					part.Color = Color3.fromHex(hex)
+				end
+			end
 			-- keep the template's own pivot (the rim cylinder is turned upright)
 			b:PivotTo(M.terraceCFrame(i, stage) * CFrame.new(spot[1], 0, spot[2]) * tmpl:GetPivot())
 			if k == "gate" then
@@ -165,13 +172,17 @@ function Plots.setGate(i: number, stage: number, open: boolean)
 	if not gate then
 		return
 	end
+	-- the force field and its lights fade; their shut look is in ShutT (clients hide the
+	-- hologram text from the gate's Open attribute)
 	for _, d in gate:GetDescendants() do
 		if d:IsA("BasePart") then
 			if d.Name == "Barrier" then
 				d.CanCollide = not open
-			elseif d.Name == "Bars" or d.Name == "LockSign" then
-				d.Transparency = if open then 1 else (if d.Name == "Bars" then 0.15 else 0)
-				d.CanCollide = not open
+			else
+				local shut = d:GetAttribute("ShutT")
+				if type(shut) == "number" then
+					d.Transparency = if open then 1 else shut
+				end
 			end
 		elseif d:IsA("SurfaceGui") then
 			d.Enabled = not open

@@ -53,12 +53,39 @@ function M.levelCost(stage: number, level: number): number
 	return math.floor(M.baseValue(stage) * F.LevelCostBase * F.LevelCostGrowth ^ level + 0.5)
 end
 
+-- total cost of `times` thrower levels from `level`
+function M.levelCostN(stage: number, level: number, times: number): number
+	local total = 0
+	for j = 0, times - 1 do
+		total += M.levelCost(stage, level + j)
+	end
+	return total
+end
+
+-- catch per throw: 2, 3 by level 2, 5 by 12, 8 by 49, 11 by 100, 22 by 500 (square-root growth)
 function M.catch(level: number): number
-	return F.CatchBase + level // F.CatchPerLevels
+	return F.CatchBase + math.floor(F.CatchGain * math.sqrt(level) + 1e-9)
 end
 
 function M.autoInterval(level: number): number
-	return math.max(F.AutoIntervalMin, F.AutoIntervalBase * F.AutoIntervalDecay ^ level)
+	return F.AutoIntervalMin + (F.AutoIntervalBase - F.AutoIntervalMin) * F.AutoIntervalDecay ^ level
+end
+
+-- belt level B: line speed multiplier and costs
+function M.lineMult(level: number): number
+	return 1 + F.BeltGain * math.log(1 + level / F.BeltSoft)
+end
+
+function M.beltLevelCost(stage: number, level: number): number
+	return math.floor(M.baseValue(stage) * F.BeltLevelCostBase * F.BeltLevelCostGrowth ^ level + 0.5)
+end
+
+function M.beltLevelCostN(stage: number, level: number, times: number): number
+	local total = 0
+	for j = 0, times - 1 do
+		total += M.beltLevelCost(stage, level + j)
+	end
+	return total
 end
 
 function M.luck(level: number): number
@@ -97,7 +124,8 @@ end
 
 export type StageState = {
 	owned: { [string]: boolean }, -- item keys
-	level: number,
+	level: number, -- thrower level
+	belt: number?, -- belt level (nil = 0)
 }
 
 -- tier of a kind owned (belt/squeezer/storage start at tier 1, free)
@@ -140,8 +168,9 @@ function M.machineMult(st: StageState): number
 end
 
 -- squishies per second the belt + squeezer can process
-function M.processRate(st: StageState): number
-	return math.min(F.BeltRate[M.tier(st, "belt")], F.SqueezeRate[M.tier(st, "squeezer")])
+function M.processRate(st: StageState, squeezeBoost: number?): number
+	local base = math.min(F.BeltRate[M.tier(st, "belt")], F.SqueezeRate[M.tier(st, "squeezer")] * (squeezeBoost or 1))
+	return base * M.lineMult(st.belt or 0)
 end
 
 function M.storageCap(st: StageState): number

@@ -276,7 +276,8 @@ function B.prompt(parent, o)
 	return pp
 end
 
--- Simple wedge whose slope rises toward -Z by default.
+-- Simple wedge. Unrotated, its slope rises toward +Z: zero height at -Z, full height (the
+-- vertical face) at +Z. Checked in Studio by raycasting.
 function B.wedge(parent, name, cf, size, color, mat, extra)
 	local o = extra or {}
 	o.class = "WedgePart"

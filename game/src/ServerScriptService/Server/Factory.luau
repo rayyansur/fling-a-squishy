@@ -2,7 +2,8 @@
 -- The factory (DESIGN "Core loop"): per player and stage, throws fill the hopper, the belt and
 -- squeezer process what's stored and pay cash. Buy buttons (stand on one), thrower levels (the
 -- held E prompt), manual power throws and auto throws all land here. The save holds the truth
--- (`data.stages[k] = { o = owned keys, L = level, n = stored count, v = stored value }`); the
+-- (`data.stages[k] = { o = owned keys, L = thrower level, b = belt level, n = stored count,
+-- v = stored value }`); the
 -- stage folders in the plot carry attributes every client draws from (no per-squishy traffic).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,7 +34,7 @@ local rng = Random.new()
 
 ------------------------------------------------------------------ save helpers
 local function newStage(): any
-	return { o = {}, L = 0, n = 0, v = 0 }
+	return { o = {}, L = 0, b = 0, n = 0, v = 0 }
 end
 
 -- the stage records of a save, with stage 1 always open
@@ -45,7 +46,7 @@ local function stages(d: any): { any }
 end
 
 local function stageState(rec: any): FM.StageState
-	return { owned = rec.o, level = rec.L }
+	return { owned = rec.o, level = rec.L, belt = rec.b or 0 }
 end
 
 function Factory.openStages(d: any): number
@@ -92,13 +93,8 @@ function Factory.globalMult(player: Player, d: any, stage: number): number
 end
 
 local function processRate(player: Player, rec: any): number
-	local r = FM.processRate(stageState(rec))
-	if Shop.owns(player, "auto_squeeze") then
-		-- Turbo Squeezers speed the squeezer; the belt still caps it
-		local st = stageState(rec)
-		r = math.min(F.BeltRate[FM.tier(st, "belt")], F.SqueezeRate[FM.tier(st, "squeezer")] * Mon.TurboSqueeze)
-	end
-	return r
+	-- Turbo Squeezers speed the squeezer; the belt still caps it
+	return FM.processRate(stageState(rec), if Shop.owns(player, "auto_squeeze") then Mon.TurboSqueeze else 1)
 end
 
 local function autoPeriod(player: Player, rec: any): number
@@ -131,6 +127,7 @@ local function writeStage(player: Player, d: any, stage: number)
 	local run = State.run(player, stage)
 	setAttr(f, "Open", true)
 	setAttr(f, "Level", rec.L)
+	setAttr(f, "BeltLevel", rec.b or 0)
 	setAttr(f, "Stored", math.floor(rec.n))
 	setAttr(f, "Cap", FM.storageCap(st))
 	setAttr(f, "Catch", FM.catch(rec.L))
@@ -392,33 +389,48 @@ local function scanButtons()
 	end
 end
 
------------------------------------------------------------------- thrower levels
-function Factory.levelUp(player: Player, stage: number): boolean
+------------------------------------------------------------------ thrower + belt levels
+-- `kind` "thrower" or "belt"; `times` 1 or the x10 batch (all or nothing)
+function Factory.levelUp(player: Player, stage: number, kind: string?, times: number?): boolean
 	local d = Data.get(player)
 	local rec = d and stages(d)[stage]
 	if not d or not rec then
 		return false
 	end
-	local cost = FM.levelCost(stage, rec.L)
+	local belt = kind == "belt"
+	local n = if times == F.UpgradeBatch then F.UpgradeBatch else 1
+	local before = if belt then rec.b or 0 else rec.L
+	local cost = if belt then FM.beltLevelCostN(stage, before, n) else FM.levelCostN(stage, before, n)
 	if d.cash < cost then
-		Net.fire(player, "CantAfford", FM.id(stage, "thrower"))
+		Net.fire(player, "CantAfford", FM.id(stage, if belt then "belt1" else "thrower"))
 		return false
 	end
-	local before = rec.L
 	Data.update(player, function(data)
 		local r = stages(data)[stage]
 		data.cash -= cost
-		r.L += 1
+		if belt then
+			r.b = (r.b or 0) + n
+		else
+			r.L += n
+		end
 	end)
-	Analytics.sink(player, cost, d.cash, "level_" .. stage)
+	Analytics.sink(player, cost, d.cash, (if belt then "belt_" else "level_") .. stage)
 	writeStage(player, d, stage)
-	local milestone = FM.milestoneCount(before + 1) > FM.milestoneCount(before)
-	Net.fire(player, "LevelUp", stage, before + 1, milestone)
+	local milestone = not belt and FM.milestoneCount(before + n) > FM.milestoneCount(before)
+	Net.fire(player, "LevelUp", stage, before + n, milestone, if belt then "belt" else "thrower")
 	return true
 end
 
+local PROMPTS: { [string]: { kind: string, times: number } } = {
+	LevelPrompt = { kind = "thrower", times = 1 },
+	LevelPrompt10 = { kind = "thrower", times = F.UpgradeBatch },
+	BeltPrompt = { kind = "belt", times = 1 },
+	BeltPrompt10 = { kind = "belt", times = F.UpgradeBatch },
+}
+
 local function onPrompt(prompt: ProximityPrompt, player: Player)
-	if prompt.Name ~= "LevelPrompt" then
+	local spec = PROMPTS[prompt.Name]
+	if not spec then
 		return
 	end
 	local stage = prompt:GetAttribute("Stage")
@@ -434,7 +446,7 @@ local function onPrompt(prompt: ProximityPrompt, player: Player)
 		return
 	end
 	s.lastLevel = os.clock()
-	Factory.levelUp(player, stage)
+	Factory.levelUp(player, stage, spec.kind, spec.times)
 end
 
 ------------------------------------------------------------------ manual power throw

@@ -1,8 +1,8 @@
 --!strict
--- Buy buttons and building (DESIGN "Feel": buy button, can't afford): boards show the item and
--- its price, affordable pads glow lime and bob, new buttons rise out of the floor, a bought
--- machine assembles itself part by part with a ka-ching and a dust puff, and a pad you can't
--- afford yet bonks and shakes its board.
+-- Buy buttons and building (DESIGN "Feel": buy button, can't afford): a hologram over each pad
+-- shows the item and its price in the colour of what it builds, affordable pads light up and
+-- bob, new buttons rise out of the floor, a bought machine assembles itself part by part with
+-- a ka-ching and a dust puff, and a pad you can't afford yet bonks and shakes its hologram.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +15,7 @@ local Theme = require(ReplicatedStorage.Shared.Theme)
 local Net = require(ReplicatedStorage.Kit.Net)
 local Sound = require(script.Parent.Sound)
 local Fx = require(script.Parent.Fx)
+local Holo = require(script.Parent.Holo)
 
 local P = Theme.Palette
 local F = Config.Factory
@@ -22,7 +23,7 @@ local F = Config.Factory
 local Buttons = {}
 local player = Players.LocalPlayer
 
-type Tracked = { model: Model, pad: BasePart, rest: CFrame, name: TextLabel?, cost: TextLabel?, board: BasePart?, born: number }
+type Tracked = { model: Model, pad: BasePart, glow: BasePart?, beam: BasePart?, rest: CFrame, sign: Holo.Sign?, color: Color3, born: number }
 local tracked: { [Model]: Tracked } = {}
 
 local function myPlot(): Instance?
@@ -39,20 +40,20 @@ local function track(b: Instance, animate: boolean)
 	if not pad then
 		return
 	end
-	local board = b:FindFirstChild("Board") :: BasePart?
-	local sg = board and board:FindFirstChild("Price")
+	local anchor = b:FindFirstChild("HoloAnchor") :: BasePart?
+	local hex = Attr.str(b, "Color")
+	local color = if hex ~= "" then Color3.fromHex(hex) else pad.Color
+	local gate = b:GetAttribute("Gate") == true
 	local t: Tracked = {
 		model = b,
 		pad = pad,
+		glow = b:FindFirstChild("Glow") :: BasePart?,
+		beam = b:FindFirstChild("Beam") :: BasePart?,
 		rest = pad.CFrame,
-		name = sg and sg:FindFirstChild("Name") :: TextLabel?,
-		cost = sg and sg:FindFirstChild("Cost") :: TextLabel?,
-		board = board,
+		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.7, true, if gate then 140 else 55) else nil,
+		color = color,
 		born = os.clock(),
 	}
-	if t.name then
-		t.name.Text = Attr.str(b, "Title")
-	end
 	tracked[b] = t
 	if animate then
 		-- rise out of the floor
@@ -157,15 +158,14 @@ function Buttons.start()
 		local folder = plot and plot:FindFirstChild("Buttons")
 		local b = folder and folder:FindFirstChild(id) :: Model?
 		local t = b and tracked[b]
-		if t and t.board then
-			local board = t.board
-			local rest = board.CFrame
+		local sign = t and t.sign
+		if sign then
 			task.spawn(function()
 				for j = 1, 6 do
-					board.CFrame = rest * CFrame.new((if j % 2 == 0 then 0.25 else -0.25), 0, 0)
+					sign.offset = Vector3.new(if j % 2 == 0 then 0.3 else -0.3, 0, 0)
 					task.wait(0.04)
 				end
-				board.CFrame = rest
+				sign.offset = Vector3.zero
 			end)
 		end
 	end)
@@ -182,23 +182,24 @@ function Buttons.start()
 			local price = Attr.num(b, "Price", 0)
 			local own = b.Parent and b.Parent.Parent == mine
 			local can = own and cash >= price
-			if tr.cost then
+			local sub = tr.sign and tr.sign.sub
+			if sub then
 				local text = if not own or can then "$" .. Format.abbrev(price) else "$" .. Format.abbrev(price - cash) .. " more"
-				if tr.cost.Text ~= text then
-					tr.cost.Text = text
+				if sub.Text ~= text then
+					sub.Text = text
+					Holo.tint(sub, if can or not own then P.lime else Color3.fromHex("#DDE3F2"))
 				end
-				tr.cost.TextColor3 = if can then Color3.fromHex("#3E9E4A") else Color3.fromHex("#8C96B8")
 			end
 			if t - tr.born > 0.6 then
-				if can then
-					tr.pad.Color = P.lime
-					tr.pad.Material = Enum.Material.Neon
-					tr.pad.CFrame = tr.rest + Vector3.new(0, 0.15 + 0.15 * math.sin(t * 5), 0)
-				else
-					local stage = Attr.num(b, "Stage", 1)
-					tr.pad.Color = Color3.fromHex(F.Stages[stage].color)
-					tr.pad.Material = Enum.Material.SmoothPlastic
-					tr.pad.CFrame = tr.rest
+				local glowT = 0.5 + 0.5 * math.sin(t * 5)
+				tr.pad.Material = if can then Enum.Material.Neon else Enum.Material.SmoothPlastic
+				tr.pad.Color = tr.color
+				tr.pad.CFrame = if can then tr.rest + Vector3.new(0, 0.15 + 0.15 * math.sin(t * 5), 0) else tr.rest
+				if tr.glow then
+					tr.glow.Transparency = if can then 0 else 0.35
+				end
+				if tr.beam then
+					tr.beam.Transparency = if can then 0.72 + 0.1 * glowT else 0.9
 				end
 			end
 		end

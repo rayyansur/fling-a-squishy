@@ -296,4 +296,283 @@ function Machines.bench(B, parent, at, color)
 	return m
 end
 
+------------------------------------------------------------------ factory buildings
+-- One per stage, grander as the hill climbs (barn workshop -> warehouse -> glass works -> brick
+-- mill -> modern block -> glass tower -> refinery -> rocket silos). `at` is the building's
+-- front-centre on the yard floor; it extends uphill (+Z). Returns the model and the height of
+-- its name board (a framed sign on the facade).
+local GLASS, ROCKD, NIGHT, LEMON, CORAL, SKY, GRAPE, LIME, PINK, ORANGE = "#BFE8FF", "#B56F4E", "#2E2468", "#FFD23F", "#FF5C7A", "#3EC5FF", "#9B5CFF", "#7CF25A", "#FF4FA3", "#FF8A3D"
+
+-- a grid of framed glass panes on a wall face. face: "front" (z = z0, facing -Z) or "side"
+-- (x = x0, facing ±X). Panes fill u0..u1 (along the wall) and y0..y1.
+local function glassGrid(B, m, at, face, fixed, u0, u1, y0, y1, cols, rows, frame)
+	local du, dy = (u1 - u0) / cols, (y1 - y0) / rows
+	local thick = 0.35
+	if face == "front" then
+		P(B, m, "Glass", at, (u0 + u1) / 2, (y0 + y1) / 2, fixed, u1 - u0, y1 - y0, 0.2, GLASS, "Glass", { t = 0.3 })
+		for c = 0, cols do
+			P(B, m, "Mullion", at, u0 + c * du, (y0 + y1) / 2, fixed - 0.1, thick, y1 - y0, thick, frame)
+		end
+		for r = 0, rows do
+			P(B, m, "Transom", at, (u0 + u1) / 2, y0 + r * dy, fixed - 0.1, u1 - u0, thick, thick, frame)
+		end
+	else
+		P(B, m, "Glass", at, fixed, (y0 + y1) / 2, (u0 + u1) / 2, 0.2, y1 - y0, u1 - u0, GLASS, "Glass", { t = 0.3 })
+		local sx = if fixed < 0 then -0.1 else 0.1
+		for c = 0, cols do
+			P(B, m, "Mullion", at, fixed + sx, (y0 + y1) / 2, u0 + c * du, thick, y1 - y0, thick, frame)
+		end
+		for r = 0, rows do
+			P(B, m, "Transom", at, fixed + sx, y0 + r * dy, (u0 + u1) / 2, thick, thick, u1 - u0, frame)
+		end
+	end
+end
+
+-- a pitched roof over a w x d box whose walls top out at `top`; ridge along X
+local function gable(B, m, at, w, d, z0, top, color, trim, pitchDeg)
+	local over = 1.2
+	local pitch = math.rad(pitchDeg or 26)
+	local halfD = d / 2 + over
+	local slabLen = halfD / math.cos(pitch)
+	local rise = math.tan(pitch) * halfD
+	local zc = z0 + d / 2
+	for _, s in { -1, 1 } do
+		P(B, m, "Roof", at, 0, top + rise / 2 + 0.3, zc + s * halfD / 2, w + over * 2, 0.8, slabLen, color, nil, { rot = B.CF.Angles(s * pitch, 0, 0) })
+	end
+	P(B, m, "Ridge", at, 0, top + rise + 0.6, zc, w + over * 2 + 0.2, 0.8, 1.2, trim)
+	-- gable ends: wedges filling the triangle above each side wall
+	for _, s in { -1, 1 } do
+		for _, half in { -1, 1 } do
+			B.wedge(m, "Gable", at * B.CF.new(s * (w / 2 - 0.4), top + rise / 2, zc + half * d / 4) * B.CF.Angles(0, if half > 0 then math.pi else 0, 0), B.V3.new(0.8, rise, d / 2), color, "SmoothPlastic")
+		end
+	end
+	return rise
+end
+
+-- a roll-up door with a frame
+local function door(B, m, at, x, w, h, color, frame)
+	P(B, m, "DoorFrame", at, x, h / 2 + 0.6, -0.15, w + 1, h + 0.6, 0.5, frame)
+	P(B, m, "Door", at, x, h / 2 + 0.4, -0.35, w, h, 0.3, color, "DiamondPlate")
+	for j = 1, 3 do
+		P(B, m, "DoorRib", at, x, 0.4 + h * j / 4, -0.55, w, 0.18, 0.15, frame)
+	end
+end
+
+local function nameBoard(B, m, at, y, z, w, color)
+	local board = P(B, m, "NameBoard", at, 0, y, z - 0.45, w, 1.8, 0.3, WHITE)
+	P(B, m, "NameFrame", at, 0, y, z - 0.3, w + 0.6, 2.4, 0.3, color)
+	return board
+end
+
+local FACTORIES = {}
+
+-- 1 Dumpling Dell: a red barn workshop with a big garage door
+FACTORIES[1] = function(B, m, at, accent)
+	local w, d, h = 18, 12, 8
+	P(B, m, "Footing", at, 0, 0.3, d / 2, w + 1, 0.6, d + 1, ROCKD, "Slate")
+	P(B, m, "Walls", at, 0, h / 2 + 0.6, d / 2, w, h, d, accent)
+	for _, sx in { -1, 1 } do
+		P(B, m, "Corner", at, sx * (w / 2 - 0.1), h / 2 + 0.6, -0.1, 0.8, h, 0.8, CREAM)
+	end
+	P(B, m, "Band", at, 0, h + 0.4, -0.15, w + 0.4, 0.6, 0.4, CREAM)
+	door(B, m, at, -3, 7, 5.5, STEEL_L, CREAM)
+	glassGrid(B, m, at, "front", -0.1, 2.5, 7.5, 2.4, 5.6, 2, 2, CREAM)
+	glassGrid(B, m, at, "side", -w / 2 - 0.05, 3, 9, 2.4, 5.6, 3, 1, CREAM)
+	glassGrid(B, m, at, "side", w / 2 + 0.05, 3, 9, 2.4, 5.6, 3, 1, CREAM)
+	local rise = gable(B, m, at, w, d, 0, h + 0.6, STEEL_L, CREAM, 24)
+	cyl(B, m, "Chimney", at, 5, h + rise + 1.5, d * 0.7, 1.4, 5, STEEL)
+	return nameBoard(B, m, at, h - 0.8, 0, 7, CREAM)
+end
+
+-- 2 Butter Bluffs: a warehouse with a sawtooth roof and a loading dock
+FACTORIES[2] = function(B, m, at, accent)
+	local w, d, h = 22, 12, 8.5
+	P(B, m, "Footing", at, 0, 0.3, d / 2, w + 1, 0.6, d + 1, ROCKD, "Slate")
+	P(B, m, "Walls", at, 0, h / 2 + 0.6, d / 2, w, h, d, CREAM)
+	P(B, m, "Stripe", at, 0, 2, -0.12, w + 0.1, 1.2, 0.3, accent)
+	P(B, m, "Stripe", at, 0, h, -0.12, w + 0.1, 0.8, 0.3, accent)
+	for _, x in { -6, 0 } do
+		door(B, m, at, x, 4.5, 4.6, STEEL_L, STEEL)
+	end
+	P(B, m, "Dock", at, -3, 0.7, -1.6, 14, 1.4, 3, "#A9BAD6", "Concrete")
+	glassGrid(B, m, at, "front", -0.1, 4, 10, 3, 6.4, 3, 1, STEEL)
+	-- sawtooth roof: 4 teeth, glass on the steep side facing downhill
+	local teeth, top = 4, h + 0.6
+	local tw = d / teeth
+	for j = 0, teeth - 1 do
+		local zc = j * tw + tw / 2
+		B.wedge(m, "Tooth", at * B.CF.new(0, top + 1.6, zc), B.V3.new(w + 1, 3.2, tw), accent, "SmoothPlastic")
+		P(B, m, "ToothGlass", at, 0, top + 1.6, zc + tw / 2 - 0.15, w + 0.8, 3, 0.2, GLASS, "Glass", { t = 0.3 })
+	end
+	-- crates on the dock
+	for j, x in { 2, 3.6, 2.8 } do
+		P(B, m, "Crate", at, x, 1.4 + 0.75 + (if j == 3 then 1.5 else 0), -1.6, 1.5, 1.5, 1.5, "#D9A066", "WoodPlanks")
+	end
+	return nameBoard(B, m, at, h - 2.2, 0, 7, accent)
+end
+
+-- 3 Boba Bay: a glass-front works with a steel frame and a rooftop tank
+FACTORIES[3] = function(B, m, at, accent)
+	local w, d, h = 22, 12, 10.5
+	P(B, m, "Footing", at, 0, 0.3, d / 2, w + 1, 0.6, d + 1, "#A9BAD6", "Concrete")
+	P(B, m, "Core", at, 0, h / 2 + 0.6, d / 2 + 0.6, w - 0.6, h, d - 1, CREAM)
+	glassGrid(B, m, at, "front", -0.05, -w / 2 + 0.5, w / 2 - 0.5, 0.8, h + 0.4, 6, 3, STEEL)
+	glassGrid(B, m, at, "side", -w / 2 + 0.2, 0.5, d - 0.5, 0.8, h + 0.4, 3, 3, STEEL)
+	glassGrid(B, m, at, "side", w / 2 - 0.2, 0.5, d - 0.5, 0.8, h + 0.4, 3, 3, STEEL)
+	P(B, m, "Roof", at, 0, h + 0.9, d / 2, w + 1, 0.8, d + 1, STEEL_L)
+	P(B, m, "RoofBand", at, 0, h + 1.5, -0.3, w + 1.2, 0.8, 0.5, accent)
+	cyl(B, m, "TankLegs", at, 5, h + 2.8, d * 0.6, 3.2, 3, STEEL)
+	cyl(B, m, "Tank", at, 5, h + 5.6, d * 0.6, 4.6, 3.6, accent)
+	P(B, m, "TankCap", at, 5, h + 7.6, d * 0.6, 3.2, 0.6, 3.2, WHITE)
+	return nameBoard(B, m, at, h + 0.3, -0.3, 8, accent)
+end
+
+-- 4 Mochi Mountain: a brick mill with two striped chimneys and layered eaves
+FACTORIES[4] = function(B, m, at, accent)
+	local w, d, h = 22, 12, 11
+	P(B, m, "Footing", at, 0, 0.3, d / 2, w + 1, 0.6, d + 1, "#A9BAD6", "Concrete")
+	P(B, m, "Walls", at, 0, h / 2 + 0.6, d / 2, w, h, d, "#C8643F", "Brick")
+	for _, y in { 4.8, 9.6 } do
+		P(B, m, "Eave", at, 0, y + 0.6, d / 2, w + 2.4, 0.6, d + 2.4, accent)
+	end
+	for _, x in { -7, 0, 7 } do
+		glassGrid(B, m, at, "front", -0.1, x - 2, x + 2, 1.4, 4.4, 2, 2, CREAM)
+		glassGrid(B, m, at, "front", -0.1, x - 2, x + 2, 6.4, 9.2, 2, 2, CREAM)
+	end
+	P(B, m, "Roof", at, 0, h + 1, d / 2, w + 1.4, 0.8, d + 1.4, NIGHT)
+	for _, x in { -6, 6 } do
+		cyl(B, m, "Chimney", at, x, h + 8, d * 0.65, 2.4, 14, "#C8643F", { mat = "Brick" })
+		for _, y in { h + 6, h + 11 } do
+			cyl(B, m, "ChimneyBand", at, x, y, d * 0.65, 2.7, 0.8, accent)
+		end
+	end
+	return nameBoard(B, m, at, h - 0.6, 0, 9, accent)
+end
+
+-- 5 Gummy Gorge: a white modern block with a cantilevered glass floor and pipes
+FACTORIES[5] = function(B, m, at, accent)
+	local w, d, h = 22, 12, 7
+	P(B, m, "Footing", at, 0, 0.3, d / 2, w + 1, 0.6, d + 1, "#A9BAD6", "Concrete")
+	P(B, m, "Ground", at, -2, h / 2 + 0.6, d / 2, w - 4, h, d, WHITE)
+	glassGrid(B, m, at, "front", -0.1, -10, 6, 1, h - 0.4, 5, 2, STEEL)
+	-- the upper floor sticks out over the yard
+	local y2 = h + 0.6
+	P(B, m, "UpperFloor", at, 1, y2 + 0.4, d / 2 - 2, w + 4, 0.8, d + 4, WHITE)
+	P(B, m, "UpperRoof", at, 1, y2 + 7.6, d / 2 - 2, w + 4.4, 1, d + 4.4, WHITE)
+	glassGrid(B, m, at, "front", -2.1, -w / 2 - 1, w / 2 + 3, y2 + 0.8, y2 + 7.1, 7, 2, accent)
+	P(B, m, "Glow", at, 1, y2 + 7.1, -2.3, w + 4.2, 0.3, 0.3, WHITE, "Neon")
+	for _, x in { 8, 10 } do
+		cyl(B, m, "Pipe", at, x, y2 / 2, -0.8, 1, y2, accent)
+	end
+	xcyl(B, m, "PipeRun", at, 4.5, y2 - 0.4, -0.8, 1, 12, accent)
+	return nameBoard(B, m, at, y2 + 9.2, -2.2, 10, accent)
+end
+
+-- 6 Cloud Peaks: a glass tower with a pyramid glass crown and an antenna
+FACTORIES[6] = function(B, m, at, accent)
+	local w, d, h = 13, 12, 24
+	P(B, m, "Footing", at, 0, 0.3, d / 2, w + 3, 0.6, d + 3, "#A9BAD6", "Concrete")
+	P(B, m, "Core", at, 0, h / 2 + 0.6, d / 2, w - 1, h, d - 1, STEEL_L)
+	glassGrid(B, m, at, "front", -0.05, -w / 2, w / 2, 0.8, h + 0.6, 4, 8, NIGHT)
+	glassGrid(B, m, at, "side", -w / 2, 0, d, 0.8, h + 0.6, 4, 8, NIGHT)
+	glassGrid(B, m, at, "side", w / 2, 0, d, 0.8, h + 0.6, 4, 8, NIGHT)
+	P(B, m, "Cap", at, 0, h + 1.1, d / 2, w + 0.8, 1, d + 0.8, NIGHT)
+	-- pyramid crown: four wedges
+	local ch = 6
+	for j = 0, 3 do
+		local yaw = j * math.pi / 2
+		B.wedge(m, "Crown", at * B.CF.new(0, h + 1.6 + ch / 2, d / 2) * B.CF.Angles(0, yaw, 0) * B.CF.new(0, 0, -w / 4), B.V3.new(w, ch, w / 2), GLASS, "Glass", { t = 0.25 })
+	end
+	cyl(B, m, "Antenna", at, 0, h + ch + 5, d / 2, 0.4, 8, NIGHT)
+	P(B, m, "Beacon", at, 0, h + ch + 9.2, d / 2, 1.2, 1.2, 1.2, accent, "Neon", { shape = "Ball" })
+	-- a round emblem on the front
+	zcyl(B, m, "Emblem", at, 0, h - 3, -0.6, 5, 0.4, WHITE)
+	zcyl(B, m, "EmblemRing", at, 0, h - 3, -0.5, 5.8, 0.3, accent)
+	return nameBoard(B, m, at, 3.2, -0.3, 9, accent)
+end
+
+-- 7 Crystal Caverns: a refinery of banded tanks, pipes and a catwalk beside a lab block
+FACTORIES[7] = function(B, m, at, accent)
+	local d = 12
+	P(B, m, "Footing", at, 0, 0.3, d / 2, 27, 0.6, d + 1, "#A9BAD6", "Concrete")
+	P(B, m, "Lab", at, -8, 6.6, d / 2, 10, 12, d, WHITE)
+	glassGrid(B, m, at, "front", -0.1, -12.5, -3.5, 1.4, 11.6, 3, 4, accent)
+	P(B, m, "LabRoof", at, -8, 13, d / 2, 11, 0.8, d + 1, STEEL)
+	for j, x in { 1.5, 7.5 } do
+		local th = 14 + j * 2
+		cyl(B, m, "Tank", at, x, th / 2 + 0.6, d / 2, 5.4, th, STEEL_L)
+		P(B, m, "TankTop", at, x, th + 0.6, d / 2, 5.4, 5.4, 5.4, STEEL_L, nil, { shape = "Ball" })
+		for _, y in { th * 0.3, th * 0.7 } do
+			cyl(B, m, "TankBand", at, x, y, d / 2, 5.8, 0.8, accent)
+		end
+	end
+	P(B, m, "Catwalk", at, 2, 10.6, -0.4, 22, 0.4, 2, STEEL, "DiamondPlate")
+	P(B, m, "Rail", at, 2, 11.6, -1.3, 22, 0.25, 0.25, LEMON)
+	xcyl(B, m, "PipeRun", at, 4.5, 7, -0.2, 1.2, 12, accent)
+	cyl(B, m, "Stack", at, 12, 11, d * 0.8, 2, 22, STEEL)
+	cyl(B, m, "StackTip", at, 12, 22.4, d * 0.8, 2.3, 1, accent)
+	return nameBoard(B, m, at, 15.2, 0, 9, accent)
+end
+
+-- 8 Galaxy Summit: two rockets on launch frames beside a domed control centre
+FACTORIES[8] = function(B, m, at, accent)
+	local d = 12
+	P(B, m, "Pad", at, 0, 0.3, d / 2, 28, 0.6, d + 2, "#A9BAD6", "Concrete")
+	P(B, m, "Control", at, -9, 4, d / 2, 9, 7, d - 2, WHITE)
+	glassGrid(B, m, at, "front", 0.9, -13, -5, 1.2, 6.2, 3, 2, STEEL)
+	P(B, m, "Dome", at, -9, 7.4, d / 2, 8, 8, 8, STEEL_L, nil, { shape = "Ball" })
+	for j, x in { 1, 9 } do
+		local hgt = 22 + j * 4
+		-- frame tower
+		for _, sx in { -1, 1 } do
+			P(B, m, "FrameLeg", at, x + sx * 3.4, hgt / 2 + 0.6, d / 2 + 3, 0.6, hgt, 0.6, accent)
+		end
+		for y = 4, hgt, 6 do
+			P(B, m, "FrameBar", at, x, y, d / 2 + 3, 7.4, 0.4, 0.4, accent)
+		end
+		-- the rocket: segments + nose cone + fins
+		local body = hgt - 6
+		cyl(B, m, "RocketBody", at, x, body / 2 + 1.2, d / 2, 4.6, body, WHITE)
+		for _, y in { body * 0.35, body * 0.7 } do
+			cyl(B, m, "RocketBand", at, x, y, d / 2, 4.8, 1, STEEL)
+			zcyl(B, m, "Window", at, x, y + 2.4, d / 2 - 2.35, 1.4, 0.3, SKY)
+		end
+		-- nose cone: stacked shrinking cylinders
+		for c = 0, 4 do
+			cyl(B, m, "Nose", at, x, body + 1.2 + c * 1.1 + 0.55, d / 2, 4.4 - c * 0.95, 1.1, NIGHT)
+		end
+		for f = 0, 3 do
+			local yaw = f * math.pi / 2 + math.pi / 4
+			P(B, m, "Fin", at, x, 2.6, d / 2, 0.4, 4, 2.4, accent, nil, { rot = B.CF.Angles(0, yaw, 0) * B.CF.new(0, 0, 3) })
+		end
+	end
+	return nameBoard(B, m, at, 8.6, 0.9, 7, accent)
+end
+
+function Machines.factory(B, parent, at, stage, accent, label, scale)
+	local m = B.model(parent, "Building")
+	local r = root(B, m, at)
+	local board = FACTORIES[stage](B, m, at, accent)
+	-- grow the whole building about its front-centre (sizes and offsets)
+	local f = scale or 1
+	if f ~= 1 then
+		local inv = at:Inverse()
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and d ~= r then
+				local rel = inv * d.CFrame
+				d.Size = d.Size * f
+				d.CFrame = at * (rel - rel.Position + rel.Position * f)
+			end
+		end
+	end
+	if board and label then
+		B.surface(board, "Front", {
+			name = "Name",
+			ppu = 40,
+			labels = { { name = "Text", text = label, font = "FredokaOne", color = INK, pos = { 0.03, 0.05 }, size = { 0.94, 0.9 }, wrap = true } },
+		})
+	end
+	return m
+end
+
 return Machines

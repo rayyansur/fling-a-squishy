@@ -328,10 +328,17 @@ function Hud.start()
 			Fx.burst("confetti", root.Position + Vector3.new(0, 4, 0), nil, 60)
 		end
 	end)
-	Net.listen("LevelUp", function(stage: number, level: number, milestone: boolean)
+	Net.listen("LevelUp", function(stage: number, level: number, milestone: boolean, kind: string?)
 		Sound.play("level", 1 + math.min(level % 10, 9) * 0.03, 6, 0.2)
-		if milestone then
-			Hud.titleCard("x" .. (if level % 100 == 0 then 3 else 2) .. " OUTPUT!", F.Stages[stage].thrower .. " reached level " .. level, P.lemon)
+		if milestone and kind ~= "belt" then
+			-- the milestone just crossed (an x10 can step past it)
+			local m = 0
+			for _, x in F.Milestones do
+				if level >= x then
+					m = x
+				end
+			end
+			Hud.titleCard("x" .. (if m % 100 == 0 then 3 else 2) .. " OUTPUT!", F.Stages[stage].thrower .. " reached level " .. m, P.lemon)
 		end
 	end)
 end

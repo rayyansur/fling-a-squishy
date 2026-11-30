@@ -115,13 +115,22 @@ return {
 	StageGrowth = 30,
 
 	-- price ramp per stage, in units of the stage's base value: from RampStart (p = 0) to the
-	-- gate (p = Ramp). Gate = GateBase * GateGrowth^(stage-1) * GateBump[stage]. Simmed: Stage 2
-	-- at ~10 min, 4 at ~1 h, 8 at ~15.7 h (DESIGN "Progression", tools in the PR).
+	-- gate (p = Ramp). Gate = GateBase * GateGrowth^(stage-1) * GateBump[stage]. Simmed with belt
+	-- levels (sim/economy_sim.py): Stage 2 at ~9 min, 4 at ~1.1 h, 8 at ~16 h (DESIGN "Progression", tools in the PR).
 	RampStart = 4,
-	GateBase = 150000,
-	GateGrowth = 2.5,
-	GateBump = { 1, 2.5, 1.6, 1.2, 1, 0.85, 0.7, 1 },
+	GateBase = 220000,
+	GateGrowth = 2.85,
+	GateBump = { 1.3, 2.5, 1.6, 1.2, 1, 0.85, 0.7, 1 },
 	FinalGoal = 1, -- stage 8 has no gate; its last p uses the same ramp
+
+	-- belt levels (held E on the belt, or x10): the whole line (belt + the squeezer it feeds)
+	-- runs faster. Line speed = 1 + BeltGain * ln(1 + level / BeltSoft): +13% for the first
+	-- level, x1.75 at 10, x2.6 at 50, x3 at 100, then barely moves while costs keep growing.
+	BeltLevelCostBase = 8,
+	BeltLevelCostGrowth = 1.16,
+	BeltGain = 0.6,
+	BeltSoft = 4,
+	UpgradeBatch = 10, -- the x10 button
 
 	-- machines (index = tier)
 	BeltRate = { 0.6, 1.5, 4 }, -- squishies per second the belt carries
@@ -133,14 +142,16 @@ return {
 	BuildingMult = 1.25,
 	DecorMult = 1.05, -- each decor item
 
-	-- thrower levels (held E): catch per throw, seconds between auto throws, luck
+	-- thrower levels (held E, or x10): catch per throw, seconds between auto throws, luck. No
+	-- cap: every level costs 15% more while each one adds less (catch grows like a square root,
+	-- the interval eases toward its floor), so past a few hundred levels it isn't worth it.
 	LevelCostBase = 10, -- x the stage's base value
 	LevelCostGrowth = 1.15,
 	CatchBase = 2,
-	CatchPerLevels = 5, -- +1 catch every this many levels
+	CatchGain = 0.9, -- catch = CatchBase + floor(CatchGain * sqrt(level))
 	AutoIntervalBase = 5,
-	AutoIntervalDecay = 0.985,
-	AutoIntervalMin = 1.2,
+	AutoIntervalDecay = 0.98,
+	AutoIntervalMin = 1, -- approached, never reached
 	LuckPerLevel = 0.004, -- +0.4% to Rare+ weights per level
 	Milestones = { 10, 25, 50, 100, 200, 300, 400, 500 }, -- x2 output each; x3 at every 100
 	MilestoneBoostAbove = 0.05, -- each milestone also +5% to every stage above

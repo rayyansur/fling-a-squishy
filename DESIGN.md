@@ -107,12 +107,16 @@ part budget safe (about 1,900 parts per fully built plot) while the server still
 
 - **Thrower:** catches squishies in its own catch field next to the terrace. Manual at first: you
   stand at it and power-throw (below). Buying its first automation level ("Auto") makes it throw
-  on a timer; levels add catch size, speed and luck, forever.
+  on a timer; levels add catch size, speed and luck, forever, with diminishing returns (catch
+  grows like a square root, the interval eases toward 1 s) while each level costs 15% more.
 - **Storage (hopper):** holds caught squishies until the belt takes them. Capacity is a floor
   button chain. Full storage pauses auto-throws and shows "Storage full" on the hopper. A manual
   catch that overflows sells straight away at 50% with a toast (never an error).
 - **Belt:** carries squishies at its tier's speed (floor buttons; each tier recolours and speeds
-  the belt). Belt speed caps how many reach the squeezer per second.
+  the belt). Belt speed caps how many reach the squeezer per second. **Belt levels** (Rayyan
+  2026-11-30: upgrade belts ad infinitum, diminishing returns): hold E on the belt (or R for ×10)
+  to speed the whole line, ×(1 + 0.6 ln(1 + L/4)): +13% at level 1, ×1.75 at 10, ×3 at 100, while
+  each level costs 16% more, so past ~100 it isn't worth it.
 - **Upgraders:** 3 per stage, each a floor button, each a different themed machine the squishy
   visibly passes through (×1.5, ×2, ×3 value).
 - **Squeezer:** 5 tiers per stage, each a new, bigger model (×1, ×2, ×4, ×8, ×16 value, and
@@ -149,13 +153,13 @@ sparkling. The full 48-subtype list lives in `Shared/Squishies` and is shown in 
 |---|---|---|---|---|
 | **Power throw** (manual) | Hold THROW (mouse / Space / tap button) at a thrower; aim with the cursor on the catch field | Wind-up spin with the net: a ring under the feet fills in 3 stages (green → gold → rainbow, ~0.6 s each), a whoosh that climbs a semitone per stage, FOV 70 → 60, a little shake at rainbow. Holding rainbow > 1 s fizzles back to gold. A tap throws nothing (hint). | Whip crack, the stage's own launch (slingshot snap, catapult flip...), the camera eases after the net for 0.6 s (move to cancel), landing SLAM shockwave, wild squishies squeak and bounce into the net | "CATCH ×7!" ticking up one squishy at a time with a rising chime; the net zips home along the zipline into the hopper. Rainbow = ×2 catch radius + luck. ~4 s per throw: no spam. |
 | Auto throw | none (bought) | the thrower winds up its own way (1 s) | its launch sound + landing thump, quieter than a manual throw | squishies zip to the hopper; small "+5" over the hopper |
-| Buy button | walk onto it | affordable buttons glow lime and bob; the price board shows the item's name | button squashes down, ka-ching, the machine/building assembles (parts drop in staggered, Back easing), dust puff | cash drops, the next buttons rise out of the floor, small toast with the item name |
-| Can't afford | walk onto it | board is grey with "$X more" | soft bonk, board shakes | none (not an error popup) |
+| Buy button | walk onto it | affordable pads light up in their colour and bob; a hologram shows the item's name and price | button squashes down, ka-ching, the machine/building assembles (parts drop in staggered, Back easing), dust puff | cash drops, the next buttons rise out of the floor, small toast with the item name |
+| Can't afford | walk onto it | the hologram price reads "$X more" | soft bonk, the hologram shakes | none (not an error popup) |
 | Thrower upgrade | Hold E 0.5 s (custom prompt) | custom prompt: round stage-coloured badge with the level, a ring that fills around the E key, "Catch 4 → 5 · $1.2K" | the thrower hops and flexes, gear clank + level chime, spark burst | level pops; at 10/25/50/100/200/300/400/500 a "×2 OUTPUT!" banner (×3 at 100s) |
 | Squeeze (watched) | none | squishy wobbles under the press, the press rises | slam: squelch (3D, ±6 % pitch, short range), goo splat, the press bounces | "+$1.2K" in the stage colour over the press; wallet ticks |
 | Stage unlock | walk onto the big gate button | 1.5 s drumroll, the gate shakes | gate bursts open, stairs and jelly pad slide in, confetti, fanfare, the camera pans up to the new terrace for 2 s | "BUTTER BLUFFS UNLOCKED" title card; the new type appears in the Dex |
 | Rare catch | (from a throw) | none | Rare/Epic: a card slides in with a squeak; Legendary/Mythic: full-screen reveal (dim, rays, spin-in, "1 in N" counting up) | Dex entry fills; a finished set → "BUTTER SET! ×1.25" banner |
-| Climb | walk the stairs or step on a jelly pad | the pad wobbles | BOING launch arc to the next terrace | none: it's travel, kept short |
+| Climb | walk up the grass ramp to the next yard | the path leads up | the next yard's hologram title comes into view | none: it's travel, kept short |
 
 **ASMR:** every squeezer has a 3D squelch on each slam (RollOff 10-60 studs, a few takes, pitch
 ±6 %); squishies on belts and in fields squeak now and then (≥ 2.5 s apart, own pitch per type,
@@ -173,7 +177,9 @@ APMOfficial, load-checked (HANDBOOK section 5, Audio).
 - **Re-Squish** (open from Stage 6): resets cash and machines, keeps the Dex, passes and
   buildings' looks; gives Squish Stars (+10 % all income each, and a starting-cash boost).
 - **Target pace** (simmed before merging the economy PR): Stage 2 at ~10 min, 3 ~30 min,
-  4 ~1 h, 5 ~2.5 h, 6 ~5 h, 7 ~9 h, 8 ~15 h. Numbers format up to decillions.
+  4 ~1 h, 5 ~2.5 h, 6 ~5 h, 7 ~9 h, 8 ~15 h. Numbers format up to decillions. Re-simmed with
+  belt levels (`sim/economy_sim.py 2.2e5 2.85 10 1.15`): 9 min, 29 min, 1.1 h, 2.3 h, 4.7 h,
+  8.7 h, 16 h.
 - **Free hooks (`Kit.Rewards`):** 7-day login, playtime gifts, codes, 3 daily quests + 1 weekly
   (catch N, squeeze N, level a thrower N times, unlock a stage, find a new subtype). Rewards are
   "minutes of your income" so they scale. Offline earnings stay (50 % for up to 6 h).
@@ -205,10 +211,17 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
 ## Map
 - **Squish Square (hub)** in the middle of a valley: spawn, leaderboards, the Dex wall, a shop
   stall, the Re-Squish machine, signposts to each plot. Hexagonal plaza, ~110 studs across.
-- **6 identical plots** fan out around the hub (60° apart), each a mountainside climbing away from
-  the plaza: 8 terraces, each ~36 deep and ~16 higher than the last (summit ~130 studs up), with a
-  catch field beside each terrace, cliffs between them, stairs + a jelly pad up, and a **summit
-  lookout** over the whole factory. Plot owner's name and colour on a gate arch at the bottom.
+- **6 identical plots** fan out around the hub (60° apart), each a **green hillside** climbing
+  away from the plaza (Rayyan 2026-11-30: "natural and not like a stair, the player slowly climbs
+  up"): 8 flat factory yards (44 deep) joined by gentle grass ramps (26 long, 11 up, ~23°) with a
+  paved path, grass flanks falling away to the valley on both sides, trees, bushes and boulders,
+  and a **summit lookout** (~88 studs up) over the whole factory. Each gate is a hologram force
+  field across the foot of the ramp. Plot owner's name on an arch at the bottom.
+- **It looks like a real factory as you climb:** each stage's building is grander and more
+  industrial than the last (red barn workshop → sawtooth warehouse → glass works with a tank →
+  brick mill with chimneys → modern block with a cantilevered glass floor → glass tower → tank
+  refinery with a catwalk → rocket silos), and from Stage 2 the machine area is a paved concrete
+  floor with yellow safety lines.
 - Every plot is built once and cloned (identical for everyone). Unbought machines and buildings
   wait in ServerStorage; their floor buttons appear when the previous item is bought.
 - Mountains between plots close the edges; invisible walls along every plot side and the summit.
@@ -227,8 +240,13 @@ Friendly and sparse; the factory is the show.
 - **Left grid (2 columns, icons + labels, one colour each):** Dex, Shop, Rewards (daily, gifts,
   quests, codes), Settings. A "!" badge when something's ready.
 - **THROW** button (mobile) only while you stand at a thrower.
-- **Thrower prompt:** custom ProximityPrompt UI (stage-coloured round badge, level, fill ring,
-  next-level stats and price). Floor buttons: price boards in studs, short `MaxDistance`.
+- **Upgrade card** (throwers and belts): custom ProximityPrompt UI, one card per machine: a
+  stage-coloured level badge, what the next level does, and two hold buttons: **E +1** and
+  **R +10** (both fill while held 0.5 s; tap or click them on mobile/mouse).
+- **Floor buttons:** bright pads colour-coded by what they build (thrower yellow, upgraders
+  purple, belts sky, squeezers coral, storage orange, buildings lime, decor pink, gates the next
+  stage's colour), lit up and bobbing when affordable, with a faint hologram beam and the
+  item's name and price floating above as **hologram words** (no physical boards).
 - **Squishdex:** tabs per type (locked ones shown as "?"), subtype cards sorted by rarity with
   odds, value and "found"; a set progress bar and the ×1.25 badge.
 - Catch counter, rare card, full-screen reveal, offer card, toasts. Everything in one Theme.
