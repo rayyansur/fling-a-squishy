@@ -181,9 +181,11 @@ local function slam(v: StageView, value: number)
 	Sound.at("squelch", plate, 0.94 + math.random() * 0.12 + (1 - S.Types[k].pitch) * 0.3, A.SquelchRollOff, 0.55)
 	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), stageColor(k), 8)
 	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
+	-- the stage's own signature puff: sparkles in its colour
+	Fx.burst("sparkle", plate + Vector3.new(0, 2 + S.Types[k].size * 0.5, 0), stageColor(k), 6)
 	-- pops: at most ~3 per second per squeezer, adding up what's in between
 	v.popAcc += value
-	if os.clock() - v.lastPop > 0.33 then
+	if os.clock() - v.lastPop > 0.22 then
 		v.lastPop = os.clock()
 		local mine = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
 		Fx.pop(plate + Vector3.new(0, 6 + S.Types[k].size, 0), "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1 else 0.7)
@@ -244,7 +246,9 @@ local function updateBelt(v: StageView)
 	local stop = routeAt(i, k, line.beltEnd, lift)
 	local beltT = line.beltEnd / speed
 	local t = now()
-	local vis = math.min(flow, MAX_VIS_FLOW)
+	-- a working belt always looks busy: at least ~12 squishies riding it at once (each then
+	-- carries its share of the value, so the money is the same)
+	local vis = if flow > 0.01 then math.min(math.max(flow, 12 / beltT), math.max(MAX_VIS_FLOW, 12 / beltT)) else 0
 	if vis > 0.01 then
 		-- spawn every squishy due since the last one (never more than a belt-full)
 		local n = math.floor((t - t0) * vis)

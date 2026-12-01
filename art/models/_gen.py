@@ -35,6 +35,9 @@ def main():
     import _decor
     for n in _decor.BUILDERS:
         write(n, "Yard decor " + n, "_decor", f'_m.build(bpy, kit, "{n}")')
+    import _lm
+    for n in _lm.BUILDERS:
+        write(n, "Landmark piece " + n, "_lm", f'_m.build(bpy, kit, "{n}")')
     for n in ("mx_gear", "mx_wheel", "mx_tank", "mx_chimney", "mx_star"):
         write(n, "Machine extra " + n, "_mx", f'_m.BUILDERS["{n}"](bpy, kit)')
 

@@ -10,7 +10,7 @@ local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local Holo = {}
 
-export type Sign = { gui: BillboardGui, title: TextLabel, sub: TextLabel?, offset: Vector3 }
+export type Sign = { gui: BillboardGui, title: TextLabel, sub: TextLabel?, effect: TextLabel?, offset: Vector3 }
 
 local live: { Sign } = {}
 
@@ -56,10 +56,10 @@ function Holo.make(adornee: BasePart, title: string, color: Color3, scale: numbe
 		l.Parent = gui
 		return l
 	end
-	local titleLabel, sub
+	local titleLabel, sub, effectLabel
 	if hasEffect then
 		titleLabel = line(title, 0, 0.42, color)
-		line(effect :: string, 0.44, 0.24, Color3.fromHex("#FFFFFF"))
+		effectLabel = line(effect :: string, 0.44, 0.24, Color3.fromHex("#FFFFFF"))
 		sub = if withSub then line("", 0.7, 0.3, Theme.Palette.lime) else nil
 	else
 		titleLabel = line(title, 0, if withSub then 0.55 else 1, color)
@@ -67,7 +67,7 @@ function Holo.make(adornee: BasePart, title: string, color: Color3, scale: numbe
 	end
 	local player = game:GetService("Players").LocalPlayer
 	gui.Parent = player:WaitForChild("PlayerGui")
-	local sign: Sign = { gui = gui, title = titleLabel, sub = sub, offset = Vector3.zero }
+	local sign: Sign = { gui = gui, title = titleLabel, sub = sub, effect = effectLabel, offset = Vector3.zero }
 	table.insert(live, sign)
 	adornee.AncestryChanged:Connect(function()
 		if not adornee:IsDescendantOf(workspace) then

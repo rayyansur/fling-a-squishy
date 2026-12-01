@@ -50,7 +50,7 @@ local function track(b: Instance, animate: boolean)
 		glow = b:FindFirstChild("Glow") :: BasePart?,
 		beam = b:FindFirstChild("Beam") :: BasePart?,
 		rest = pad.CFrame,
-		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.7, true, if gate then 140 else 55, if gate then nil else Attr.str(b, "Effect")) else nil,
+		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.7, true, if gate then 140 else 45, if gate then nil else Attr.str(b, "Effect")) else nil,
 		color = color,
 		born = os.clock(),
 	}
@@ -230,11 +230,88 @@ function Buttons.start()
 		end
 	end)
 
+	-- the guide (critic: "no pointer to the next action"): a bouncing arrow over the cheapest pad
+	-- you can afford (the road gate first), and a glowing line to it from you while you're away
+	local arrowT = ReplicatedStorage:WaitForChild("GuideArrow", 10)
+	local arrow = if arrowT then arrowT:Clone() :: Model else nil
+	local beam = Instance.new("Beam")
+	beam.Color = ColorSequence.new(P.lime)
+	beam.LightEmission = 1
+	beam.FaceCamera = true
+	beam.Width0, beam.Width1 = 0.6, 0.6
+	beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.5, 0.15), NumberSequenceKeypoint.new(1, 0.1) })
+	beam.Segments = 1
+	local pin = Instance.new("Part")
+	pin.Name = "GuidePin"
+	pin.Anchored, pin.CanCollide, pin.CanQuery, pin.CanTouch = true, false, false, false
+	pin.Transparency = 1
+	pin.Size = Vector3.new(0.2, 0.2, 0.2)
+	local pinAt = Instance.new("Attachment")
+	pinAt.Parent = pin
+	beam.Attachment1 = pinAt
+	beam.Parent = pin
+	if arrow then
+		for _, d in arrow:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false
+				d.Color = P.lime
+				d.Material = Enum.Material.Neon
+			end
+		end
+	end
+
 	-- boards + affordable glow, every frame for the player's own buttons
 	RunService.Heartbeat:Connect(function()
 		local cash = Attr.num(player, "cash", 0)
 		local mine = myPlot()
 		local t = os.clock()
+		local char = player.Character
+		local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local guide: Model? = nil
+		local guidePrice = math.huge
+		for b, tr in tracked do
+			if b.Parent and b.Parent.Parent == mine then
+				local price = Attr.num(b, "Price", math.huge)
+				local isGate = b:GetAttribute("Gate") == true
+				if cash >= price and (isGate or price < guidePrice) and not (guide and guide:GetAttribute("Gate") == true) then
+					guide, guidePrice = b, price
+				end
+			end
+			-- what it does only shows up close (one label each from afar)
+			local sign = tr.sign
+			if sign and sign.effect and root then
+				sign.effect.Visible = (tr.rest.Position - root.Position).Magnitude < 16
+			end
+		end
+		local title = if guide then Attr.str(guide, "Title") else ""
+		if player:GetAttribute("GuideTitle") ~= title then
+			player:SetAttribute("GuideTitle", title)
+		end
+		if guide and arrow then
+			local tr = tracked[guide]
+			local top = tr.rest.Position + Vector3.new(0, 9.2 + math.abs(math.sin(t * 3)) * 1.2, 0)
+			arrow:PivotTo(CFrame.new(top) * CFrame.Angles(0, t * 1.5, 0))
+			arrow.Parent = workspace
+			pin.CFrame = CFrame.new(tr.rest.Position + Vector3.new(0, 1, 0))
+			pin.Parent = workspace
+			if root then
+				local a = root:FindFirstChild("GuideFrom") :: Attachment?
+				if not a then
+					local made = Instance.new("Attachment")
+					made.Name = "GuideFrom"
+					made.Position = Vector3.new(0, -2.2, 0)
+					made.Parent = root
+					a = made
+				end
+				beam.Attachment0 = a
+				beam.Enabled = (tr.rest.Position - root.Position).Magnitude > 14
+			end
+		else
+			if arrow then
+				arrow.Parent = nil
+			end
+			pin.Parent = nil
+		end
 		for b, tr in tracked do
 			if not b.Parent then
 				continue
