@@ -26,7 +26,8 @@ function Holo.make(adornee: BasePart, title: string, color: Color3, scale: numbe
 	gui.Name = "Holo"
 	gui.Adornee = adornee
 	local hasEffect = effect ~= nil and effect ~= ""
-	gui.Size = UDim2.new(11 * k, 0, (if hasEffect then 5.8 elseif withSub then 4.4 else 2.6) * k, 0)
+	-- studs plus a few pixels, so a far sign never shrinks to an unreadable speck (critic: "~10px")
+	gui.Size = UDim2.new(11 * k, 50, (if hasEffect then 5.8 elseif withSub then 4.4 else 2.6) * k, if withSub then 22 else 12)
 	gui.LightInfluence = 0
 	gui.MaxDistance = maxDistance or 140
 	gui.AlwaysOnTop = false
@@ -51,7 +52,7 @@ function Holo.make(adornee: BasePart, title: string, color: Color3, scale: numbe
 		g.Parent = l
 		local s = Instance.new("UIStroke")
 		s.Color = c:Lerp(Theme.Palette.ink, 0.75)
-		s.Thickness = 3
+		s.Thickness = 3.5
 		s.Parent = l
 		l.Parent = gui
 		return l

@@ -160,13 +160,27 @@ function Machines.lamp(B, parent, at, accent)
 	return m
 end
 
--- A round, layered tree (decor): trunk + three stacked balls.
+-- A tree (decor, critic: "default-looking lollipops"): one of three Blender species (a chunky
+-- oak, a soft candy pine, a cotton-candy tree), 10 studs tall at scale 1, leaves recoloured.
+local SPECIES = { "t_round", "t_round", "t_pine", "t_candy" }
+local FRUIT = { "#FF5C7A", "#FFD23F", "#FF9EC7", "#FFFFFF" }
+local treeN = 0
 function Machines.tree(B, parent, at, leaf, h)
-	local m = B.model(parent, "Tree")
-	root(B, m, at)
-	cyl(B, m, "Trunk", at, 0, h * 0.3, 0, 0.9, h * 0.6, "#B56F4E", { mat = "Wood" })
-	P(B, m, "Leaves", at, 0, h * 0.62, 0, h * 0.55, h * 0.55, h * 0.55, leaf, "SmoothPlastic", { shape = "Ball" })
-	P(B, m, "Leaves", at, h * 0.12, h * 0.85, -h * 0.05, h * 0.38, h * 0.38, h * 0.38, leaf, "SmoothPlastic", { shape = "Ball" })
+	treeN += 1
+	local pink = leaf == "#FF9EC7"
+	local kind = if pink then "t_candy" else SPECIES[1 + (treeN * 7) % 3]
+	local r, g, b = tonumber(string.sub(leaf, 2, 3), 16), tonumber(string.sub(leaf, 4, 5), 16), tonumber(string.sub(leaf, 6, 7), 16)
+	local function up(c)
+		return math.floor(c + (255 - c) * 0.22)
+	end
+	local colors = {
+		Leaf = leaf,
+		LeafLight = string.format("#%02X%02X%02X", up(r), up(g), up(b)),
+		Petal = if kind == "t_candy" then "#FF4FA3" else FRUIT[1 + treeN % #FRUIT],
+	}
+	local yaw = (treeN * 2.39996) % (2 * math.pi)
+	local m = Line.place(parent, kind, at * B.CF.Angles(0, yaw, 0), { scale = h / 10, collide = false, colors = colors })
+	m.Name = "Tree"
 	return m
 end
 

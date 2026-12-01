@@ -454,10 +454,24 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, 3 + S.Types[k].size)
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 10 else 4)
+		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 9 else 5) + 3 * math.clamp(tier, 1, 3))
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
 			Fx.pop(land + Vector3.new(0, 6, 0), ({ "Nice!", "Great!", "PERFECT!" })[math.clamp(tier, 1, 3)], color, 1.4)
+			-- a strong throw kicks the camera a little (Humanoid.CameraOffset, so it never fights the camera)
+			local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+			if hum and tier >= 2 then
+				task.spawn(function()
+					local amp = if tier >= 3 then 0.45 else 0.25
+					for j = 1, 8 do
+						local f = amp * (1 - j / 8)
+						hum.CameraOffset = Vector3.new((math.random() - 0.5) * 2 * f, (math.random() - 0.5) * 2 * f, 0)
+						task.wait(0.03)
+					end
+					hum.CameraOffset = Vector3.zero
+				end)
+			end
 		end
 		Works.netLanded(i, k, land, count)
 		task.wait(0.35)

@@ -6746,6 +6746,114 @@
   ],
   "tris": 208
  },
+ "t_candy": {
+  "base": [
+   0.0,
+   -0.0851,
+   -0.05
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 376
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Petal",
+    "tris": 700
+   },
+   {
+    "color": "#3E9E4A",
+    "material": null,
+    "name": "Leaf",
+    "tris": 504
+   },
+   {
+    "color": "#5CC95A",
+    "material": null,
+    "name": "LeafLight",
+    "tris": 504
+   }
+  ],
+  "sha256": "66555e5a8e8b63a7edc4f08f621596a7a7f56196b8aab5a42f75d8a852d7eb5d",
+  "size": [
+   7.4019,
+   10.5851,
+   6.0097
+  ],
+  "tris": 2084
+ },
+ "t_pine": {
+  "base": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 92
+   },
+   {
+    "color": "#3E9E4A",
+    "material": null,
+    "name": "Leaf",
+    "tris": 280
+   },
+   {
+    "color": "#5CC95A",
+    "material": null,
+    "name": "LeafLight",
+    "tris": 220
+   }
+  ],
+  "sha256": "9d883cebf4b83aa36755a37bc79056dea58f28b9dd30f6b00e1d850372799dc0",
+  "size": [
+   6.5337,
+   9.95,
+   6.5337
+  ],
+  "tris": 592
+ },
+ "t_round": {
+  "base": [
+   -0.0975,
+   -0.0787,
+   0.0987
+  ],
+  "parts": [
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 648
+   },
+   {
+    "color": "#3E9E4A",
+    "material": null,
+    "name": "Leaf",
+    "tris": 840
+   },
+   {
+    "color": "#5CC95A",
+    "material": null,
+    "name": "LeafLight",
+    "tris": 336
+   }
+  ],
+  "sha256": "1c560ec726587cc8233c81db432e17caec1da42483342e42b23c653819ce2314",
+  "size": [
+   7.9871,
+   10.4787,
+   6.7022
+  ],
+  "tris": 1824
+ },
  "taffy_hill": {
   "parts": [
    {

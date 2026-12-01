@@ -32,16 +32,35 @@ end
 Fx.part = anchoredPart
 Fx.folder = folder
 
--- the catch net: a ring with a mesh dome, flown along an arc. Returns when it lands.
+-- the catch net: a spinning hoop with a glowing trail, flown along an arc and tipped along its path
+-- (critic: a flat ring with a dome read as a UFO). The net's dome only drops on landing. Returns
+-- when it lands.
 function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, height: number?, size: number?): Model
 	local s = size or 4
 	local m = Instance.new("Model")
 	m.Name = "Net"
-	local ring = anchoredPart("Ring", Vector3.new(0.3, s, s), CFrame.new(from) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
+	local ring = anchoredPart("Ring", Vector3.new(0.5, s * 1.15, s * 1.15), CFrame.new(from), color, Enum.PartType.Cylinder)
 	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0.1
 	ring.Parent = m
+	-- a trail behind the hoop: two attachments across it
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, s * 0.5, 0)
+	a0.Parent = ring
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -s * 0.5, 0)
+	a1.Parent = ring
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
+	trail.LightEmission = 0.8
+	trail.Lifetime = 0.35
+	trail.FaceCamera = true
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
+	trail.Parent = ring
 	local dome = anchoredPart("Dome", Vector3.new(s * 0.9, s * 0.9, s * 0.9), CFrame.new(from), Color3.new(1, 1, 1), Enum.PartType.Ball)
-	dome.Transparency = 0.55
+	dome.Transparency = 1
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
 	mesh.Scale = Vector3.new(1, 0.5, 1)
@@ -50,17 +69,41 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	m.Parent = folder
 	local h = height or 14
 	local t0 = os.clock()
+	local last = from
 	while true do
 		local u = math.min(1, (os.clock() - t0) / duration)
 		local p = from:Lerp(to, u) + Vector3.new(0, h * 4 * u * (1 - u), 0)
-		ring.CFrame = CFrame.new(p) * CFrame.Angles(0, u * 8, math.rad(90))
-		dome.CFrame = CFrame.new(p + Vector3.new(0, s * 0.12, 0))
+		local dir = p - last
+		local look = if dir.Magnitude > 0.01 then CFrame.lookAt(p, p + dir) else CFrame.new(p)
+		-- the hoop faces along its flight and spins about it; it lies flat as it lands
+		local flat = math.clamp((u - 0.75) / 0.25, 0, 1)
+		ring.CFrame = look * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(u * 14, 0, 0) * CFrame.Angles(0, 0, math.rad(90) * flat)
+		last = p
 		if u >= 1 then
 			break
 		end
 		task.wait()
 	end
+	trail.Enabled = false
+	ring.CFrame = CFrame.new(to) * CFrame.Angles(0, 0, math.rad(90))
+	dome.CFrame = CFrame.new(to + Vector3.new(0, s * 0.12, 0))
+	dome.Transparency = 0.55
 	return m
+end
+
+-- a landing shockwave: a flat neon ring that races outwards and fades, and a soft flash disc
+function Fx.shockwave(pos: Vector3, color: Color3, radius: number)
+	local ring = anchoredPart("Shock", Vector3.new(0.6, 2, 2), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
+	ring.Material = Enum.Material.Neon
+	ring.Transparency = 0
+	local disc = anchoredPart("Flash", Vector3.new(0.15, 2, 2), CFrame.new(pos - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(1, 1, 1), Enum.PartType.Cylinder)
+	disc.Material = Enum.Material.Neon
+	disc.Transparency = 0.3
+	local d = radius * 2
+	TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, d, d), Transparency = 1 }):Play()
+	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, d * 0.55, d * 0.55), Transparency = 1 }):Play()
+	Debris:AddItem(ring, 0.7)
+	Debris:AddItem(disc, 0.5)
 end
 
 -- a rising "+$1.2K" label at a world point

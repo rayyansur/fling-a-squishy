@@ -32,7 +32,7 @@ M.RampHalf = 7
 M.RoadHalf = 90 -- streets run x from -90 to +90
 M.WorldHalf = { 540, 1150 } -- invisible edge (x, z); terrain mountains rise just outside
 M.WallX = { 165 } -- |x| of the big stone walls between neighbouring plots (half way between them)
-M.WallHeight = 34
+M.WallHeight = 13 -- a hedge, not a castle wall (it framed every shot)
 
 -- terrace-local layout (x, z); y = 0 is the terrace floor
 M.Field = { x0 = -60, x1 = -24, z0 = 4, z1 = 36 } -- catch field (meadow), left side
@@ -55,11 +55,11 @@ M.Lines = {
 	{ pts = { { -3, 20, 0 }, { 18, 20, 0 }, { 18, 30, 0 }, { 48, 30, 0 } }, upg = { 9, 40, 50 }, bx = 26 }, -- a hook
 	{ pts = { { -3, 20, 0 }, { 46, 20, 0 }, { 46, 34, 0 }, { 8, 34, 0 } }, upg = { 14, 32, 78 }, bx = 22 }, -- a U-turn
 	{ pts = { { -3, 20, 0 }, { 12, 20, 0 }, { 12, 8, 0 }, { 36, 8, 0 }, { 36, 30, 0 }, { 55, 30, 0 } }, upg = { 7, 39, 62 }, bx = 30 }, -- a zig-zag
-	{ pts = { { -3, 20, 0 }, { 10, 20, 0 }, { 10, 33, 0 }, { 19, 33, 0 }, { 26, 33, 5 }, { 34, 33, 5 }, { 41, 33, 0 }, { 55, 33, 0 } }, upg = { 6, 19.5, 63 }, bx = 24 }, -- a hump bridge
+	{ pts = { { -3, 20, 0 }, { 10, 20, 0 }, { 10, 33, 0 }, { 17, 33, 0 }, { 23, 33, 5 }, { 30, 33, 5 }, { 36, 33, 0 }, { 55, 33, 0 } }, upg = { 6, 19.5, 60 }, bx = 24 }, -- a hump bridge
 	{ pts = { { -3, 20, 0 }, { 4, 20, 0 }, { 4, 8, 0 }, { 52, 8, 0 }, { 52, 34, 0 }, { 19, 34, 0 } }, upg = { 31, 50, 108 }, bx = 30 }, -- a C round the yard
 	{ pts = { { -3, 20, 0 }, { 18, 20, 0 }, { 18, 37, 5 }, { 54, 37, 5 }, { 54, 16, 5 }, { 44, 16, 0 }, { 30, 16, 0 } }, upg = { 9, 56, 85 }, bx = 36 }, -- a raised loop
 	{ pts = { { -3, 20, 0 }, { 8, 20, 0 }, { 8, 36, 0 }, { 28, 36, 0 }, { 28, 12, 0 }, { 54, 12, 0 } }, upg = { 19, 37, 59 }, bx = 26 }, -- an N
-	{ pts = { { -3, 20, 0 }, { 22, 20, 0 }, { 22, 38, 0 }, { 50, 38, 0 }, { 50, 13, 0 } }, upg = { 11, 57, 80 }, bx = 24 }, -- a big sweep
+	{ pts = { { -3, 20, 0 }, { 22, 20, 0 }, { 22, 38, 0 }, { 50, 38, 0 }, { 50, 13, 0 } }, upg = { 11, 57, 82 }, bx = 24 }, -- a big sweep
 }
 
 -- squishy size per stage (Config/Squishies; read lazily so this file stays plain numbers)
@@ -69,7 +69,7 @@ end
 
 -- belt width and the squeezer's footprint (tier 5, the biggest) for a squishy size
 function M.beltWidth(size: number): number
-	return size * 1.15 + 2.6
+	return size * 1.35 + 3.6 -- chunky (critic: machines read small against the yard)
 end
 
 function M.squeezerBase(size: number, tier: number): number
@@ -80,7 +80,7 @@ function M.squeezerBase(size: number, tier: number): number
 			k = i
 		end
 	end
-	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * (1 + 0.04 * (k - 1))
+	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * (1 + 0.04 * (k - 1)) * 1.3
 end
 
 export type Run = { ax: number, az: number, ay: number, bx: number, bz: number, by: number, len: number, s0: number, yaw: number }
@@ -200,7 +200,7 @@ local function buttonSpots(k: number): { [string]: { number } }
 		if clear(x, z) then
 			return { x, z }
 		end
-		for r = 2, 40, 1.5 do
+		for r = 2, 80, 1.5 do
 			local n = math.max(8, math.floor(r * 2))
 			for j = 0, n - 1 do
 				local a = 2 * math.pi * j / n + math.pi / 2
