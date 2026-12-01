@@ -526,10 +526,10 @@ return function(B, ctx)
 		sling.Name = "Model"
 		-- the upgrade prompt (custom UI, held 0.5 s)
 		local promptPart = thr:FindFirstChild("BadgeAnchor")
-		local pp = B.prompt(promptPart, { name = "LevelPrompt", action = "Upgrade", object = st.thrower, hold = Config.Game.PromptHold, dist = 12, key = "E" })
+		local pp = B.prompt(promptPart, { name = "LevelPrompt", action = "Upgrade", object = st.thrower, hold = Config.Game.PromptHold, dist = 8, key = "E" })
 		pp.Style = B.E.ProximityPromptStyle.Custom
 		pp:SetAttribute("Stage", k)
-		local pp10 = B.prompt(promptPart, { name = "LevelPrompt10", action = "Upgrade x10", object = st.thrower, hold = Config.Game.PromptHold, dist = 12, key = "R" })
+		local pp10 = B.prompt(promptPart, { name = "LevelPrompt10", action = "Upgrade x10", object = st.thrower, hold = Config.Game.PromptHold, dist = 8, key = "R" })
 		pp10.Style = B.E.ProximityPromptStyle.Custom
 		pp10.GamepadKeyCode = B.E.KeyCode.ButtonY
 		pp10:SetAttribute("Stage", k)

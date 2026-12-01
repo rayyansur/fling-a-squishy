@@ -39,10 +39,30 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local s = size or 4
 	local m = Instance.new("Model")
 	m.Name = "Net"
-	local ring = anchoredPart("Ring", Vector3.new(0.7, s * 1.5, s * 1.5), CFrame.new(from), color, Enum.PartType.Cylinder)
-	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.1
+	-- an open hoop of beads round an invisible centre (a Cylinder part is a solid disc: from the
+	-- critic's angle it read as a flat lime blob)
+	local ring = anchoredPart("Ring", Vector3.new(0.2, 0.2, 0.2), CFrame.new(from), color)
+	ring.Transparency = 1
 	ring.Parent = m
+	m.PrimaryPart = ring -- callers move the whole net with PivotTo
+	local beads: { BasePart } = {}
+	local beadOff: { CFrame } = {}
+	local R = s * 0.75
+	for j = 1, 12 do
+		local a = j * math.pi * 2 / 12
+		local b = anchoredPart("Bead", Vector3.new(0.9, 0.9, 0.9), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
+		b.Material = Enum.Material.Neon
+		b.Parent = m
+		table.insert(beads, b)
+		table.insert(beadOff, CFrame.new(0, math.cos(a) * R, math.sin(a) * R))
+	end
+	local function placeBeads()
+		local cfs = table.create(#beads)
+		for j, o in beadOff do
+			cfs[j] = ring.CFrame * o
+		end
+		workspace:BulkMoveTo(beads, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	-- a trail behind the hoop: two attachments across it
 	local a0 = Instance.new("Attachment")
 	a0.Position = Vector3.new(0, s * 0.7, 0)
@@ -78,6 +98,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 		-- the hoop faces along its flight and spins about it; it lies flat as it lands
 		local flat = math.clamp((u - 0.75) / 0.25, 0, 1)
 		ring.CFrame = look * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(u * 14, 0, 0) * CFrame.Angles(0, 0, math.rad(90) * flat)
+		placeBeads()
 		last = p
 		if u >= 1 then
 			break
@@ -86,6 +107,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	end
 	trail.Enabled = false
 	ring.CFrame = CFrame.new(to) * CFrame.Angles(0, 0, math.rad(90))
+	placeBeads()
 	dome.CFrame = CFrame.new(to + Vector3.new(0, s * 0.12, 0))
 	dome.Transparency = 0.55
 	return m
