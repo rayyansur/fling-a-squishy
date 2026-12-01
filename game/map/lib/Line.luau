@@ -107,12 +107,48 @@ local function ringYZ(B, m, name, at, x, y, z, r, thick, depth, color, n, a0, a1
 	return parts
 end
 
+------------------------------------------------------------------ art
+-- Blender pieces (art/models): the plots script hands over its Assets placer once.
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local SPEC = serde.decode("json", fs.readFile("art/specs/squeezers.json"))
+local Assets = nil
+function Line.setAssets(a)
+	Assets = a
+end
+
+-- place a model; paint every mesh whose name starts with "Accent" the stage colour
+local function art(m, name, cf, scale, accent, attrs)
+	local a = Assets:place(m, name, cf, { scale = scale, collide = true })
+	for _, p in a:GetDescendants() do
+		if p:IsA("BasePart") then
+			if accent and string.sub(p.Name, 1, 6) == "Accent" then
+				p.Color = Assets.B.hex(accent)
+			end
+			if attrs then
+				mark(p, attrs)
+			end
+		end
+	end
+	return a
+end
+Line.art = art
+
+-- the top of a model as authored (studs above its origin)
+local function artTop(name)
+	local man = Assets.manifest[name]
+	if not man then
+		return 0
+	end
+	return man.size[2] + (if man.base then man.base[2] else 0)
+end
+
 ------------------------------------------------------------------ belt
 -- The belt along stage k's route (Map.line). `tcf` = the yard's CFrame. Each straight run is a
--- framed belt with accent rails; corners are round turntables (they spin); raised runs stand on
--- legs; chevrons ride the belt (clients move them).
+-- framed belt with round bumper rails; corners are round turntables (they spin); raised runs
+-- stand on round legs; chevrons ride the belt (clients move them).
 function Line.belt(B, parent, tcf, line, tier, accent)
-	local CF, V3 = B.CF, B.V3
+	local CF = B.CF
 	local m = B.model(parent, "Belt")
 	local first = line.runs[1]
 	root(B, m, tcf * CF.new(first.ax, 0, first.az))
@@ -134,14 +170,14 @@ function Line.belt(B, parent, tcf, line, tier, accent)
 		local pitch = math.atan2(dy, len)
 		local L = math.sqrt(len * len + dy * dy)
 		local mid = frameAt((r.ax + bx) / 2, (r.ay + by) / 2, (r.az + bz) / 2, r.yaw, pitch)
-		P(B, m, "Frame", mid, 0, 1.6, 0, L, 1.0, w + 1.2, STEEL)
-		P(B, m, "Surface", mid, 0, 2.2, 0, L, 0.3, w, surf)
+		-- a slim frame with round sides (no flat slab edges)
+		P(B, m, "Frame", mid, 0, 1.6, 0, L, 1.0, w + 0.2, STEEL)
 		for _, s in { -1, 1 } do
-			P(B, m, "Rail", mid, 0, 2.65, s * (w / 2 + 0.35), L, 0.6, 0.5, rail)
-			-- a skirt under the rail hides the frame's flat side
-			P(B, m, "Skirt", mid, 0, 1.25, s * (w / 2 + 0.62), L, 0.35, 0.1, STEEL_D, nil, ghost())
+			xcyl(B, m, "FrameSide", mid, 0, 1.6, s * (w / 2 + 0.1), 1.0, L, STEEL)
+			xcyl(B, m, "Rail", mid, 0, 2.6, s * (w / 2 + 0.35), 0.62, L, rail)
 		end
-		-- legs: short feet on the floor, tall posts under raised runs
+		P(B, m, "Surface", mid, 0, 2.2, 0, L, 0.3, w, surf)
+		-- legs: round feet on the floor, tall round posts under raised runs
 		local nl = math.max(1, math.floor(L / 8))
 		for i = 0, nl do
 			local t = (i + 0.5) / (nl + 1)
@@ -150,22 +186,19 @@ function Line.belt(B, parent, tcf, line, tier, accent)
 			local foot = frameAt(lx, 0, lz, r.yaw)
 			local hgt = lift + 1.1
 			for _, s in { -1, 1 } do
-				P(B, m, "Leg", foot, 0, hgt / 2, s * (w / 2 - 0.2), 0.8, hgt, 0.8, STEEL)
+				ycyl(B, m, "Leg", foot, 0, hgt / 2, s * (w / 2 - 0.2), 0.8, hgt, STEEL)
+				ycyl(B, m, "LegFoot", foot, 0, 0.15, s * (w / 2 - 0.2), 1.3, 0.3, STEEL_D, ghost())
 			end
 			if lift > 1 then
-				P(B, m, "LegBrace", foot, 0, hgt * 0.45, 0, 0.5, 0.5, w - 0.4, STEEL_L)
-				ycyl(B, m, "LegFoot", foot, 0, 0.15, -(w / 2 - 0.2), 1.4, 0.3, STEEL_D)
-				ycyl(B, m, "LegFoot", foot, 0, 0.15, w / 2 - 0.2, 1.4, 0.3, STEEL_D)
+				zcyl(B, m, "LegBrace", foot, 0, hgt * 0.45, 0, 0.45, w - 0.4, STEEL_L)
 			end
 		end
-		-- the start and the end of the line get a big roller
 		if j == 1 then
 			zcyl(B, m, "EndRoller", frameAt(r.ax, r.ay, r.az, r.yaw), 0, 1.95, 0, 1.6, w + 0.8, STEEL_L)
 		end
 		if isLast then
 			zcyl(B, m, "EndRoller", frameAt(bx, by, bz, r.yaw), 0, 1.95, 0, 1.6, w + 0.8, STEEL_L)
 		end
-		-- a turntable where this run meets the next (it spins)
 		if not isLast then
 			local c = tcf * CF.new(r.bx, r.by, r.bz)
 			ycyl(B, m, "CornerFrame", c, 0, 1.6, 0, w + 1.6, 1.0, STEEL)
@@ -177,7 +210,6 @@ function Line.belt(B, parent, tcf, line, tier, accent)
 			ycyl(B, m, "CornerRim", c, 0, 2.5, 0, w + 1.7, 0.4, rail, ghost())
 		end
 	end
-	-- chevrons ride the belt (show the direction; more of them on faster tiers)
 	local gap = ({ 8, 6.5, 5 })[tier]
 	local d = 2
 	while d < line.beltEnd - 1 do
@@ -202,475 +234,203 @@ end
 
 ------------------------------------------------------------------ upgraders
 -- An upgrader over the belt at `at` (+X along the belt, y = the floor under it, `lift` = the
--- belt's lift there). tier 1 = steam bath (a round hood with vents), 2 = sprinkler gantry (a
--- tank and a spinning sprinkler head), 3 = glaze portal (a ring with a glowing inner ring).
+-- belt's lift there). tier 1 = steam bath (a half-pipe hood with vents), 2 = sprinkler gantry
+-- (a tank and spinning sprinkler arms), 3 = glaze portal (a ring with a glowing inner ring).
+-- The Blender tops (art/models/_line.py) sit on round legs from the floor.
 function Line.upgrader(B, parent, at, tier, accent, sc, width, lift)
 	local m = B.model(parent, "Upgrader")
 	root(B, m, at)
+	local CF = B.CF
 	local s = math.min(sc, 1.9)
 	local half = width / 2 + 1.5
 	local top = lift + BELT_TOP
-	local h = (4.4 + tier * 0.7) * s
-	local post = 1.3 * s
-	local x = 0
+	local size = width - 1.6
+	local h
 	if tier == 1 then
-		-- two round posts, a half-round hood (a tunnel) over the belt, three steam vents
-		-- the hood's centre: high enough that the biggest squishy passes under its rim
-		local hy = math.max(h - 0.6, (width - 1.6) * 0.8 + half + 0.4)
-		for _, z in { -half, half } do
-			ycyl(B, m, "Post", at, x, (top + hy) / 2, z, post, top + hy, STEEL)
-			ycyl(B, m, "PostCap", at, x, top + hy + 0.1, z, post + 0.6, 0.6, accent)
-		end
-		xcyl(B, m, "Hood", at, x, top + hy, 0, half * 2, 3.2 * s, STEEL_L)
-		P(B, m, "HoodBand", at, x, top + hy, 0, 0.7 * s, half * 2 + 0.3, half * 2 + 0.3, accent, nil, { shape = "Cylinder" })
-		for i = -1, 1 do
-			ycyl(B, m, "Vent", at, x, top + hy + half * 0.85, i * half * 0.5, 0.9 * s, 1.8 * s, CREAM)
-			ycyl(B, m, "VentCap", at, x, top + hy + half * 0.85 + 0.9 * s, i * half * 0.5, 1.3 * s, 0.35, accent, ghost())
-		end
-		h = hy
-	elseif tier == 2 then
-		-- a gantry: square posts, a beam, a round tank on top, a spinning sprinkler head under it
-		for _, z in { -half, half } do
-			P(B, m, "Post", at, x, (top + h) / 2, z, post, top + h, post, STEEL)
-			P(B, m, "PostFoot", at, x, 0.3, z, post + 0.8, 0.6, post + 0.8, STEEL_D)
-			bolt(B, m, at, x - post / 2 - 0.1, top + h * 0.5, z, 0.5 * s, "x")
-		end
-		P(B, m, "Beam", at, x, top + h + 0.4, 0, post + 0.6, 1.1, half * 2 + post, accent)
-		ycyl(B, m, "Tank", at, x, top + h + 0.9 + 1.4 * s, 0, 2.8 * s, 2.8 * s, STEEL_L)
-		ycyl(B, m, "TankBand", at, x, top + h + 0.9 + 1.4 * s, 0, 3.0 * s, 0.5, accent, ghost())
-		ball(B, m, "TankTop", at, x, top + h + 0.9 + 2.8 * s, 0, 2.6 * s, STEEL_L, ghost())
-		ycyl(B, m, "Pipe", at, x, top + h - 0.6, 0, 0.6, 1.4, STEEL)
-		local head = ycyl(B, m, "Sprinkler", at, x, top + h - 1.4, 0, 1.0, 0.6, accent, ghost())
-		head.Name = "Sprinkler"
-		local arms = P(B, m, "SprinklerArms", at, x, top + h - 1.4, 0, 0.35, 0.3, half * 1.4, accent, nil, ghost({ rot = B.CF.Angles(0, 0, math.rad(90)) }))
-		-- (arms lie flat; Spin turns them about their own X, which points up)
-		mark(arms, { Spin = 5 })
-		for _, z in { -half * 0.7, half * 0.7 } do
-			P(B, m, "Nozzle", at, x, top + h - 1.75, z, 0.5, 0.4, 0.5, INK, nil, ghost())
-		end
-	else
-		-- a portal: a thick ring standing over the belt with a glowing inner ring, on a plinth
-		local r = half + 0.6
-		local cy = top + r * 0.55
-		ringYZ(B, m, "Ring", at, x, cy, 0, r, 1.3 * s, 1.6 * s, accent, 18, -0.62, math.pi + 0.62)
-		ringYZ(B, m, "RingGlow", at, x, cy, 0, r - 0.9 * s, 0.35, 0.5, LEMON, 18, -0.55, math.pi + 0.55, ghost({ mat = "Neon" }))
+		local kz = half / 4.5
+		local ky = math.max(kz, (size * 0.95 + 1) / 4.5)
+		art(m, "up_hood", at * CF.new(0, top, 0), { s, ky, kz }, accent)
 		for _, z in { -1, 1 } do
-			local zf = z * (r * math.cos(-0.62) + 0.2)
-			P(B, m, "Plinth", at, x, (cy + r * math.sin(-0.62)) / 2 + 0.2, zf, 2.2 * s, cy + r * math.sin(-0.62) + 0.4, 2.2 * s, STEEL)
+			local zz = z * (4.85 * kz)
+			ycyl(B, m, "Post", at, 0, top / 2, zz, 1.2 * s, top, STEEL)
+			ycyl(B, m, "PostFoot", at, 0, 0.2, zz, 1.8 * s, 0.4, STEEL_D, ghost())
 		end
-		ball(B, m, "Gem", at, x, cy + r + 0.8 * s, 0, 1.6 * s, LEMON, ghost({ mat = "Neon" }))
-		P(B, m, "GemSet", at, x, cy + r + 0.1, 0, 1.4 * s, 0.6, 1.4 * s, STEEL_L, nil, ghost())
+		h = 4.5 * ky
+	elseif tier == 2 then
+		h = math.max((4.4 + 1.4) * s, size * 0.95 + 2)
+		local post = 1.2 * s
+		art(m, "up_gantry", at * CF.new(0, top + h, 0), { s, s, (half * 2 + post) / 11 }, accent)
+		for _, z in { -half, half } do
+			ycyl(B, m, "Post", at, 0, (top + h) / 2, z, post, top + h, STEEL)
+			ycyl(B, m, "PostFoot", at, 0, 0.3, z, post + 0.8, 0.6, STEEL_D)
+			ycyl(B, m, "PostCap", at, 0, top + h - 0.1, z, post + 0.4, 0.4, accent, ghost())
+		end
+		art(m, "up_sprinkler", at * CF.new(0, top + h - 1.5, 0) * CF.Angles(0, 0, math.rad(90)), { 1, half / 3.4, half / 3.4 }, accent, { Spin = 5 })
+	else
+		local r = math.max(half + 0.6, size * 0.6 + 1.2)
+		local k = r / 5.1
+		local cy = top + r + 0.3
+		art(m, "up_portal", at * CF.new(0, cy, 0), k, accent)
+		for _, z in { -1, 1 } do
+			local zz = z * (r + 0.75 * k)
+			ycyl(B, m, "Plinth", at, 0, cy / 2, zz, 1.6 * s, cy, STEEL)
+			ycyl(B, m, "PlinthFoot", at, 0, 0.3, zz, 2.4 * s, 0.6, STEEL_D)
+		end
+		h = r * 2 + 0.3
 	end
 	-- the multiplier plaque, on the side facing the street
-	local plaque = P(B, m, "Plaque", at, x, top + h * 0.55, -(half + post / 2 + 0.2), 2.2, 1.1, 0.12, WHITE, nil, ghost({ rot = B.CF.Angles(0, math.pi, 0) }))
+	local plaque = P(B, m, "Plaque", at, 0, top + h * 0.5, -(half + 1.4), 2.2, 1.1, 0.12, WHITE, nil, ghost({ rot = B.CF.Angles(0, math.pi, 0) }))
 	B.surface(plaque, "Back", {
 		name = "Mult",
 		ppu = 50,
 		labels = { { name = "Text", text = "x" .. ({ "1.5", "2", "3" })[tier], font = "FredokaOne", color = INK, wrap = true } },
 	})
-	local glow = P(B, m, "PassGlow", at, x, top + 0.9, 0, 1.2, 1.2, width, LEMON, "Neon", ghost({ t = 1 }))
+	local glow = P(B, m, "PassGlow", at, 0, top + 0.9, 0, 1.2, 1.2, width, LEMON, "Neon", ghost({ t = 1 }))
 	glow:SetAttribute("PassGlow", true)
 	return m
 end
 
 ------------------------------------------------------------------ squeezers
--- Each stage has its own squeezer family (DESIGN "The 8 stages"), five tiers each, bigger and
--- busier per tier. `at` = the plate's centre on the floor, +X = the way the squishy arrives.
--- Common base: a footing, an accent trim and the plate (top at PLATE_TOP).
+-- Each stage has its own squeezer family (DESIGN "The 8 stages"), five tiers each. The frame and
+-- the moving head are Blender models made for tier 1 (art/models/_sqz.py); higher tiers place
+-- them scaled by b_t / b_1 about the plate's top, so a strike always lands on the plate. Motion
+-- numbers come from art/specs/squeezers.json. `at` = the plate's centre on the floor, +X = the
+-- way the squishy arrives.
 
-local function base(B, m, at, b, accent)
-	P(B, m, "Base", at, 0, 0.6, 0, b + 2, 1.2, b + 2, STEEL)
-	P(B, m, "BaseTrim", at, 0, 1.3, 0, b + 2.3, 0.3, b + 2.3, accent)
-	ycyl(B, m, "Plate", at, 0, 1.9, 0, b - 0.4, 0.8, STEEL_L)
-	ycyl(B, m, "PlateRing", at, 0, 2.0, 0, b - 0.1, 0.5, STEEL_D, ghost())
-	for _, sx in { -1, 1 } do
+-- extras every family grows into: side gears (t2+), a tank (t3+), chimneys (t4+), a star (t5)
+local function extras(B, m, at, tier, b, hh, top, accent, noGears)
+	local CF = B.CF
+	if tier >= 2 and not noGears then
+		local gd = 2.6 + tier * 0.35
 		for _, sz in { -1, 1 } do
-			bolt(B, m, at, sx * (b / 2 + 0.4), 1.25, sz * (b / 2 + 0.4), 0.7, "y")
-		end
-	end
-	local slam = P(B, m, "SlamPoint", at, 0, PLATE_TOP + 0.1, 0, 1, 1, 1, WHITE, nil, ghost({ t = 1 }))
-	slam.Name = "SlamPoint"
-end
-
--- extras every family grows into: side gears (t2+), a tank (t3+), chimneys (t4+), a crown (t5)
-local function extras(B, m, at, tier, b, h, accent, opts)
-	opts = opts or {}
-	if tier >= 2 and not opts.noGears then
-		for _, sz in { -1, 1 } do
-			local g = zcyl(B, m, "Gear", at, -b / 2 + 0.6, h * 0.45, sz * (b / 2 + 1.2), 2.6 + tier * 0.35, 0.7, accent)
-			mark(g, { Spin = sz * 1.6 })
-			local gd = 2.6 + tier * 0.35
-			for _, turn in { 0, math.pi / 2 } do
-				-- a spoke bar through the gear (its X along the gear's axis): it shows the turning
-				local bar = P(B, m, "GearSpoke", at, -b / 2 + 0.6, h * 0.45, sz * (b / 2 + 1.2), 0.9, gd + 0.5, 0.7, accent, nil, ghost({ rot = B.CF.Angles(0, math.rad(90), 0) * B.CF.Angles(turn, 0, 0) }))
-				mark(bar, { Spin = sz * 1.6 })
-			end
-			zcyl(B, m, "GearHub", at, -b / 2 + 0.6, h * 0.45, sz * (b / 2 + 1.45), 1, 0.4, STEEL_L, ghost())
+			art(m, "mx_gear", at * CF.new(-b / 2 + 0.6, hh * 0.45, sz * (b / 2 + 1.3)) * CF.Angles(0, math.rad(90), 0), gd / 2, accent, { Spin = sz * 1.6 })
+			ycyl(B, m, "GearPost", at, -b / 2 + 0.6, hh * 0.225, sz * (b / 2 + 1.3), 0.5, hh * 0.45, STEEL_D)
 		end
 	end
 	if tier >= 3 then
-		local tx = b / 2 + 2.6
-		ycyl(B, m, "Tank", at, tx, h * 0.32 + 0.6, -b / 4, 3, h * 0.64, STEEL_L)
-		ycyl(B, m, "TankBand", at, tx, h * 0.5, -b / 4, 3.2, 0.5, accent, ghost())
-		ball(B, m, "TankTop", at, tx, h * 0.64 + 0.6, -b / 4, 3, STEEL_L, ghost())
-		P(B, m, "TankPipe", at, tx - 1.6, h * 0.4, -b / 4, 2.2, 0.6, 0.6, STEEL, nil, ghost())
+		art(m, "mx_tank", at * CF.new(b / 2 + 2.8, 0, -b / 4), (hh * 0.64 + 1.2) / 6.6, accent)
+		zcyl(B, m, "TankPipe", at, b / 2 + 1.4, hh * 0.4, -b / 4, 0.6, 2.4, STEEL, ghost({ rot = CF.Angles(0, math.rad(90), 0) }))
 	end
 	if tier >= 4 then
 		for _, sz in { -1, 1 } do
-			ycyl(B, m, "Chimney", at, b / 2 + 2.6, h * 0.64 + 3.2, sz * b / 4 + b / 8, 1.2, 4, STEEL_D)
-			ycyl(B, m, "ChimneyCap", at, b / 2 + 2.6, h * 0.64 + 5.3, sz * b / 4 + b / 8, 1.6, 0.4, accent, ghost())
+			local ht = hh * 0.64 + 5.4
+			art(m, "mx_chimney", at * CF.new(b / 2 + 2.8, 0, sz * b / 4 + b / 8 + 1.2), { 1.2, ht / 5, 1.2 }, accent)
 		end
 	end
 	if tier >= 5 then
-		local star = P(B, m, "Star", at, 0, (opts.top or h) + 2.2, 0, 1.8, 1.8, 1.8, LEMON, "Neon", ghost({ rot = B.CF.Angles(0, 0, math.rad(45)) }))
-		mark(star, { Spin = 1.5 })
+		art(m, "mx_star", at * CF.new(0, top + 1.6, 0) * CF.Angles(0, 0, math.rad(90)), 1.1, accent, { Spin = 1.5 })
 	end
-end
-
-local FAMILY = {}
-
--- 1 Dumpling: a steam press. Round columns, a crown, a piston with a bamboo steamer basket head.
-FAMILY[1] = function(B, m, at, tier, b, h, accent, size)
-	local col = 1.3 + tier * 0.15
-	for _, sz in { -1, 1 } do
-		ycyl(B, m, "Column", at, 0, h / 2 + 1.2, sz * (b / 2 + 0.3), col, h, STEEL)
-		ycyl(B, m, "ColumnRing", at, 0, 2.2, sz * (b / 2 + 0.3), col + 0.5, 0.6, accent, ghost())
-		ycyl(B, m, "ColumnRing", at, 0, h + 0.6, sz * (b / 2 + 0.3), col + 0.5, 0.6, accent, ghost())
-	end
-	P(B, m, "Crown", at, 0, h + 1.8, 0, col + 1.4, 1.8, b + col * 2 + 1, accent)
-	ycyl(B, m, "CrownDrum", at, 0, h + 2.4, 0, 3, 1.4, STEEL_L)
-	local headH = 1.6 + tier * 0.2
-	local rest = PLATE_TOP + size * 0.75 + 2.6
-	local hd = b - 1.2
-	for _, p in {
-		ycyl(B, m, "Piston", at, 0, (rest + headH + h + 1.2) / 2, 0, 1.1 + tier * 0.2, h + 1.2 - rest - headH + 0.4, STEEL_L),
-		ycyl(B, m, "Basket", at, 0, rest + headH / 2, 0, hd, headH, WOOD, { mat = "WoodPlanks" }),
-		ycyl(B, m, "BasketBand", at, 0, rest + headH * 0.3, 0, hd + 0.3, 0.4, accent),
-		ycyl(B, m, "BasketBand", at, 0, rest + headH * 0.8, 0, hd + 0.3, 0.4, accent),
-		ycyl(B, m, "BasketLid", at, 0, rest + headH + 0.25, 0, hd * 0.8, 0.5, WOOD_D),
-	} do
-		mark(p, { Move = true })
-	end
-	m:SetAttribute("Motion", "press")
-	m:SetAttribute("Travel", rest - PLATE_TOP - 0.25)
-	return h + 3
-end
-
--- 2 Butter: a waffle iron. A griddle base and a heavy gridded lid on a hinge behind; the lid
--- slams shut on the butter.
-FAMILY[2] = function(B, m, at, tier, b, h, accent, size)
-	local lidT = 1.2 + tier * 0.15
-	local hingeX, hingeY = b / 2 + 0.4, PLATE_TOP + size * 0.6 + lidT / 2
-	-- hinge block and the frame behind it
-	P(B, m, "HingeBlock", at, hingeX + 0.6, hingeY / 2 + 0.6, 0, 1.6, hingeY + 0.4, b * 0.6, STEEL)
-	zcyl(B, m, "HingeBarrel", at, hingeX, hingeY, 0, 1.2, b * 0.75, STEEL_L)
-	local pivot = P(B, m, "Pivot", at, hingeX, hingeY, 0, 0.5, 0.5, 0.5, WHITE, nil, ghost({ t = 1 }))
-	pivot.Name = "Pivot"
-	-- the lid, built closed, then opened up by turning about the hinge
-	local L = b + 0.4
-	local cx = hingeX - L / 2
-	local lid = {
-		P(B, m, "Lid", at, cx, hingeY, 0, L, lidT, b, accent),
-		P(B, m, "LidGrid", at, cx, hingeY - lidT / 2 - 0.05, 0, L - 0.8, 0.15, b - 0.8, "#C9902E"),
-		P(B, m, "LidTop", at, cx, hingeY + lidT / 2 + 0.2, 0, L * 0.7, 0.4, b * 0.7, STEEL_L),
-		zcyl(B, m, "Handle", at, cx - L / 2 - 0.9, hingeY + 0.3, 0, 0.8, b * 0.5, INK),
-		P(B, m, "HandleArm", at, cx - L / 2 - 0.4, hingeY + 0.3, -b * 0.25, 1.2, 0.5, 0.5, STEEL_L),
-		P(B, m, "HandleArm", at, cx - L / 2 - 0.4, hingeY + 0.3, b * 0.25, 1.2, 0.5, 0.5, STEEL_L),
-	}
-	for i = 1, 2 + tier // 2 do
-		table.insert(lid, P(B, m, "LidRib", at, cx - L / 2 + L * i / (3 + tier // 2), hingeY + lidT / 2 + 0.05, 0, 0.35, 0.3, b - 0.4, STEEL_D, nil, ghost()))
-	end
-	local open = math.rad(68)
-	local pcf = pivot.CFrame
-	for _, p in lid do
-		p.CFrame = pcf * B.CF.Angles(0, 0, -open) * pcf:Inverse() * p.CFrame
-		mark(p, { Move = true })
-	end
-	-- the griddle grid on the plate
-	P(B, m, "Griddle", at, 0, PLATE_TOP + 0.08, 0, b - 1, 0.16, b - 1, "#C9902E", nil, ghost())
-	-- a tall back panel with a dial (grows per tier)
-	local ph = h * 0.75
-	P(B, m, "BackPanel", at, hingeX + 1.8, ph / 2 + 1.2, 0, 1, ph, b, STEEL)
-	local dial = xcyl(B, m, "Dial", at, hingeX + 1.2, ph * 0.7 + 1.2, 0, 2.2, 0.3, CREAM, ghost())
-	_ = dial
-	local needle = P(B, m, "Needle", at, hingeX + 1.0, ph * 0.7 + 1.2, 0, 0.12, 0.25, 1.6, INK, nil, ghost())
-	mark(needle, { Spin = 0.8 })
-	m:SetAttribute("Motion", "swing")
-	m:SetAttribute("SwingAngle", 68)
-	return ph + 1.2
-end
-
--- 3 Boba: a plunger tower. A tall frame with a striped straw plunger and a round cup head; a
--- glass tank of pearls beside it.
-FAMILY[3] = function(B, m, at, tier, b, h, accent, size)
-	local post = 1.0 + tier * 0.12
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			P(B, m, "Post", at, sx * (b / 2 - 0.2), h / 2 + 1.2, sz * (b / 2 - 0.2), post, h, post, STEEL)
-		end
-	end
-	P(B, m, "Top", at, 0, h + 1.5, 0, b + 0.8, 1, b + 0.8, accent)
-	ycyl(B, m, "TopDome", at, 0, h + 2.4, 0, b * 0.6, 0.9, STEEL_L)
-	local rest = PLATE_TOP + size * 0.75 + 2.2
-	local hd = b - 1.6
-	local strawLen = h + 1.2 - rest
-	local parts = {
-		ycyl(B, m, "Cup", at, 0, rest + 0.7, 0, hd, 1.4, accent),
-		ycyl(B, m, "CupRim", at, 0, rest + 1.5, 0, hd + 0.3, 0.3, WHITE),
-		ycyl(B, m, "Straw", at, 0, rest + 1.4 + strawLen / 2, 0, 0.9 + tier * 0.12, strawLen, WHITE),
-	}
-	for j = 1, math.floor(strawLen / 1.6) do
-		table.insert(parts, ycyl(B, m, "StrawStripe", at, 0, rest + 1.4 + j * 1.6 - 0.4, 0, 1.0 + tier * 0.12, 0.45, accent, ghost()))
-	end
-	for _, p in parts do
-		mark(p, { Move = true })
-	end
-	-- the pearl tank: glass with pearls inside
-	local tx = -(b / 2 + 2.2)
-	ycyl(B, m, "PearlTank", at, tx, h * 0.3 + 1.2, b / 4, 3.2, h * 0.5, GLASS, { mat = "Glass", t = 0.45 })
-	ycyl(B, m, "PearlTankCap", at, tx, h * 0.55 + 1.3, b / 4, 3.5, 0.5, accent, ghost())
-	for j = 0, 5 do
-		ball(B, m, "Pearl", at, tx + math.cos(j * 2.1) * 0.7, 1.9 + (j % 3) * 0.9, b / 4 + math.sin(j * 2.1) * 0.7, 1.1, "#6B4A3A", ghost())
-	end
-	m:SetAttribute("Motion", "press")
-	m:SetAttribute("Travel", rest - PLATE_TOP - 0.2)
-	m:SetAttribute("Cycle", 0.55)
-	return h + 3
-end
-
--- 4 Mochi: the mallet. A wooden A-frame beside the plate with a long-handled mallet on a pivot
--- that swings down onto the mochi (the classic mochitsuki pound).
-FAMILY[4] = function(B, m, at, tier, b, h, accent, size)
-	local headD = 2.6 + tier * 0.45 + size * 0.3
-	local headL = headD * 1.5
-	local reach = b / 2 + 3 -- the pivot stands this far to the side (+Z)
-	local headY = PLATE_TOP + headD / 2 + 0.1
-	local pivY = headY + reach * 0.55 + tier * 0.4
-	-- A-frame posts
-	for _, sx in { -1, 1 } do
-		local foot = B.V3.new(sx * 2.4, 0, reach + 1.2)
-		local topP = B.V3.new(sx * 0.9, pivY, reach)
-		local a = (at * B.CF.new(foot)).Position
-		local c = (at * B.CF.new(topP)).Position
-		B.beam(m, "FramePost", a, c, 1.1, 1.1, WOOD_D, "Wood")
-	end
-	P(B, m, "FrameFoot", at, 0, 0.4, reach + 1.2, 6.4, 0.8, 2.2, STEEL)
-	zcyl(B, m, "Axle", at, 0, pivY, reach, 0.9, 0.1 + 3.2, STEEL_L, { rot = B.CF.Angles(0, math.rad(90), 0) })
-	local pivot = P(B, m, "Pivot", at, 0, pivY, reach, 0.5, 0.5, 0.5, WHITE, nil, ghost({ t = 1, rot = B.CF.Angles(0, math.rad(90), 0) }))
-	pivot.Name = "Pivot"
-	-- the mallet at the moment it hits: a handle from the pivot to the head over the plate
-	local a = (at * B.CF.new(0, pivY, reach)).Position
-	local c = (at * B.CF.new(0, headY, 0)).Position
-	local parts = {
-		B.beam(m, "Handle", a, c + (c - a).Unit * (headD * 0.1), 0.7 + tier * 0.08, 0.7 + tier * 0.08, WOOD, "Wood"),
-		xcyl(B, m, "MalletHead", at, 0, headY, 0, headD, headL, CREAM, { mat = "Wood" }),
-		xcyl(B, m, "MalletBand", at, -headL * 0.3, headY, 0, headD + 0.2, 0.4, accent),
-		xcyl(B, m, "MalletBand", at, headL * 0.3, headY, 0, headD + 0.2, 0.4, accent),
-	}
-	if tier >= 5 then
-		table.insert(parts, xcyl(B, m, "MalletCap", at, -headL / 2 - 0.1, headY, 0, headD * 0.8, 0.3, LEMON, { mat = "Neon" }))
-		table.insert(parts, xcyl(B, m, "MalletCap", at, headL / 2 + 0.1, headY, 0, headD * 0.8, 0.3, LEMON, { mat = "Neon" }))
-	end
-	for _, p in parts do
-		mark(p, { Move = true })
-	end
-	-- raise it to rest (whichever way lifts the head)
-	local ang = math.rad(62)
-	local pcf = pivot.CFrame
-	local function lift(sign)
-		return (pcf * B.CF.Angles(0, 0, sign * ang) * pcf:Inverse() * parts[2].CFrame).Position.Y
-	end
-	local sign = if lift(1) > lift(-1) then 1 else -1
-	for _, p in parts do
-		p.CFrame = pcf * B.CF.Angles(0, 0, sign * ang) * pcf:Inverse() * p.CFrame
-	end
-	m:SetAttribute("Motion", "swing")
-	m:SetAttribute("SwingAngle", -sign * 62)
-	m:SetAttribute("Cycle", 0.85)
-	-- a mortar (usu) round the plate, and lanterns from tier 3
-	ycyl(B, m, "Mortar", at, 0, 1.5, 0, b + 0.6, 1.4, WOOD_D, { mat = "Wood" })
-	if tier >= 3 then
-		for _, sx in { -1, 1 } do
-			ball(B, m, "Lantern", at, sx * 2.6, pivY - 1.5, reach + 0.3, 1.4, accent, ghost({ mat = "Neon" }))
-		end
-	end
-	if tier >= 4 then
-		P(B, m, "Roof", at, 0, pivY + 1.6, reach, 7, 0.6, 4, accent, nil, ghost())
-	end
-	return pivY + 1
-end
-
--- 5 Gummy: a roller press. Two arms hold a fat roller drum that rolls down onto the gummy (it
--- spins as it works); a mould hopper behind.
-FAMILY[5] = function(B, m, at, tier, b, h, accent, size)
-	local d = 2.4 + size * 0.45 + tier * 0.3
-	local rest = PLATE_TOP + size * 0.75 + d / 2 + 1.6
-	for _, sz in { -1, 1 } do
-		P(B, m, "Tower", at, 0, h / 2 + 1.2, sz * (b / 2 + 0.6), 2.2, h, 1.6, STEEL)
-		P(B, m, "TowerSlot", at, -1.15, h / 2 + 1.2, sz * (b / 2 + 0.6), 0.2, h - 2, 0.8, STEEL_D, nil, ghost())
-	end
-	P(B, m, "Beam", at, 0, h + 1.8, 0, 2.6, 1.4, b + 3.4, accent)
-	local parts = {
-		zcyl(B, m, "Axle", at, 0, rest, 0, 0.9, b + 1.8, STEEL_L),
-		P(B, m, "Hanger", at, 0, (rest + h + 1.2) / 2, -(b / 2 + 0.1), 0.8, h + 1.2 - rest, 0.6, STEEL_L),
-		P(B, m, "Hanger", at, 0, (rest + h + 1.2) / 2, b / 2 + 0.1, 0.8, h + 1.2 - rest, 0.6, STEEL_L),
-	}
-	local drum = zcyl(B, m, "Roller", at, 0, rest, 0, d, b - 1, accent)
-	table.insert(parts, drum)
-	-- stripes across the drum (slabs through it) show it rolling
-	for _, turn in { 0, math.pi / 2 } do
-		local st = P(B, m, "RollerStripe", at, 0, rest, 0, b - 1.1, d + 0.12, 0.5, WHITE, nil, ghost({ rot = B.CF.Angles(0, math.rad(90), 0) * B.CF.Angles(turn, 0, 0) }))
-		mark(st, { Spin = 3 })
-		table.insert(parts, st)
-	end
-	for _, z in { -(b / 2 - 0.9), b / 2 - 0.9 } do
-		local rim = zcyl(B, m, "RollerRim", at, 0, rest, z, d + 0.3, 0.5, WHITE)
-		table.insert(parts, rim)
-	end
-	for _, p in parts do
-		mark(p, { Move = true })
-	end
-	m:SetAttribute("Motion", "press")
-	m:SetAttribute("Travel", rest - d / 2 - PLATE_TOP - 0.25)
-	-- a mould tray hopper behind
-	local hx = b / 2 + 2.4
-	P(B, m, "Mould", at, hx, 2.2, 0, 3, 2.2, b * 0.8, "#FF9EC7")
-	for j = -1, 1 do
-		ball(B, m, "Gumdrop", at, hx, 3.6, j * b * 0.22, 1.2, ({ "#FF5C7A", "#7CF25A", "#3EC5FF" })[j + 2], ghost())
-	end
-	return h + 2.5
-end
-
--- 6 Cloud: a wringer (a mangle). Two cast frames, a lower roller in the plate, a top roller that
--- clamps down, and a big crank wheel that spins.
-FAMILY[6] = function(B, m, at, tier, b, h, accent, size)
-	local d = 2 + size * 0.35 + tier * 0.25
-	local rest = PLATE_TOP + size * 0.75 + d / 2 + 1.4
-	for _, sz in { -1, 1 } do
-		local z = sz * (b / 2 + 0.5)
-		P(B, m, "Frame", at, 0, h / 2 + 1.2, z, 3.2, h, 1.2, STEEL_L)
-		P(B, m, "FrameFoot", at, 0, 1.5, z, 5, 0.8, 1.6, STEEL)
-		P(B, m, "FrameCap", at, 0, h + 1.5, z, 3.6, 0.8, 1.6, accent)
-		ball(B, m, "FrameKnob", at, 0, h + 2.3, z, 1.2, accent, ghost())
-	end
-	P(B, m, "TopBar", at, 0, h + 1.2, 0, 1.2, 1, b + 1, STEEL)
-	-- the spring screw that presses the top roller
-	ycyl(B, m, "Screw", at, 0, (rest + h + 1.2) / 2, 0, 0.8, h + 1.2 - rest, STEEL_D)
-	local parts = {
-		P(B, m, "Bearing", at, 0, rest, -(b / 2 - 0.2), 1.6, 1.6, 0.8, STEEL),
-		P(B, m, "Bearing", at, 0, rest, b / 2 - 0.2, 1.6, 1.6, 0.8, STEEL),
-	}
-	local top = zcyl(B, m, "TopRoller", at, 0, rest, 0, d, b - 0.6, CREAM)
-	table.insert(parts, top)
-	for _, turn in { 0, math.pi / 2 } do
-		local st = P(B, m, "RollerStripe", at, 0, rest, 0, b - 0.7, d + 0.12, 0.45, accent, nil, ghost({ rot = B.CF.Angles(0, math.rad(90), 0) * B.CF.Angles(turn, 0, 0) }))
-		mark(st, { Spin = -2.5 })
-		table.insert(parts, st)
-	end
-	for _, p in parts do
-		mark(p, { Move = true })
-	end
-	m:SetAttribute("Motion", "press")
-	m:SetAttribute("Travel", rest - d / 2 - PLATE_TOP - 0.3)
-	-- the crank wheel on the outside, spokes and a handle; it spins
-	local wz = -(b / 2 + 1.6)
-	local wd = 3.5 + tier * 0.5
-	local wheel = zcyl(B, m, "CrankWheel", at, 0, h * 0.62, wz, wd, 0.5, accent)
-	mark(wheel, { Spin = 1.4 })
-	local spokes = P(B, m, "Spokes", at, 0, h * 0.62, wz - 0.1, wd * 0.95, 0.4, 0.4, STEEL_L, nil, ghost({ rot = B.CF.Angles(0, math.rad(90), 0) }))
-	mark(spokes, { Spin = 1.4 })
-	zcyl(B, m, "CrankHub", at, 0, h * 0.62, wz - 0.4, 1.2, 0.5, STEEL, ghost())
-	-- fluffy clouds puffing out the far side (decor)
-	for j = 0, tier - 1 do
-		ball(B, m, "Puff", at, b / 2 + 1.5 + j * 0.6, 2.4 + (j % 2) * 1.2, (j - 2) * 1.1, 1.8 + j * 0.2, WHITE, ghost())
-	end
-	return h + 3
-end
-
--- 7 Crystal: a jaw crusher. Two heavy faceted jaws slide in from the sides on rails under a gem
--- lit gantry.
-FAMILY[7] = function(B, m, at, tier, b, h, accent, size)
-	local jawH = size * 0.8 + 1.2 + tier * 0.3
-	local travel = b / 2 - size * 0.45
-	for _, sz in { -1, 1 } do
-		-- the rails and the ram housing outside each side
-		P(B, m, "Rail", at, -b / 3, PLATE_TOP + 0.2, sz * (b / 2 + 1.5), 0.6, 0.4, b + 3, STEEL_D, nil, ghost({ rot = B.CF.new() }))
-		P(B, m, "Rail", at, b / 3, PLATE_TOP + 0.2, sz * (b / 2 + 1.5), 0.6, 0.4, b + 3, STEEL_D, nil, ghost())
-		P(B, m, "RamHouse", at, 0, jawH / 2 + 1.4, sz * (b / 2 + travel + 2.4), b * 0.7, jawH + 1, 2.4, STEEL)
-		local jaws = {
-			P(B, m, "Jaw", at, 0, PLATE_TOP + jawH / 2 + 0.1, sz * (b / 2 + travel - 0.6), b * 0.8, jawH, 2.2, accent),
-			P(B, m, "JawFace", at, 0, PLATE_TOP + jawH / 2 + 0.1, sz * (b / 2 + travel - 1.8), b * 0.7, jawH * 0.8, 0.4, GLASS, "Glass", ghost({ t = 0.2 })),
-			xcyl(B, m, "Ram", at, 0, PLATE_TOP + jawH / 2 + 0.1, sz * (b / 2 + travel + 0.8), 1.2, 1, STEEL_L, { rot = B.CF.Angles(0, math.rad(90), 0) }),
-		}
-		-- facets: a wedge on the jaw's top edge
-		table.insert(jaws, B.wedge(m, "JawFacet", at * B.CF.new(0, PLATE_TOP + jawH + 0.6, sz * (b / 2 + travel - 0.6)) * B.CF.Angles(0, if sz > 0 then math.pi else 0, 0), B.V3.new(b * 0.8, 1, 2.2), accent, "SmoothPlastic"))
-		for _, p in jaws do
-			mark(p, { Move = true, JawDir = -sz })
-		end
-	end
-	-- the gantry with gems
-	local gh = math.max(h * 0.8, jawH + 4)
-	for _, sx in { -1, 1 } do
-		P(B, m, "GantryPost", at, sx * (b / 2 + 0.6), gh / 2 + 1.2, 0, 1, gh, 1, STEEL)
-	end
-	P(B, m, "Gantry", at, 0, gh + 1.6, 0, b + 2.6, 1, 1.6, accent)
-	for j = 1, tier do
-		local gem = P(B, m, "Gem", at, (j - (tier + 1) / 2) * 1.6, gh + 2.8, 0, 1, 1.4, 1, ({ "#B57CFF", "#4A8CFF", "#3ED68A", "#FFC93F", "#FF4FA3" })[j], "Neon", ghost({ rot = B.CF.Angles(0, math.rad(45), 0) }))
-		mark(gem, { Spin = 1 })
-	end
-	m:SetAttribute("Motion", "jaw")
-	m:SetAttribute("Travel", travel)
-	m:SetAttribute("Cycle", 0.75)
-	return gh + 3
-end
-
--- 8 Galaxy: the black hole press. A ring frame standing over the plate, a heavy round press
--- head, a dark swirling core and planets orbiting it.
-FAMILY[8] = function(B, m, at, tier, b, h, accent, size)
-	local r = b / 2 + 1.6
-	local cy = PLATE_TOP + r * 0.95
-	ringYZ(B, m, "Ring", at, 0, cy, 0, r, 1.6, 2.4, accent, 20, -0.4, math.pi + 0.4)
-	ringYZ(B, m, "RingGlow", at, -1.25, cy, 0, r - 0.4, 0.4, 0.3, "#9B5CFF", 20, -0.35, math.pi + 0.35, ghost({ mat = "Neon" }))
-	for _, sz in { -1, 1 } do
-		P(B, m, "Leg", at, 0, (cy + r * math.sin(-0.4)) / 2 + 0.4, sz * (r * math.cos(-0.4)), 3, cy + r * math.sin(-0.4), 3, STEEL)
-	end
-	local rest = PLATE_TOP + size * 0.75 + 2
-	local hd = b - 1.4
-	local headH = 1.8 + tier * 0.25
-	local parts = {
-		ycyl(B, m, "Head", at, 0, rest + headH / 2, 0, hd, headH, "#2E2468"),
-		ycyl(B, m, "HeadRim", at, 0, rest + 0.3, 0, hd + 0.4, 0.5, accent, { mat = "Neon" }),
-		ycyl(B, m, "Rod", at, 0, (rest + headH + cy + r) / 2, 0, 1.2 + tier * 0.15, cy + r - rest - headH, STEEL_L),
-	}
-	for _, p in parts do
-		mark(p, { Move = true })
-	end
-	m:SetAttribute("Motion", "press")
-	m:SetAttribute("Travel", rest - PLATE_TOP - 0.25)
-	m:SetAttribute("Cycle", 0.9)
-	-- the black hole core on top, planets orbiting it
-	local core = cy + r + 2.4
-	ball(B, m, "Core", at, 0, core, 0, 3 + tier * 0.4, "#120A2E", ghost())
-	local disc = ycyl(B, m, "Disc", at, 0, core, 0, 5.6 + tier * 0.6, 0.25, "#FF8A3D", ghost({ mat = "Neon", t = 0.3 }))
-	_ = disc
-	for j = 1, math.min(tier + 1, 5) do
-		local a = j * 2 * math.pi / math.min(tier + 1, 5)
-		local rr = 3.6 + tier * 0.5
-		local planet = ball(B, m, "Planet", at, math.cos(a) * rr, core + (j % 2) * 0.6 - 0.3, math.sin(a) * rr, 0.9 + (j % 3) * 0.3, ({ "#3EC5FF", "#FF4FA3", "#FFD23F", "#7CF25A", "#FF8A3D" })[j], ghost({ mat = "Neon" }))
-		mark(planet, { Orbit = 0.9 + j * 0.15 })
-	end
-	return core + 2
 end
 
 -- the squeezer for stage k, tier 1..5 at `at` (plate centre, +X = the way the squishy arrives)
 function Line.squeezer(B, parent, at, k, tier, accent, sc, size, b)
+	local CF, V3 = B.CF, B.V3
 	local m = B.model(parent, "Squeezer")
 	root(B, m, at)
-	local s = sc * (1 + (tier - 1) * 0.14)
-	local h = 8 * s
-	base(B, m, at, b, accent)
-	local top = FAMILY[k](B, m, at, tier, b, h, accent, size)
-	extras(B, m, at, tier, b, h, accent, { top = top, noGears = k == 4 or k == 6 })
+	local sp = SPEC[tostring(k)]
+	local f = b / sp.b
+	local function T(x, y, z) -- a tier-1 point -> this tier
+		return V3.new(x * f, PLATE_TOP + (y - PLATE_TOP) * f, z * f)
+	end
+	local lift = CF.new(0, PLATE_TOP * (1 - f), 0)
+	art(m, "sqz_base", at, { b / 6, 1, b / 6 }, accent)
+	art(m, "sqz" .. k .. "_frame", at * lift, f, accent)
+	local head = art(m, "sqz" .. k .. "_head", at * lift, f, accent, { Move = true })
+	local slam = P(B, m, "SlamPoint", at, 0, PLATE_TOP + 0.1, 0, 1, 1, 1, WHITE, nil, ghost({ t = 1 }))
+	slam.Name = "SlamPoint"
+	m:SetAttribute("Motion", sp.motion)
+	if sp.cycle then
+		m:SetAttribute("Cycle", sp.cycle)
+	end
+	local headParts = {}
+	for _, p in head:GetDescendants() do
+		if p:IsA("BasePart") then
+			table.insert(headParts, p)
+		end
+	end
+	if sp.motion == "press" then
+		m:SetAttribute("Travel", (sp.bottom - PLATE_TOP) * f - (sp.off or 0.25))
+	elseif sp.motion == "jaw" then
+		m:SetAttribute("Travel", sp.travel * f)
+		for _, p in headParts do
+			-- each jaw slides towards the middle (its side of the plate, by where it sits)
+			local rel = at:PointToObjectSpace(p.CFrame.Position)
+			p:SetAttribute("JawDir", if rel.Z > 0 then -1 else 1)
+		end
+	else -- swing: build the Pivot (its Z axis is the hinge), then turn the head up to rest
+		local pv = T(sp.pivot[1], sp.pivot[2], sp.pivot[3])
+		local rot = if k == 4 then CF.Angles(0, math.rad(90), 0) else CF.new()
+		local pivot = P(B, m, "Pivot", at, pv.X, pv.Y, pv.Z, 0.5, 0.5, 0.5, WHITE, nil, ghost({ t = 1, rot = rot }))
+		pivot.Name = "Pivot"
+		local pcf = pivot.CFrame
+		local ang = math.rad(sp.angle)
+		local sign = -1
+		if k == 4 then
+			-- whichever way lifts the mallet head
+			local probe = headParts[1]
+			for _, p in headParts do
+				if p.CFrame.Position.Y < probe.CFrame.Position.Y then
+					probe = p
+				end
+			end
+			local function up(sg)
+				return (pcf * CF.Angles(0, 0, sg * ang) * pcf:Inverse() * probe.CFrame).Position.Y
+			end
+			sign = if up(1) > up(-1) then 1 else -1
+		end
+		for _, p in headParts do
+			p.CFrame = pcf * CF.Angles(0, 0, sign * ang) * pcf:Inverse() * p.CFrame
+		end
+		m:SetAttribute("SwingAngle", -sign * sp.angle)
+	end
+	-- family pieces that spin or glow (parts: the client turns them)
+	local h1 = sp.h
+	if k == 2 then
+		local hx, ph = sp.b / 2 + 0.4, h1 * 0.75
+		local np = T(hx + 1.12, ph * 0.7 + 1.2, 0)
+		local needle = P(B, m, "Needle", at, np.X, np.Y, np.Z, 0.12, 0.25, 1.6 * f, INK, nil, ghost())
+		mark(needle, { Spin = 0.8 })
+	elseif k == 4 and tier >= 3 then
+		local pv = T(sp.pivot[1], sp.pivot[2], sp.pivot[3])
+		for _, sx in { -1, 1 } do
+			ball(B, m, "Lantern", at, sx * 2.6 * f, pv.Y - 1.5, pv.Z + 0.3, 1.4, accent, ghost({ mat = "Neon" }))
+		end
+	elseif k == 5 or k == 6 then
+		local c = T(0, sp.bottom + sp.roller / 2, 0)
+		local d = sp.roller * f
+		local inner = (sp.b - (if k == 5 then 1.1 else 0.7)) * f
+		for _, turn in { 0, math.pi / 2 } do
+			local st = P(B, m, "RollerStripe", at, c.X, c.Y, c.Z, inner, d + 0.12, 0.45, if k == 5 then WHITE else accent, nil, ghost({ rot = CF.Angles(0, math.rad(90), 0) * CF.Angles(turn, 0, 0) }))
+			mark(st, { Spin = if k == 5 then 3 else -2.5, Move = true })
+		end
+		if k == 6 then
+			local wp = T(0, h1 * 0.62, -(sp.b / 2 + 1.8))
+			art(m, "mx_wheel", at * CF.new(wp) * CF.Angles(0, math.rad(90), 0), (3.5 + tier * 0.5) / 2, accent, { Spin = 1.4 })
+			for j = 0, tier - 1 do
+				local pp = T(sp.b / 2 + 1.5 + j * 0.6, 2.4 + (j % 2) * 1.2, (j - 2) * 1.1)
+				ball(B, m, "Puff", at, pp.X, pp.Y, pp.Z, 1.8 + j * 0.2, WHITE, ghost())
+			end
+		end
+	elseif k == 7 then
+		local jawH = sp.size * 0.8 + 1.5
+		local gh = math.max(h1 * 0.8, jawH + 4)
+		for j = 1, tier do
+			local gp = T((j - (tier + 1) / 2) * 1.6, gh + 3.4, 0)
+			local gem = P(B, m, "Gem", at, gp.X, gp.Y, gp.Z, 1, 1.4, 1, ({ "#B57CFF", "#4A8CFF", "#3ED68A", "#FFC93F", "#FF4FA3" })[j], "Neon", ghost({ rot = CF.Angles(0, math.rad(45), 0) }))
+			mark(gem, { Spin = 1 })
+		end
+	elseif k == 8 then
+		local r = sp.b / 2 + 1.6
+		local core = T(0, PLATE_TOP + r * 0.95 + r + 2.6, 0)
+		for j = 1, math.min(tier + 1, 5) do
+			local a = j * 2 * math.pi / math.min(tier + 1, 5)
+			local rr = (3.6 + tier * 0.5) * f
+			local planet = ball(B, m, "Planet", at, math.cos(a) * rr, core.Y + (j % 2) * 0.6 - 0.3, math.sin(a) * rr, 0.9 + (j % 3) * 0.3, ({ "#3EC5FF", "#FF4FA3", "#FFD23F", "#7CF25A", "#FF8A3D" })[j], ghost({ mat = "Neon" }))
+			mark(planet, { Orbit = 0.9 + j * 0.15 })
+		end
+	end
+	local top = PLATE_TOP + (artTop("sqz" .. k .. "_frame") - PLATE_TOP) * f
+	extras(B, m, at, tier, b, h1 * f, top, accent, k == 4 or k == 6)
 	m:SetAttribute("Family", k)
 	return m
 end

@@ -24,7 +24,7 @@ end
 
 local Types: { Type } = {
 	{
-		id = "dumpling", name = "Dumpling", size = 1.5, shape = "dumpling", pitch = 1.15,
+		id = "dumpling", name = "Dumpling", size = 2.1, shape = "dumpling", pitch = 1.15,
 		subs = subs("dumpling", {
 			{ "plain", "Plain Dumpling", "#FFF1DA", "#F2D3A0" },
 			{ "pork", "Pork Pleat", "#F7C9A4", "#E0976A" },
@@ -35,7 +35,7 @@ local Types: { Type } = {
 		}),
 	},
 	{
-		id = "butter", name = "Butter", size = 2, shape = "block", pitch = 1.05,
+		id = "butter", name = "Butter", size = 2.5, shape = "block", pitch = 1.05,
 		subs = subs("butter", {
 			{ "salted", "Salted Butter", "#FFE98A", "#FFF1DA" },
 			{ "honey", "Honey Butter", "#FFC94A", "#FF8A3D" },
@@ -46,7 +46,7 @@ local Types: { Type } = {
 		}),
 	},
 	{
-		id = "boba", name = "Popping Boba", size = 2.5, shape = "pearl", pitch = 1.3,
+		id = "boba", name = "Popping Boba", size = 2.8, shape = "pearl", pitch = 1.3,
 		subs = subs("boba", {
 			{ "classic", "Classic Pearl", "#6B4A3A", "#B56F4E" },
 			{ "taro", "Taro Pearl", "#C9A6F2", "#9B5CFF" },

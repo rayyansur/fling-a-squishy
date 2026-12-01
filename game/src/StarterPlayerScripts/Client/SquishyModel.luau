@@ -118,7 +118,7 @@ local function fromTemplate(t: Model, sub: any, d: number): Model
 	root.Parent = m
 	local f = d / 2 -- templates are about 2 studs wide
 	local base = CFrame.new(0, -0.36 * d, 0) -- the template's pivot is its base centre
-	local tpivot = t:GetPivot():Inverse()
+	local tpivot = CFrame.new() -- (50_assets places every template with its base centre at the origin)
 	for _, c in t:GetChildren() do
 		if c:IsA("BasePart") and c.Name ~= "Pin" then
 			local p = c:Clone()
