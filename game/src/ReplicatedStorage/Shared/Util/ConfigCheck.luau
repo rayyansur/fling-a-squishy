@@ -48,6 +48,31 @@ function ConfigCheck.run(Config: any): { string }
 			table.insert(problems, t.id .. ": needs one subtype per rarity")
 		end
 	end
+	-- each line's upgraders stand on flat straight runs, clear of the turns and the squeezer, and no
+	-- button lands on a belt (the cloud lines test checks the same; here it fails the build early)
+	local M = Config.Map
+	local KEYS = { "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
+	for k = 1, M.TerraceCount do
+		local l = M.line(k)
+		for tier = 1, 3 do
+			local d = M.Lines[k].upg[tier]
+			local ok = false
+			for _, r in l.runs do
+				if d >= r.s0 + l.width / 2 + 2 and d <= r.s0 + r.len - l.width / 2 - 2 and r.ay == r.by then
+					ok = true
+				end
+			end
+			if not (ok and d < l.beltEnd - 2) then
+				table.insert(problems, ("stage %d upgrader %d at %.1f is off a flat straight run"):format(k, tier, d))
+			end
+		end
+		for _, key in KEYS do
+			local spot = M.buttonSpot(k, key)
+			if M.lineDist(k, spot[1], spot[2]) < l.width / 2 + 3.5 then
+				table.insert(problems, ("stage %d button %s sits on the belt"):format(k, key))
+			end
+		end
+	end
 	return problems
 end
 
