@@ -287,6 +287,7 @@ local function updateBelt(v: StageView)
 
 	local due = false -- a squishy is on the plate or about to land: wind up
 	local keep = {}
+	local waiting = 0 -- squishies already sitting on the plate this frame: the next sits beside them
 	for _, it in v.belt do
 		local age = t - it.t0
 		local pos: Vector3
@@ -326,7 +327,13 @@ local function updateBelt(v: StageView)
 				due = true
 			end
 		else
+			waiting += 1
 			pos = plate
+			if waiting > 1 then
+				-- spread round the plate so a queue never stacks into one blob
+				local a = waiting * 2.4
+				pos = plate + Vector3.new(math.cos(a), 0, math.sin(a)) * size * 0.45
+			end
 			heading = plate - stop
 			if not it.onPlate then
 				due = true
