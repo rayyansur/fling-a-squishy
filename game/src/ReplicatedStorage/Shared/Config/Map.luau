@@ -14,8 +14,8 @@ M.AvenueHalfWidth = 11 -- the main road along world X
 M.PlotSpacing = 330 -- plot centres along the avenue
 M.PlotFront = 80 -- avenue centre line to a plot's front edge (its first street)
 M.TerraceDepth = 64 -- a flat yard (deep enough for the stage's factory building)
-M.StreetDepth = 14 -- the road in front of each yard
-M.BankDepth = 26 -- grass and rock bank between a yard's back and the next street
+M.StreetDepth = 11 -- the road in front of each yard
+M.BankDepth = 20 -- grass and rock bank between a yard's back and the next street (tight: the yards read as one factory)
 M.Stride = M.TerraceDepth + M.BankDepth + M.StreetDepth
 M.TerraceCount = 8
 -- the yards follow the hill (Util/Hill, a rounded hill like a real one): floor heights (multiples
