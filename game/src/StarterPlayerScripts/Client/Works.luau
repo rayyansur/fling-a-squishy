@@ -1,9 +1,13 @@
 --!strict
 -- The factory, drawn on each client from the stage folders' attributes (DESIGN "The pipeline"):
--- squishies drop from the hopper onto the belt at the server's flow rate, pass the upgraders and
--- get slammed by the squeezer (squelch, goo, "+$"); auto throwers fling their net on the shared
--- schedule; wild squishies hop around each catch field and squeak now and then. Only terraces
--- near the camera are drawn.
+-- squishies drop from the hopper onto the belt at the server's flow rate, follow the stage's own
+-- route (Config/Map.Lines) through the upgraders (they glow as one passes) and wait on the plate
+-- for the squeezer, which pounds in a proper cycle: wind up, strike, hold, return. Gears,
+-- rollers, turntables and orbiting bits turn (faster while the line works) and the belt's
+-- chevrons ride along. Auto throwers fling their net on the shared schedule; wild squishies hop
+-- around each catch field and squeak now and then. Only terraces near the camera are drawn.
+--
+-- What moves is read from attributes the map build puts on parts (map/lib/Line.luau header).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -27,9 +31,11 @@ local Works = {}
 
 local DRAW_DIST = 170 -- camera to terrace centre
 local MAX_VIS_FLOW = 4 -- squishies/s drawn per belt (faster flows pop bigger numbers)
+local DROP_T, HOP_T = 0.35, 0.4
 
-type BeltItem = { model: Model, t0: number, n: number }
+type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number }
 type Wild = { model: Model, pos: Vector3, target: Vector3, hopT: number, nextSqueak: number, gone: number? }
+type Anim = { part: BasePart, rest: CFrame, move: boolean, spin: number, orbit: number, jaw: number }
 type StageView = {
 	plot: number,
 	stage: number,
@@ -38,10 +44,15 @@ type StageView = {
 	lastSpawn: number, -- the last n spawned
 	wild: { Wild },
 	lastAuto: number,
-	pressT: number, -- os.clock() of the last slam
-	press: { BasePart }?,
-	pressRest: { CFrame }?,
-	pressModel: Instance?,
+	-- the squeezer's cycle: os.clock() it started (0 = idle), whether it has struck yet
+	cycleT: number,
+	struck: boolean,
+	sqz: Instance?,
+	anim: { Anim },
+	spinT: number, -- accumulated turning time (runs faster while the line works)
+	sig: number, -- what's built, so a purchase re-collects the moving parts
+	chev: { { part: BasePart, s: number } },
+	glows: { [number]: BasePart },
 	popAcc: number,
 	lastPop: number,
 }
@@ -70,43 +81,106 @@ local function terracePos(i: number, k: number, x: number, y: number, z: number)
 	return Map.at(i, k, x, y, z)
 end
 
-local function beltPath(i: number, k: number): (Vector3, Vector3, Vector3, Vector3)
-	local size = S.Types[k].size
-	local y = Map.BeltTop + size * 0.36
-	local chute = terracePos(i, k, Map.Hopper[1] + 3, Map.BeltTop + 2.5, Map.BeltZ)
-	local a = terracePos(i, k, Map.BeltX[1] + 1, y, Map.BeltZ)
-	local b = terracePos(i, k, Map.beltEnd(size), y, Map.BeltZ)
-	local plate = terracePos(i, k, Map.Squeezer[1], 2.3 + size * 0.36, Map.Squeezer[2])
-	return chute, a, b, plate
+-- a point d studs along stage k's route, `extra` over the belt's top
+local function routeAt(i: number, k: number, d: number, extra: number): Vector3
+	local x, lift, z = Map.lineAt(k, d)
+	return terracePos(i, k, x, Map.BeltTop + lift + extra, z)
 end
 
-local function findPress(v: StageView)
-	local tier = Attr.num(v.folder, "SqueezerTier", 1)
-	local model = v.folder:FindFirstChild("sqz" .. tier)
-	if model == v.pressModel and v.press then
-		return
+local function chutePos(i: number, k: number): Vector3
+	return terracePos(i, k, Map.Hopper[1] + 3, Map.BeltTop + 2.5, Map.BeltZ)
+end
+
+local function platePos(i: number, k: number): Vector3
+	local l = Map.line(k)
+	return terracePos(i, k, l.squeezer[1], 2.3 + S.Types[k].size * 0.36, l.squeezer[2])
+end
+
+------------------------------------------------------------------ what moves
+local function collectAnim(v: StageView)
+	for _, a in v.anim do
+		a.part.CFrame = a.rest
 	end
-	v.pressModel = model
-	v.press, v.pressRest = nil, nil
-	if model then
-		local parts, rest = {}, {}
-		for _, name in { "Press", "PressFace" } do
-			local p = model:FindFirstChild(name) :: BasePart?
-			if p then
-				table.insert(parts, p)
-				table.insert(rest, p.CFrame)
+	local f = v.folder
+	local model = f:FindFirstChild("sqz" .. Attr.num(f, "SqueezerTier", 1))
+	v.sqz = model
+	v.anim = {}
+	v.cycleT = 0
+	for _, child in f:GetChildren() do
+		local isSqz = string.sub(child.Name, 1, 3) == "sqz"
+		if isSqz and child ~= model then
+			continue -- (older tiers are hidden)
+		end
+		for _, d in child:GetDescendants() do
+			if d:IsA("BasePart") then
+				local spin = d:GetAttribute("Spin")
+				local orbit = d:GetAttribute("Orbit")
+				local move: boolean = child == model and d:GetAttribute("Move") == true
+				if move or typeof(spin) == "number" or typeof(orbit) == "number" then
+					local entry: Anim = {
+						part = d,
+						rest = d.CFrame,
+						move = move,
+						spin = if typeof(spin) == "number" then spin else 0,
+						orbit = if typeof(orbit) == "number" then orbit else 0,
+						jaw = (d:GetAttribute("JawDir") :: number?) or 0,
+					}
+					table.insert(v.anim, entry)
+				end
 			end
 		end
-		v.press, v.pressRest = parts, rest
 	end
+	v.chev, v.glows = {}, {}
+	local belt = f:FindFirstChild("belt" .. Attr.num(f, "BeltTier", 1))
+	if belt then
+		for _, d in belt:GetChildren() do
+			if d:IsA("BasePart") and d.Name == "Chevron" then
+				table.insert(v.chev, { part = d, s = (d:GetAttribute("S") :: number?) or 0 })
+			end
+		end
+	end
+	for t = 1, 3 do
+		local up = f:FindFirstChild("upg" .. t)
+		local g = up and up:FindFirstChild("PassGlow")
+		if g and g:IsA("BasePart") then
+			v.glows[t] = g
+		end
+	end
+end
+
+------------------------------------------------------------------ the squeezer's cycle
+-- Wind up (lift a little, easing out), strike (fast, easing in), hold (a small bounce), return
+-- (easing out). Squishies that reach the plate wait there wobbling; the strike squishes every
+-- one waiting, so a busy line pounds steadily instead of twitching.
+local function cycleLen(v: StageView): number
+	local c = v.sqz and v.sqz:GetAttribute("Cycle")
+	return if typeof(c) == "number" then c else 0.7
+end
+
+local WIND, HIT, HOLD = 0.32, 0.12, 0.12 -- shares of the cycle
+
+local function strikeAmount(t: number, cyc: number): number
+	local w, h, d = cyc * WIND, cyc * HIT, cyc * HOLD
+	if t < w then
+		local u = t / w
+		return -0.14 * (1 - (1 - u) * (1 - u))
+	elseif t < w + h then
+		local u = (t - w) / h
+		return -0.14 + 1.14 * u * u
+	elseif t < w + h + d then
+		local u = (t - w - h) / d
+		return 1 - 0.06 * math.sin(u * math.pi * 2)
+	end
+	local u = math.min(1, (t - w - h - d) / (cyc - w - h - d))
+	return 1 - (1 - (1 - u) * (1 - u))
 end
 
 local function slam(v: StageView, value: number)
-	v.pressT = os.clock()
 	local i, k = v.plot, v.stage
-	local _, _, _, plate = beltPath(i, k)
+	local plate = platePos(i, k)
 	Sound.at("squelch", plate, 0.94 + math.random() * 0.12 + (1 - S.Types[k].pitch) * 0.3, A.SquelchRollOff, 0.55)
-	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), Color3.fromHex(F.Stages[k].color), 8)
+	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), stageColor(k), 8)
+	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
 	-- pops: at most ~3 per second per squeezer, adding up what's in between
 	v.popAcc += value
 	if os.clock() - v.lastPop > 0.33 then
@@ -117,23 +191,39 @@ local function slam(v: StageView, value: number)
 	end
 end
 
-local function animatePress(v: StageView)
-	if not v.press or not v.pressRest then
-		return
+local function animateMachines(v: StageView, dt: number)
+	local m = v.sqz
+	local busy = Attr.num(v.folder, "Flow", 0) > 0
+	v.spinT += dt * (if busy then 1 else 0.2)
+	local amt = 0
+	if v.cycleT > 0 then
+		amt = strikeAmount(os.clock() - v.cycleT, cycleLen(v))
 	end
-	local dt = os.clock() - v.pressT
-	local size = S.Types[v.stage].size
-	local depth = 3.2 + size * 0.5
-	local off
-	if dt < 0.08 then
-		off = -depth * (dt / 0.08)
-	elseif dt < 0.3 then
-		off = -depth * (1 - (dt - 0.08) / 0.22)
-	else
-		off = 0
-	end
-	for j, p in v.press do
-		p.CFrame = v.pressRest[j] * CFrame.new(0, 0, 0) + Vector3.new(0, off, 0)
+	local motion = m and m:GetAttribute("Motion")
+	local travel = (m and m:GetAttribute("Travel") :: number?) or 0
+	local swing = math.rad((m and m:GetAttribute("SwingAngle") :: number?) or 0)
+	local pivot = m and m:FindFirstChild("Pivot") :: BasePart?
+	local rootPart = m and (m :: Model).PrimaryPart
+	local rootCF = if rootPart then rootPart.CFrame else CFrame.new()
+	for _, a in v.anim do
+		local cf = a.rest
+		if a.move then
+			if motion == "press" then
+				cf = rootCF * CFrame.new(0, -travel * amt, 0) * rootCF:Inverse() * cf
+			elseif motion == "swing" and pivot then
+				local p = pivot.CFrame
+				cf = p * CFrame.Angles(0, 0, swing * amt) * p:Inverse() * cf
+			elseif motion == "jaw" then
+				cf = rootCF * CFrame.new(0, 0, a.jaw * travel * amt) * rootCF:Inverse() * cf
+			end
+		end
+		if a.orbit ~= 0 then
+			cf = rootCF * CFrame.Angles(0, a.orbit * v.spinT, 0) * rootCF:Inverse() * cf
+		end
+		if a.spin ~= 0 then
+			cf = cf * CFrame.Angles(a.spin * v.spinT, 0, 0)
+		end
+		a.part.CFrame = cf
 	end
 end
 
@@ -146,11 +236,13 @@ local function updateBelt(v: StageView)
 	local size = S.Types[k].size
 	local tier = Attr.num(f, "BeltTier", 1)
 	local speed = F.BeltSpeed[tier] * math.max(1, size / 2)
-	local chute, a, b, plate = beltPath(i, k)
-	local face = Map.terraceCFrame(i, k).LookVector -- squishies face the walkway
-	local beltT = (b - a).Magnitude / speed
-	local dropT, hopT = 0.35, 0.4
-	local life = dropT + beltT + hopT
+	local line = Map.line(k)
+	local chute = chutePos(i, k)
+	local plate = platePos(i, k)
+	local lift = size * 0.36
+	local start = routeAt(i, k, 0, lift)
+	local stop = routeAt(i, k, line.beltEnd, lift)
+	local beltT = line.beltEnd / speed
 	local t = now()
 	local vis = math.min(flow, MAX_VIS_FLOW)
 	if vis > 0.01 then
@@ -161,46 +253,118 @@ local function updateBelt(v: StageView)
 			local luck = FM.luck(Attr.num(f, "Level", 0))
 			local m = SquishyModel.new(visualSub(k, j, luck))
 			m.Parent = holder
-			table.insert(v.belt, { model = m, t0 = t0 + j / vis, n = j })
+			table.insert(v.belt, { model = m, t0 = t0 + j / vis, n = j, passed = 0 })
 		end
 		v.lastSpawn = math.max(v.lastSpawn, n)
 	end
 	local value = Attr.num(f, "Value", 0) * math.max(1, flow / math.max(vis, 0.01))
+
+	-- the chevrons ride the belt while it runs
+	if #v.chev > 0 then
+		local runLen = math.max(line.beltEnd - 2, 1)
+		local shift = if flow > 0 then (os.clock() * speed) % runLen else 0
+		local rot = Map.terraceCFrame(i, k).Rotation
+		for _, c in v.chev do
+			local d = 1 + (c.s - 1 + shift) % runLen
+			local x, l, z, yaw = Map.lineAt(k, d)
+			c.part.CFrame = CFrame.new(terracePos(i, k, x, Map.BeltTop + l + 0.04, z)) * rot * CFrame.Angles(0, -yaw, 0)
+		end
+	end
+
+	-- does the press strike this frame?
+	local cyc = cycleLen(v)
+	local strikeNow = false
+	if v.cycleT > 0 then
+		local ct = os.clock() - v.cycleT
+		if not v.struck and ct >= cyc * (WIND + HIT) then
+			v.struck = true
+			strikeNow = true
+		end
+		if ct >= cyc then
+			v.cycleT = 0
+		end
+	end
+
+	local due = false -- a squishy is on the plate or about to land: wind up
 	local keep = {}
+	local waiting = 0 -- squishies already sitting on the plate this frame: the next sits beside them
 	for _, it in v.belt do
 		local age = t - it.t0
 		local pos: Vector3
+		local heading: Vector3? = nil
 		local squash = 1
 		if age < 0 then
 			pos = chute
-		elseif age < dropT then
-			local u = age / dropT
-			pos = chute:Lerp(a, u) + Vector3.new(0, 1.5 * 4 * u * (1 - u), 0)
-		elseif age < dropT + beltT then
-			pos = a:Lerp(b, (age - dropT) / beltT)
-			squash = 1 + 0.06 * math.sin(age * 14)
-		elseif age < life then
-			local u = (age - dropT - beltT) / hopT
-			pos = b:Lerp(plate, u) + Vector3.new(0, size * 1.2 * 4 * u * (1 - u), 0)
+		elseif age < DROP_T then
+			local u = age / DROP_T
+			pos = chute:Lerp(start, u) + Vector3.new(0, 1.5 * 4 * u * (1 - u), 0)
+		elseif age < DROP_T + beltT then
+			local d = (age - DROP_T) * speed
+			pos = routeAt(i, k, d, lift)
+			heading = routeAt(i, k, d + 0.6, lift) - pos
+			squash = 1 + 0.05 * math.sin(age * 14)
+			-- under an upgrader: it flashes and sparkles
+			for u2 = it.passed + 1, 3 do
+				local ud = Map.Lines[k].upg[u2]
+				if d < ud then
+					break
+				end
+				it.passed = u2
+				local g = v.glows[u2]
+				if g then
+					g.Transparency = 0.25
+					task.delay(0.15, function()
+						g.Transparency = 1
+					end)
+					Fx.burst("sparkle", pos + Vector3.new(0, size * 0.4, 0), Color3.fromHex("#FFD23F"), 5)
+				end
+			end
+		elseif age < DROP_T + beltT + HOP_T then
+			local u = (age - DROP_T - beltT) / HOP_T
+			pos = stop:Lerp(plate, u) + Vector3.new(0, size * 1.2 * 4 * u * (1 - u), 0)
+			heading = plate - stop
+			if u > 0.15 then
+				due = true
+			end
 		else
-			-- arrived: slam once, flatten, gone
-			if not it.model:GetAttribute("Slammed") then
-				it.model:SetAttribute("Slammed", true)
-				slam(v, value)
-			end
-			if age > life + 0.18 then
-				it.model:Destroy()
-				continue
-			end
+			waiting += 1
 			pos = plate
-			squash = math.max(0.15, 1 - (age - life) / 0.18)
+			if waiting > 1 then
+				-- spread round the plate so a queue never stacks into one blob
+				local a = waiting * 2.4
+				pos = plate + Vector3.new(math.cos(a), 0, math.sin(a)) * size * 0.45
+			end
+			heading = plate - stop
+			if not it.onPlate then
+				due = true
+				if strikeNow then
+					it.onPlate = os.clock()
+				else
+					squash = 1 + 0.08 * math.sin(os.clock() * 16) -- wobbling under the press
+				end
+			end
+			if it.onPlate then
+				local sq = (os.clock() - it.onPlate) / 0.14
+				if sq > 1 then
+					it.model:Destroy()
+					continue
+				end
+				squash = math.max(0.12, 1 - sq)
+			end
 		end
-		-- face along the belt; a wobble on the belt and a sink into the plate when squished
-		local base = CFrame.lookAt(pos, pos + face)
-		it.model:PivotTo(base * CFrame.new(0, -(1 - squash) * size * 0.35, 0))
+		local flat = if heading then Vector3.new(heading.X, 0, heading.Z) else Vector3.zero
+		local look = if flat.Magnitude > 0.01 then CFrame.lookAt(pos, pos + flat) else CFrame.new(pos)
+		SquishyModel.place(it.model, look, squash, size)
 		table.insert(keep, it)
 	end
 	v.belt = keep
+	if strikeNow then
+		slam(v, value)
+	end
+	if v.cycleT == 0 and due then
+		v.cycleT = os.clock()
+		v.struck = false
+	end
 end
 
 ------------------------------------------------------------------ wild squishies in the field
@@ -238,9 +402,12 @@ local function updateWild(v: StageView, dt: number)
 		else
 			w.pos += step.Unit * math.min(step.Magnitude, dt * 3)
 		end
-		local hop = math.abs(math.sin(w.hopT * math.pi)) * size * 0.5
+		-- a hop: up and down, squashed on landing, stretched in the air
+		local ph = w.hopT % 1
+		local hop = math.sin(ph * math.pi) * size * 0.5
+		local squash = if ph < 0.12 then 1 - 0.25 * (1 - ph / 0.12) elseif ph > 0.88 then 1 - 0.25 * ((ph - 0.88) / 0.12) else 1 + 0.08 * math.sin(ph * math.pi)
 		local look = CFrame.lookAt(w.pos, Vector3.new(w.target.X, w.pos.Y, w.target.Z))
-		w.model:PivotTo(look * CFrame.new(0, size * 0.36 + hop, 0))
+		SquishyModel.place(w.model, look * CFrame.new(0, size * 0.36 + hop, 0), squash, size)
 		if os.clock() > w.nextSqueak then
 			w.nextSqueak = os.clock() + A.SqueakGap + rand:NextNumber(0, 6)
 			Sound.at("squeak", w.pos, S.Types[k].pitch * (0.95 + rand:NextNumber() * 0.1), A.SqueakRollOff, 0.35)
@@ -271,7 +438,6 @@ end
 
 ------------------------------------------------------------------ throws (auto + manual)
 function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: number, count: number, mine: boolean)
-	local f = views[i .. ":" .. k]
 	local launch = terracePos(i, k, Map.ThrowPoint[1] - 1.5, 6 * math.min(F.Stages[k].scale, 1.6), Map.ThrowPoint[2])
 	local land = terracePos(i, k, aimX, 0.4, aimZ)
 	local color = if tier >= 3 then Color3.fromHex("#FF4FA3") elseif tier == 2 then Color3.fromHex("#FFD23F") else Color3.fromHex("#7CF25A")
@@ -356,10 +522,8 @@ local function dropView(key: string)
 	for _, w in v.wild do
 		w.model:Destroy()
 	end
-	if v.press and v.pressRest then
-		for j, p in v.press do
-			p.CFrame = v.pressRest[j]
-		end
+	for _, a in v.anim do
+		a.part.CFrame = a.rest
 	end
 	views[key] = nil
 end
@@ -392,16 +556,18 @@ local function refreshViews()
 			end
 			local key = i .. ":" .. k
 			seen[key] = true
+			if views[key] and views[key].folder ~= f then
+				dropView(key)
+			end
 			if not views[key] then
 				views[key] = {
 					plot = i, stage = k, folder = f, belt = {}, lastSpawn = math.huge, wild = {}, lastAuto = -1,
-					pressT = 0, press = nil, pressRest = nil, pressModel = nil, popAcc = 0, lastPop = 0,
+					cycleT = 0, struck = false, sqz = nil, anim = {}, spinT = 0, sig = -1,
+					chev = {}, glows = {}, popAcc = 0, lastPop = 0,
 				}
 				-- start the belt from now (don't replay a belt-full of slams)
 				local flow = math.min(Attr.num(f, "Flow", 0), MAX_VIS_FLOW)
 				views[key].lastSpawn = math.floor((now() - Attr.num(f, "FlowT0", 0)) * flow)
-			elseif views[key].folder ~= f then
-				dropView(key)
 			end
 		end
 	end
@@ -410,6 +576,18 @@ local function refreshViews()
 			dropView(key)
 		end
 	end
+end
+
+-- what's built on a yard, as a number: a purchase changes it
+local function signature(f: Instance): number
+	local n = 0
+	for _, c in f:GetChildren() do
+		if c:GetAttribute("Assembling") then
+			return -1 -- a machine is still dropping into place: wait
+		end
+		n += #c.Name
+	end
+	return #f:GetChildren() * 1000 + n + Attr.num(f, "SqueezerTier", 1) * 7 + Attr.num(f, "BeltTier", 1) * 3
 end
 
 function Works.start()
@@ -440,13 +618,17 @@ function Works.start()
 				local flow = math.min(Attr.num(v.folder, "Flow", 0), MAX_VIS_FLOW)
 				v.lastSpawn = math.floor((now() - t0) * flow)
 			end
-			findPress(v)
 			local ok, err = pcall(function()
+				local sig = signature(v.folder)
+				if sig >= 0 and sig ~= v.sig then
+					v.sig = sig
+					collectAnim(v)
+				end
 				updateBelt(v)
+				animateMachines(v, dt)
 				updateWild(v, dt)
 				updateAuto(v)
 				updateHopper(v)
-				animatePress(v)
 			end)
 			if not ok then
 				warn("[Works] " .. tostring(err))

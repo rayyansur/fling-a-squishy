@@ -1,0 +1,88 @@
+--!nonstrict
+-- Factory lines (DESIGN "The pipeline"): every stage's line has its own shape (turns, a different
+-- route per stage), its lanes keep apart, upgraders stand on flat straight runs, no button sits
+-- on a belt; every squeezer family moves (a Motion with parts that follow it); the yards wind up
+-- the hill (offsets and turns), and every squishy type has a template.
+return function(t)
+	local RS = game:GetService("ReplicatedStorage")
+	local SS = game:GetService("ServerStorage")
+	local Config = require(RS.Shared.Config)
+	local M = Config.Map
+	local KEYS = { "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
+
+	t.test("each stage's line has its own shape, with turns", function()
+		local shapes = {}
+		for k = 1, M.TerraceCount do
+			local l = M.line(k)
+			t.expect(#l.runs >= 3, ("stage %d has %d runs"):format(k, #l.runs))
+			local sig = {}
+			for _, r in l.runs do
+				table.insert(sig, ("%d"):format(math.floor(math.deg(r.yaw) + 0.5)))
+			end
+			local key = table.concat(sig, ",")
+			t.expect(not shapes[key], ("stage %d repeats another stage's route"):format(k))
+			shapes[key] = true
+		end
+	end)
+
+	t.test("upgraders stand on flat straight runs and buttons stay off the belts", function()
+		for k = 1, M.TerraceCount do
+			local l = M.line(k)
+			for tier = 1, 3 do
+				local d = M.Lines[k].upg[tier]
+				local ok = false
+				for _, r in l.runs do
+					if d >= r.s0 + l.width / 2 + 2 and d <= r.s0 + r.len - l.width / 2 - 2 and r.ay == r.by then
+						ok = true
+					end
+				end
+				t.expect(ok and d < l.beltEnd - 2, ("stage %d upgrader %d at %.0f"):format(k, tier, d))
+			end
+			for _, key in KEYS do
+				local s = M.buttonSpot(k, key)
+				t.expect(M.lineDist(k, s[1], s[2]) >= l.width / 2 + 3.5, ("stage %d button %s on the belt"):format(k, key))
+			end
+		end
+	end)
+
+	t.test("every squeezer moves: a motion and parts that follow it", function()
+		for k = 1, M.TerraceCount do
+			local stash = SS.Templates:FindFirstChild("Stage" .. k)
+			for tier = 1, 5 do
+				local sq = stash:FindFirstChild(if tier == 1 then "sqz1" else "sqz" .. tier)
+				t.expect(sq, ("stage %d squeezer %d"):format(k, tier))
+				local motion = sq:GetAttribute("Motion")
+				t.expect(motion == "press" or motion == "swing" or motion == "jaw", ("stage %d tier %d motion %s"):format(k, tier, tostring(motion)))
+				local movers = 0
+				for _, d in sq:GetDescendants() do
+					if d:GetAttribute("Move") then
+						movers += 1
+					end
+				end
+				t.expect(movers >= 2, ("stage %d tier %d movers %d"):format(k, tier, movers))
+				if motion == "swing" then
+					t.expect(sq:FindFirstChild("Pivot"), "swing pivot")
+				end
+				t.expect(sq:FindFirstChild("SlamPoint"), "slam point")
+			end
+		end
+	end)
+
+	t.test("the yards wind up the hill, and every squishy type has a model", function()
+		local moved = 0
+		for k = 1, M.TerraceCount do
+			if M.YardX[k] ~= 0 or M.YardYaw[k] ~= 0 then
+				moved += 1
+			end
+			if k > 1 then
+				t.expect(M.yardY(k) > M.yardY(k - 1), "yards climb")
+			end
+		end
+		t.expect(moved >= 6, "yards wind: " .. moved)
+		local sq = RS:WaitForChild("Assets", 10):FindFirstChild("Squishies")
+		t.expect(sq, "squishy templates")
+		for _, ty in Config.Squishies.Types do
+			t.expect(sq:FindFirstChild(ty.id), "template " .. ty.id)
+		end
+	end)
+end

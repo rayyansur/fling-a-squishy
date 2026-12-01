@@ -74,6 +74,8 @@ end
 
 -- a bought machine drops in piece by piece
 local function assemble(model: Instance)
+	-- (Works waits for this before it records where moving parts rest)
+	model:SetAttribute("Assembling", true)
 	local parts = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") and d.Transparency < 1 then
@@ -95,6 +97,9 @@ local function assemble(model: Instance)
 			TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { CFrame = goal }):Play()
 		end)
 	end
+	task.delay(math.min(#parts * 0.025, 0.8) + 0.45, function()
+		model:SetAttribute("Assembling", nil)
+	end)
 	if #parts > 0 then
 		centre /= #parts
 		task.delay(0.4, function()

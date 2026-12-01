@@ -126,6 +126,21 @@ local function emitter(kind: string): ParticleEmitter
 		pe.Lifetime = NumberRange.new(0.6, 1)
 		pe.Speed = NumberRange.new(4, 8)
 		pe.SpreadAngle = Vector2.new(80, 80)
+	elseif kind == "sparkle" then -- a squishy passing an upgrader
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 0) })
+		pe.Lifetime = NumberRange.new(0.3, 0.6)
+		pe.Speed = NumberRange.new(2, 5)
+		pe.SpreadAngle = Vector2.new(180, 180)
+		pe.LightEmission = 0.8
+	elseif kind == "steam" then -- a puff off a press as it strikes
+		pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 3.5) })
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 1) })
+		pe.Lifetime = NumberRange.new(0.5, 0.9)
+		pe.Speed = NumberRange.new(3, 6)
+		pe.SpreadAngle = Vector2.new(90, 90)
+		pe.Acceleration = Vector3.new(0, 4, 0)
 	else -- confetti
 		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		pe.Size = NumberSequence.new(0.6)
