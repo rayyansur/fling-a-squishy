@@ -22,7 +22,7 @@ local MARGIN = 160 -- terrain past the invisible edge (the mountains)
 local COLORS = {
 	[Enum.Material.Grass] = "#7FA85E",
 	[Enum.Material.LeafyGrass] = "#74A056",
-	[Enum.Material.Rock] = "#9C948B",
+	[Enum.Material.Rock] = "#C9A487", -- warm peach stone (critic: mauve rocks were off-palette)
 	[Enum.Material.Snow] = "#F3F7FF",
 	[Enum.Material.Ground] = "#8F7353",
 }

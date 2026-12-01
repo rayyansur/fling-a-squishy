@@ -38,7 +38,7 @@ local MAX_VIS_FLOW = 4 -- squishies/s drawn per belt (faster flows pop bigger nu
 local DROP_T, HOP_T = 0.35, 0.4
 
 type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number }
-type Wild = { model: Model, pos: Vector3, target: Vector3, hopT: number, nextSqueak: number, gone: number? }
+type Wild = { model: Model, pos: Vector3, target: Vector3, hopT: number, nextSqueak: number, gone: number?, boost: number? }
 type Anim = { part: BasePart, rest: CFrame, move: boolean, spin: number, orbit: number, jaw: number }
 type StageView = {
 	plot: number,
@@ -438,6 +438,12 @@ local function updateWild(v: StageView, dt: number)
 		-- a hop: up and down, squashed on landing, stretched in the air
 		local ph = w.hopT % 1
 		local hop = math.sin(ph * math.pi) * size * 0.5
+		-- knocked up by a net landing nearby, falling back down
+		local boost = w.boost or 0
+		if boost > 0 then
+			hop += boost
+			w.boost = math.max(0, boost - dt * 9)
+		end
 		local squash = if ph < 0.12 then 1 - 0.25 * (1 - ph / 0.12) elseif ph > 0.88 then 1 - 0.25 * ((ph - 0.88) / 0.12) else 1 + 0.08 * math.sin(ph * math.pi)
 		local look = CFrame.lookAt(w.pos, Vector3.new(w.target.X, w.pos.Y, w.target.Z))
 		SquishyModel.place(w.model, look * CFrame.new(0, size * 0.36 + hop, 0), squash, size)
@@ -467,6 +473,14 @@ function Works.netLanded(i: number, k: number, at: Vector3, count: number)
 			w.pos = w.pos:Lerp(at, 0.7)
 		end
 	end
+	-- the rest of the bowl jumps with the impact
+	for j = count + 1, #v.wild do
+		local w = v.wild[j]
+		local d = (w.pos - at).Magnitude
+		if not w.gone and d < 22 then
+			w.boost = 4.5 * (1 - d / 22) + 1
+		end
+	end
 end
 
 ------------------------------------------------------------------ throws (auto + manual)
@@ -478,8 +492,11 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		local height = ({ 10, 14, 18 })[math.clamp(tier, 1, 3)] * math.min(F.Stages[k].scale, 1.6)
 		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, 3 + S.Types[k].size)
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
-		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 10 else 4)
-		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 9 else 5) + 3 * math.clamp(tier, 1, 3))
+		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
+		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 12 else 5) + 4 * math.clamp(tier, 1, 3))
+		if mine and tier >= 3 then
+			Fx.edgeFlash(color)
+		end
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))

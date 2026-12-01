@@ -159,11 +159,16 @@ local function beginCharge()
 	Sound.play("whoosh", 0.9, 4, 0.2, 0.35)
 end
 
+local throwsMade = 0 -- the "Hold to throw!" hint retires after a few throws (critic: it sat there forever)
+
 local function endCharge(cancelled: boolean)
 	if not charging then
 		return
 	end
 	charging = false
+	if not cancelled then
+		throwsMade += 1
+	end
 	local hold = os.clock() - chargeT0
 	local stage = atStage
 	if ring then
@@ -409,7 +414,7 @@ function Throw.start()
 			end
 			local here = atStage ~= nil
 			throwButton.Visible = here and UserInputService.TouchEnabled
-			standHint.Visible = here and not charging and os.clock() > cooldownUntil and not UserInputService.TouchEnabled
+			standHint.Visible = here and throwsMade < 3 and not charging and os.clock() > cooldownUntil and not UserInputService.TouchEnabled
 			if here and not spaceBound then
 				spaceBound = true
 				ContextActionService:BindActionAtPriority("PowerThrow", spaceAction, false, 3000, Enum.KeyCode.Space)
