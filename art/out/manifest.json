@@ -4564,25 +4564,19 @@
   ],
   "parts": [
    {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 224
-   },
-   {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 224
+    "tris": 288
    }
   ],
-  "sha256": "fe54ba1bb2964412798cd124da6d218b031803927b337702b176514466bed6f1",
+  "sha256": "24e0d9bb78d0305ce50da6613ddb02c0aab10e7b26a8fbb5c2d2e6488fd0257a",
   "size": [
    2.24,
    0.29,
    2.24
   ],
-  "tris": 448
+  "tris": 288
  },
  "rainbow_arch": {
   "parts": [

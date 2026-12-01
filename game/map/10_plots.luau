@@ -325,7 +325,7 @@ return function(B, ctx)
 			for j = 1, #PATH_PTS - 1 do
 				local a, b = PATH_PTS[j], PATH_PTS[j + 1]
 				local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
-				local n = math.max(1, math.floor(len / 2.6 + 0.5))
+				local n = math.max(1, math.floor(len / 3.2 + 0.5))
 				for i = (if j == 1 then 0 else 1), n do
 					stone(a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n)
 				end

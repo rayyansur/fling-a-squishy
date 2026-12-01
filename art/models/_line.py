@@ -242,10 +242,10 @@ def catch_mat(bpy, kit):
 
 def path_stone(bpy, kit):
     """A stepping stone for the path from the street to the thrower (diameter 2.2): a soft
-    stage-colour pebble with a white rim."""
+    stage-colour pebble."""
     f = F(bpy, kit)
-    f.lathe("White", [(0, 0), (1.1, 0), (1.12, 0.08), (1.05, 0.16), (0, 0.16)], steps=28)
-    f.lathe("Accent", [(0, 0.12), (0.9, 0.12), (0.92, 0.2), (0.8, 0.27), (0, 0.29)], steps=28)
+    # one mesh (a part each): a stepped pebble, the step reads as a rim in the light
+    f.lathe("Accent", [(0, 0), (1.1, 0), (1.12, 0.1), (0.98, 0.16), (0.92, 0.2), (0.8, 0.27), (0, 0.29)], steps=24)
 
 
 def path_arrow(bpy, kit):
