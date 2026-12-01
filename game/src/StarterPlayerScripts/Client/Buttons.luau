@@ -73,7 +73,62 @@ local function track(b: Instance, animate: boolean)
 end
 
 -- a bought machine drops in piece by piece
+-- a building: its step models (floor, walls, roof, inside) drop in one after another, each
+-- landing with a thump and a puff of dust
+local function assembleSteps(model: Instance, steps: { Instance })
+	model:SetAttribute("Assembling", true)
+	table.sort(steps, function(a, b)
+		return Attr.num(a, "Step", 0) < Attr.num(b, "Step", 0)
+	end)
+	local hidden = {}
+	for _, s in steps do
+		for _, d in s:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.LocalTransparencyModifier = 1
+				table.insert(hidden, d)
+			end
+		end
+	end
+	for j, s in steps do
+		task.delay((j - 1) * 0.8, function()
+			local centre, n = Vector3.zero, 0
+			for _, d in s:GetDescendants() do
+				if d:IsA("BasePart") then
+					local goal = d.CFrame
+					centre += d.Position
+					n += 1
+					d.CFrame = goal + Vector3.new(0, 10, 0)
+					d.LocalTransparencyModifier = 0
+					TweenService:Create(d, TweenInfo.new(0.45, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { CFrame = goal }):Play()
+				end
+			end
+			if n > 0 then
+				task.delay(0.3, function()
+					Fx.burst("dust", centre / n, P.cream, 14)
+					Sound.at("slam", centre / n, 0.9 + j * 0.06, { 10, 60 }, 0.5)
+				end)
+			end
+		end)
+	end
+	task.delay(#steps * 0.8 + 0.6, function()
+		for _, d in hidden do
+			d.LocalTransparencyModifier = 0
+		end
+		model:SetAttribute("Assembling", nil)
+	end)
+end
+
 local function assemble(model: Instance)
+	local steps = {}
+	for _, c in model:GetChildren() do
+		if Attr.num(c, "Step", 0) > 0 then
+			table.insert(steps, c)
+		end
+	end
+	if #steps > 0 then
+		assembleSteps(model, steps)
+		return
+	end
 	-- (Works waits for this before it records where moving parts rest)
 	model:SetAttribute("Assembling", true)
 	local parts = {}

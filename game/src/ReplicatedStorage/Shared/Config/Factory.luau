@@ -54,7 +54,7 @@ local Stages: { Stage } = {
 		building = "Blossom Pagoda", decor = { "Cherry Blossoms", "Paper Lanterns" },
 	},
 	{
-		id = "gummy", name = "Gummy Gorge", color = "#7CF25A", scale = 1.7,
+		id = "gummy", name = "Gummy Gorge", color = "#4FBF5A", scale = 1.7,
 		thrower = "Gummy Bow", throwStyle = "triple",
 		squeezers = { "Gummy Roller", "Mold Press", "Jelly Extruder", "Twin Rollers", "Gummy Megamill" },
 		upgraders = { "Sugar Snow", "Sour Spray", "Gummy Gloss" },

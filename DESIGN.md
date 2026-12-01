@@ -271,6 +271,18 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   gold band, ringed planet), the same face ray-cast onto each (ink eyes with shines, blush, a
   small smile). "Body" and "Accent" are recoloured per subtype; the client squashes and stretches
   them about their base keeping their volume. Until CI uploads them the part-built shapes stand in.
+- **Machines, buildings and decor** (2026-12-01, "make the machines look better", "decoration
+  more than a tree and a house", "open house built step by step with decoration inside"): every
+  squeezer is a Blender frame + moving head per family (`art/models/_sqz.py`; motion numbers in
+  `art/specs/squeezers.json`, tiers scaled about the plate top), plus gears, tank, chimneys and a
+  star as it tiers up. Upgraders, the hopper, the thrower stand and the catch field (a bounce pad
+  with an inflatable striped rim, round tufts, a bullseye and a back banner) are Blender too.
+  Each stage's building is an open-front workshop (`_bld.py`) with a themed inside (steamers and
+  counters, butter churns, boba bar, tea room, gummy moulds, cloud lounge, crystal lab,
+  observatory), made in four steps (floor, walls, roof, inside) that drop in one after another
+  when bought. Each yard gets about 60 Blender props (`_decor.py`): its own lamp and plant, a
+  fountain, flowerbeds, flowers, bushes, rocks, benches, picnic tables, a cart, crates, barrels,
+  planters, a signpost and picket fences, scattered on free ground (`10_plots.luau` `decorate`).
 - **Animations** (`generate_animation` → `Kit.Anims`): power-throw wind-up + release, cheer
   (stage unlock), net pull.
 

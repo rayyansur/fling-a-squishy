@@ -526,8 +526,11 @@ def main():
                                  use_mesh_modifiers=True, add_leaf_bones=False, bake_space_transform=True)
         sha = hashlib.sha256(open(fbx, "rb").read()).hexdigest()
         # Blender Z-up: report size as Roblox (x, y=height, z)
+        # where the uploaded model's pivot (bounding-box bottom centre) sits relative to the
+        # Blender origin, in Roblox axes: Assets:place puts the Blender origin at its CFrame
+        base = [round((lo[0] + hi[0]) / 2, 4), round(lo[2], 4), round((lo[1] + hi[1]) / 2, 4)]
         manifest[name] = {"size": [size[0], size[2], size[1]], "sha256": sha, "parts": parts,
-                          "tris": sum(p["tris"] for p in parts)}
+                          "tris": sum(p["tris"] for p in parts), "base": base}
         print(f"{name}: {len(meshes)} meshes, {manifest[name]['tris']} tris, size(studs) {manifest[name]['size']}")
         if manifest[name]["tris"] > MAX_TRIS:
             sys.exit(f"{name}: {manifest[name]['tris']} triangles is over the {MAX_TRIS} budget (GUIDELINES.md)")

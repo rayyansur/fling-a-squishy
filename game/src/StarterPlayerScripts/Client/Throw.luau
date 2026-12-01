@@ -209,9 +209,9 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	local color = Theme.Rarity[rarity]
 	local card = Theme.box(gui, P.white, 18, {
 		Name = "RareCard",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 300, 0.45, 0),
-		Size = UDim2.fromOffset(280, 120),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, -160),
+		Size = UDim2.fromOffset(300, 120),
 	})
 	local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color = color
@@ -228,16 +228,27 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.6, -3.4), Vector3.zero)
 	vcam.Parent = vp
 	vp.CurrentCamera = vcam
-	Theme.label(card, string.upper(r.name) .. (if giant then " GIANT" else ""), { Size = UDim2.new(1, -124, 0, 30), Position = UDim2.fromOffset(116, 12), TextColor3 = color })
-	local name = Theme.label(card, info and info.name or sub, { Size = UDim2.new(1, -124, 0, 30), Position = UDim2.fromOffset(116, 46), TextColor3 = P.ink });
+	-- the text rows sit centred beside the picture, with or without the NEW! row
+	local rows = if new then 3 else 2
+	local y0 = (120 - (rows * 30 + (rows - 1) * 4)) / 2
+	local function row(j: number, text: string, color: Color3): TextLabel
+		return Theme.label(card, text, {
+			Size = UDim2.new(1, -128, 0, 30),
+			Position = UDim2.fromOffset(116, y0 + (j - 1) * 34),
+			TextColor3 = color,
+			TextXAlignment = Enum.TextXAlignment.Center,
+		})
+	end
+	row(1, string.upper(r.name) .. (if giant then " GIANT" else ""), color)
+	local name = row(2, info and info.name or sub, P.ink);
 	(name:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	if new then
-		local tag = Theme.label(card, "NEW!", { Size = UDim2.new(1, -124, 0, 26), Position = UDim2.fromOffset(116, 82), TextColor3 = P.lime })
+		row(3, "NEW!", P.lime)
 	end
 	Sound.play(if rarity >= 3 then "rare" else "pop", 1, 2, 0.3, 0.6)
-	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -16, 0.45, 0) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 84) }):Play()
 	task.wait(if rarity >= Config.UI.RevealFrom then 3.2 else 2)
-	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(1, 300, 0.45, 0) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(0.5, 0, 0, -160) }):Play()
 	task.wait(0.3)
 	card:Destroy()
 end

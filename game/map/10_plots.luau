@@ -17,15 +17,198 @@ local Sq = Config.Squishies
 
 local GRASS, GRASS_D, PATH, ROCK, ROCK_D, CREAM, INK, WHITE, STEEL_L = "#5CC95A", "#3E9E4A", "#F2D3A0", "#E0976A", "#B56F4E", "#FFF1DA", "#2B1B4A", "#FFFFFF", "#A9BAD6"
 
+local ctx_assets = nil
+local decorate
+
 local function beltWidth(stage)
 	return M.beltWidth(Sq.Types[stage].size)
 end
 
+
+------------------------------------------------------------------ decor scatter
+-- Free ground on a yard: inside it, off the catch mat, the walkway, the line, the squeezer, the
+-- hopper and thrower, the building and every buy button, and clear of other props.
+local PETALS = { "#FF5C7A", "#FF4FA3", "#FFD23F", "#3EC5FF", "#9B5CFF", "#FF8A3D", "#FFFFFF" }
+
+local function freeGround(k)
+	local l = M.line(k)
+	local w = l.width
+	local sqHalf = M.squeezerBase(Sq.Types[k].size, 5) / 2 + 5
+	local bx, bh = M.Lines[k].bx, M.BuildingHalf[k]
+	local spots = {}
+	for _, key in { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" } do
+		table.insert(spots, M.buttonSpot(k, key))
+	end
+	local taken = {}
+	local function clear(x, z, r)
+		if math.abs(x) > 62 - r or z < 1 + r or z > 63 - r then
+			return false
+		end
+		if x > M.Field.x0 - 1.5 - r and x < M.Field.x1 + 1.5 + r and z > M.Field.z0 - 1.5 - r and z < M.Field.z1 + 1.5 + r then
+			return false
+		end
+		if x > M.Field.x1 - r and z > 3 - r and z < 13 + r then
+			return false -- the walkway
+		end
+		if M.lineDist(k, x, z) < w / 2 + 3.5 + r then
+			return false
+		end
+		if math.max(math.abs(x - l.squeezer[1]), math.abs(z - l.squeezer[2])) < sqHalf + r then
+			return false
+		end
+		if math.abs(x - M.Hopper[1]) < 7 + r and math.abs(z - M.Hopper[2]) < 7 + r then
+			return false
+		end
+		if math.abs(x - M.ThrowPoint[1]) < 6 + r and math.abs(z - M.ThrowPoint[2]) < 6 + r then
+			return false
+		end
+		if math.abs(x - bx) < bh + 1 + r and z > M.BuildingZ - 3 - r then
+			return false
+		end
+		for _, s in spots do
+			if (s[1] - x) ^ 2 + (s[2] - z) ^ 2 < (4 + r) ^ 2 then
+				return false
+			end
+		end
+		for _, t in taken do
+			if (t[1] - x) ^ 2 + (t[2] - z) ^ 2 < (t[3] + r + 0.6) ^ 2 then
+				return false
+			end
+		end
+		return true
+	end
+	local function take(x, z, r)
+		table.insert(taken, { x, z, r })
+	end
+	return clear, take
+end
+
+decorate = function(B, k, tcf, garden, plaza, accent)
+	local CF = B.CF
+	local clear, take = freeGround(k)
+	local seed = k * 7919
+	local function rnd()
+		seed = (seed * 1103515245 + 12345) % 2147483648
+		return seed / 2147483648
+	end
+	-- candidate spots, nearest first to a wanted centre
+	local function spotNear(cx, cz, r, maxD)
+		local best, bd = nil, math.huge
+		for x = -61, 61, 1.5 do
+			for z = 1.5, 62.5, 1.5 do
+				local d = (x - cx) ^ 2 + (z - cz) ^ 2 + rnd() * 6
+				if d < bd and d < (maxD or 200) ^ 2 and clear(x, z, r) then
+					best, bd = { x, z }, d
+				end
+			end
+		end
+		if best then
+			take(best[1], best[2], r)
+		end
+		return best
+	end
+	local function put(parent, name, s, r, yaw, petal)
+		if not s then
+			return
+		end
+		local colors = { Petal = petal or PETALS[1 + math.floor(rnd() * #PETALS)] }
+		-- natural props (plants, bushes, rocks, flowers) stand 1.4x their modelled size
+		local big = string.find(name, "^d_plant") or name == "d_bush" or name == "d_rock" or name == "d_flowers"
+		local a = ctx_assets:place(parent, name, tcf * CF.new(s[1], 0, s[2]) * CF.Angles(0, math.rad(yaw or rnd() * 360), 0), { collide = r > 1.2, colors = colors, scale = if big then 1.4 else 1 })
+		for _, p in a:GetDescendants() do
+			if p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Accent" then
+				p.Color = B.hex(accent)
+			end
+		end
+	end
+	-- the garden gathers round the back of the catch mat and the yard's back corners
+	local gx, gz = (M.Field.x0 + M.Field.x1) / 2, M.Field.z1 + 9
+	put(garden, "d_fountain", spotNear(gx, gz, 3.8), 3.8, 0)
+	for j = 1, 6 do
+		put(garden, "d_plant" .. k, spotNear(gx + (j - 3.5) * 9, gz + 6, 3.6), 3.6)
+	end
+	for j = 1, 5 do
+		put(garden, "d_bush", spotNear(gx + (j - 3) * 8, gz - 4, 2.7), 2.7)
+	end
+	for j = 1, 2 do
+		put(garden, "d_flowerbed", spotNear(gx + (j - 1.5) * 12, gz, 3.3), 3.3, if j == 1 then 0 else 180)
+	end
+	for j = 1, 8 do
+		put(garden, "d_flowers", spotNear(gx + (rnd() - 0.5) * 50, gz + (rnd() - 0.5) * 20, 1.5), 1.5)
+	end
+	for j = 1, 4 do
+		put(garden, "d_rock", spotNear(-60 + rnd() * 120, 20 + rnd() * 40, 2.7), 2.7)
+	end
+	-- the plaza: themed lamps along the walkway and the yard, benches facing the street, a picnic
+	-- spot, crates and barrels by the building, planters by its door, a cart and a signpost
+	for j = 1, 6 do
+		put(plaza, "d_lamp" .. k, spotNear(-30 + (j - 1) * 18, 16 + (j % 2) * 18, 1.0, 30), 1.0, 0)
+	end
+	for j = 1, 3 do
+		put(plaza, "d_bench", spotNear(-25 + (j - 1) * 30, 18, 2.2, 30), 2.2, 0)
+	end
+	for j = 1, 2 do
+		put(plaza, "d_picnic", spotNear(20 + (j - 1) * 25, 30, 2.6), 2.6, rnd() * 40 - 20)
+	end
+	local bx = M.Lines[k].bx
+	local bh = M.BuildingHalf[k]
+	for _, sx in { -1, 1 } do
+		put(plaza, "d_planter", spotNear(bx + sx * (bh * 0.7), M.BuildingZ - 4.5, 1.7, 8), 1.7, 0)
+		put(plaza, "d_crates", spotNear(bx + sx * (bh + 4), M.BuildingZ + 4, 2.3), 2.3)
+	end
+	put(plaza, "d_barrels", spotNear(bx + bh + 3, M.BuildingZ - 6, 1.8), 1.8)
+	put(plaza, "d_cart", spotNear(40, 40, 2.6), 2.6)
+	put(plaza, "d_signpost", spotNear(-20, 15, 1.6), 1.6, 0)
+	-- the entrance: lamps and planters either side of the step up from the street
+	for _, sx in { -1, 1 } do
+		put(plaza, "d_lamp" .. k, spotNear(sx * 8.5, 2.5, 1.0, 6), 1.0, 0)
+		put(plaza, "d_planter", spotNear(sx * 12, 2.5, 1.7, 6), 1.7, 0)
+		put(plaza, "d_flowers", spotNear(sx * 15, 3, 1.5, 8), 1.5)
+	end
+	-- fill: spread the rest over open ground so no stretch of grass sits bare
+	local kinds = { { "d_plant" .. k, 3.6 }, { "d_bush", 2.7 }, { "d_flowers", 1.5 }, { "d_rock", 2.7 }, { "d_bush", 2.7 }, { "d_flowers", 1.5 } }
+	local cands = {}
+	for x = -59, 59, 3 do
+		for z = 3, 61, 3 do
+			table.insert(cands, { x + (rnd() - 0.5) * 2, z + (rnd() - 0.5) * 2 })
+		end
+	end
+	for i = #cands, 2, -1 do
+		local j = 1 + math.floor(rnd() * i)
+		cands[i], cands[j] = cands[j], cands[i]
+	end
+	local placed = 0
+	for _, c in cands do
+		if placed >= 22 then
+			break
+		end
+		local kind = kinds[1 + placed % #kinds]
+		-- keep a little gap round each fill prop
+		if clear(c[1], c[2], kind[2] + 1.2) then
+			take(c[1], c[2], kind[2] + 1.2)
+			put(garden, kind[1], c, kind[2])
+			placed += 1
+		end
+	end
+	-- picket fences along the yard's sides
+	for _, sx in { -1, 1 } do
+		for z = 18, 58, 6.6 do
+			local x = sx * 60.8
+			if clear(x, z, 0.4) and clear(x, z - 3, 0.4) and clear(x, z + 3, 0.4) then
+				take(x, z, 0.4)
+				put(plaza, "d_fence", { x, z }, 0.4, 90)
+			end
+		end
+	end
+end
+
 return function(B, ctx)
+	ctx_assets = ctx.Assets
 	local CF, V3 = B.CF, B.V3
 	local ws = ctx.workspace
 	local plots = B.folder(ws, "Plots")
 	local templates = B.folder(ctx.game:GetService("ServerStorage"), "Templates")
+	Line.setAssets(ctx.Assets)
 
 
 	for i = 1, M.PlotCount do
@@ -116,12 +299,9 @@ return function(B, ctx)
 			box(yard, "Walkway", tcf, M.Field.x1 + 1, -0.4, 3, W - 1, 0.24, 13, PATH, "SmoothPlastic")
 			local field = box(yard, "Field", tcf, M.Field.x0, -0.4, M.Field.z0, M.Field.x1, 0.22, M.Field.z1, GRASS_D, "SmoothPlastic")
 			field:SetAttribute("CatchField", k)
-			for _, side in { { M.Field.x0 - 0.8, M.Field.x0 }, { M.Field.x1, M.Field.x1 + 0.8 } } do
-				box(yard, "FieldKerb", tcf, side[1], 0, M.Field.z0 - 0.8, side[2], 0.5, M.Field.z1 + 0.8, CREAM, "SmoothPlastic")
-			end
-			for _, zz in { { M.Field.z0 - 0.8, M.Field.z0 }, { M.Field.z1, M.Field.z1 + 0.8 } } do
-				box(yard, "FieldKerb", tcf, M.Field.x0, 0, zz[1], M.Field.x1, 0.5, zz[2], CREAM, "SmoothPlastic")
-			end
+			-- the catch mat: a quilted cushion in the stage's colour with a padded rim and pennants
+			local fcx, fcz = (M.Field.x0 + M.Field.x1) / 2, (M.Field.z0 + M.Field.z1) / 2
+			Line.art(yard, "catch_mat", tcf * CF.new(fcx, 0.2, fcz), { (M.Field.x1 - M.Field.x0 + 2) / 36, 1, (M.Field.z1 - M.Field.z0 + 2) / 32 }, st.color)
 			-- from stage 2 up the machine area is a paved factory floor with safety lines
 			if k >= 2 then
 				box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, 13, W - 2, 0.26, M.TerraceDepth - 2, STEEL_L, "Concrete")
@@ -326,26 +506,17 @@ return function(B, ctx)
 			local up = Line.upgrader(B, stageStash, ucf, tier, accent, sc, width, ulift)
 			tagItem(up, "upg" .. tier)
 		end
-		-- building
-		local bld = Machines.factory(B, stageStash, lcf(M.Lines[k].bx, M.BuildingZ), k, accent, st.building, 1.5)
+		-- building (open at the front, built in four steps)
+		local bld = Machines.factory(B, stageStash, lcf(M.Lines[k].bx, M.BuildingZ), k, accent, st.building)
 		tagItem(bld, "building")
-		-- decor 1: a garden of round trees behind the hopper; decor 2: lamps + benches
+		-- decor 1 (a garden) and decor 2 (a plaza): Blender props scattered on free ground
 		local garden = B.model(stageStash, "decor1")
 		tagItem(garden, "decor1")
 		garden.PrimaryPart = rootAt(garden, -11, 37)
-		local leaves = { GRASS_D, accent, "#7CF25A" }
-		for j, spot in { { -19, 36 }, { -14, 40 }, { -9, 35.5 }, { -4, 40 } } do
-			Machines.tree(B, garden, lcf(spot[1], spot[2]), leaves[(j % #leaves) + 1], 9 + (j % 2) * 3)
-		end
-		local lamps = B.model(stageStash, "decor2")
-		tagItem(lamps, "decor2")
-		lamps.PrimaryPart = rootAt(lamps, 10, 2.2)
-		for _, x in { -14, 6, 26 } do
-			Machines.lamp(B, lamps, lcf(x, 2.2), accent)
-		end
-		Machines.bench(B, lamps, lcf(35, 3.4, 180), ROCK_D)
-		Machines.bench(B, lamps, lcf(-4, 3.4, 180), ROCK_D)
-
+		local plaza = B.model(stageStash, "decor2")
+		tagItem(plaza, "decor2")
+		plaza.PrimaryPart = rootAt(plaza, 10, 2.2)
+		decorate(B, k, tcf, garden, plaza, accent)
 	end
 
 	-- one buy button: a white rim, a bright pad in the item's colour (the server sets it) and a

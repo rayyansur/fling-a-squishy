@@ -68,6 +68,32 @@ return function(t)
 		end
 	end)
 
+	t.test("buildings come in four build steps and the yards are richly decorated", function()
+		for k = 1, M.TerraceCount do
+			local stash = SS.Templates:FindFirstChild("Stage" .. k)
+			local bld = stash:FindFirstChild("building")
+			t.expect(bld, ("stage %d building"):format(k))
+			local steps = {}
+			for _, c in bld:GetChildren() do
+				local s = c:GetAttribute("Step")
+				if s then
+					steps[s] = true
+				end
+			end
+			t.expect(steps[1] and steps[2] and steps[3] and steps[4], ("stage %d building steps"):format(k))
+			for _, key in { "decor1", "decor2" } do
+				local d = stash:FindFirstChild(key)
+				local props = 0
+				for _, c in (d and d:GetChildren() or {}) do
+					if c:IsA("Model") then
+						props += 1
+					end
+				end
+				t.expect(props >= 10, ("stage %d %s has %d props"):format(k, key, props))
+			end
+		end
+	end)
+
 	t.test("the yards wind up the hill, and every squishy type has a model", function()
 		local moved = 0
 		for k = 1, M.TerraceCount do
