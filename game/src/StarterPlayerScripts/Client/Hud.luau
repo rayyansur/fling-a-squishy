@@ -228,7 +228,7 @@ function Hud.start()
 			gainAcc += c - lastCash
 		end
 		lastCash = c
-		if gainAcc > 0 and os.clock() - lastFloat > 0.33 then
+		if gainAcc > 0 and os.clock() - lastFloat > 0.65 then -- at most two on screen
 			lastFloat = os.clock()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
