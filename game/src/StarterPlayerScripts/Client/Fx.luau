@@ -114,25 +114,37 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 end
 
 -- a landing shockwave: a flat neon ring that races outwards and fades, and a soft flash disc
+-- an open ring of neon segments flying outwards from `pos` (a growing Cylinder part is a solid
+-- disc: it flooded the whole bowl with colour)
+local function ringOut(pos: Vector3, color: Color3, r1: number, dur: number, thick: number)
+	local n = 24
+	for j = 1, n do
+		local a = (j / n) * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local seg = anchoredPart("Shock", Vector3.new(thick, thick * 0.5, 0.6), CFrame.lookAt(pos + dir * 0.6, pos + dir * 0.6 + Vector3.new(-dir.Z, 0, dir.X)), color)
+		seg.Material = Enum.Material.Neon
+		local arc = 2 * math.pi * r1 / n * 1.05
+		TweenService:Create(seg, TweenInfo.new(dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			CFrame = CFrame.lookAt(pos + dir * r1, pos + dir * r1 + Vector3.new(-dir.Z, 0, dir.X)),
+			Size = Vector3.new(thick, thick * 0.5, arc),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(seg, dur + 0.1)
+	end
+end
+
 function Fx.shockwave(pos: Vector3, color: Color3, radius: number)
-	local ring = anchoredPart("Shock", Vector3.new(0.6, 2, 2), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
-	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0
+	ringOut(pos, color, radius, 0.55, 0.9)
 	local disc = anchoredPart("Flash", Vector3.new(0.15, 2, 2), CFrame.new(pos - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(1, 1, 1), Enum.PartType.Cylinder)
 	disc.Material = Enum.Material.Neon
 	disc.Transparency = 0.55
-	local d = radius * 2
-	TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, d, d), Transparency = 1 }):Play()
-	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, math.min(d * 0.3, 7), math.min(d * 0.3, 7)), Transparency = 1 }):Play()
-	Debris:AddItem(ring, 0.7)
+	local f = math.min(radius * 0.6, 7)
+	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, f, f), Transparency = 1 }):Play()
 	Debris:AddItem(disc, 0.5)
 	-- a second, slower ring a beat later so the impact rolls outwards
 	if radius >= 8 then
 		task.delay(0.12, function()
-			local r2 = anchoredPart("Shock", Vector3.new(0.5, 2, 2), CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), color:Lerp(Color3.new(1, 1, 1), 0.4), Enum.PartType.Cylinder)
-			r2.Material = Enum.Material.Neon
-			TweenService:Create(r2, TweenInfo.new(0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, d * 1.35, d * 1.35), Transparency = 1 }):Play()
-			Debris:AddItem(r2, 0.9)
+			ringOut(pos + Vector3.new(0, 0.1, 0), color:Lerp(Color3.new(1, 1, 1), 0.5), radius * 1.35, 0.8, 0.6)
 		end)
 	end
 end
