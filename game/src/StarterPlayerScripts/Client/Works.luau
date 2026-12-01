@@ -27,6 +27,10 @@ local S = Config.Squishies
 local UIC = Config.UI
 local A = Config.Audio
 
+-- squishies on the belts and in the catch field show bigger than their stage size, so they
+-- read at plot scale (the belts are wide enough: Map.beltWidth)
+local VIS_SCALE = 1.35
+
 local Works = {}
 
 local DRAW_DIST = 170 -- camera to terrace centre
@@ -235,9 +239,9 @@ local function updateBelt(v: StageView)
 	local flow = Attr.num(f, "Flow", 0)
 	local t0 = Attr.num(f, "FlowT0", 0)
 	local i, k = v.plot, v.stage
-	local size = S.Types[k].size
+	local size = S.Types[k].size * VIS_SCALE
 	local tier = Attr.num(f, "BeltTier", 1)
-	local speed = F.BeltSpeed[tier] * math.max(1, size / 2)
+	local speed = F.BeltSpeed[tier] * math.max(1, S.Types[k].size / 2)
 	local line = Map.line(k)
 	local chute = chutePos(i, k)
 	local plate = platePos(i, k)
@@ -255,7 +259,7 @@ local function updateBelt(v: StageView)
 		local first = math.max(v.lastSpawn + 1, n - UIC.MaxBeltSquishies + 1)
 		for j = first, n do
 			local luck = FM.luck(Attr.num(f, "Level", 0))
-			local m = SquishyModel.new(visualSub(k, j, luck))
+			local m = SquishyModel.new(visualSub(k, j, luck), size)
 			m.Parent = holder
 			table.insert(v.belt, { model = m, t0 = t0 + j / vis, n = j, passed = 0 })
 		end
@@ -381,11 +385,11 @@ local rand = Random.new()
 
 local function updateWild(v: StageView, dt: number)
 	local i, k = v.plot, v.stage
-	local size = S.Types[k].size
+	local size = S.Types[k].size * VIS_SCALE
 	while #v.wild < UIC.SquishiesPerField do
 		local p = fieldPoint(i, k, rand)
 		local rarity = FM.rollRarity(1, rand:NextNumber())
-		local m = SquishyModel.new(S.Types[k].subs[rarity].id)
+		local m = SquishyModel.new(S.Types[k].subs[rarity].id, size)
 		m.Parent = holder
 		table.insert(v.wild, { model = m, pos = p, target = fieldPoint(i, k, rand), hopT = rand:NextNumber(0, 1), nextSqueak = os.clock() + rand:NextNumber(2, 8) })
 	end

@@ -41,6 +41,8 @@ local function tint(hex, t)
 	return ("#%02X%02X%02X"):format(m(r), m(g), m(b))
 end
 
+local FLOOR = "#B9AC98" -- every yard's apron: a dusty tan, a step darker than the cream paths
+local TERRACE = "#E8B48A" -- the terrace walls: warm biscuit
 local MOWN = "#7DA562" -- the light stripes of the yards' mowed lawn
 
 local ctx_assets = nil
@@ -360,10 +362,14 @@ return function(B, ctx)
 				box(yard, "Mown", tcf, sx, -0.3, M.WalkwayZ + 0.5, sx + 8, 0.08, M.TerraceDepth - 0.5, MOWN, "Grass", { cc = false })
 			end
 			-- the machine area is a paved apron tinted the stage's colour, with safety lines
-			-- a dusty mid-tone of the stage colour (a pale floor glares, a full-strength one fights the
-			-- machines), on a cream kerb that frames it
-			box(yard, "FloorRim", tcf, M.Field.x1 + 1, -0.4, M.WalkwayZ + 0.2, W - 1, 0.2, M.TerraceDepth - 1, PATH, "SmoothPlastic")
-			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, M.WalkwayZ + 0.5, W - 2, 0.26, M.TerraceDepth - 2, mix(st.color, "#9A93B0", 0.55), "Concrete")
+			-- a neutral mid-tone floor (pale glares; the stage colour fights the stage's machines), with
+			-- the stage colour only on the border round it
+			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, FLOOR, "Concrete")
+			-- a retaining wall where the bank rises behind the yard, capped with a hedge in the
+			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
+			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")
+			box(yard, "TerraceHedge", tcf, -W - 0.4, 6, M.TerraceDepth - 0.3, W + 0.4, 7.4, M.TerraceDepth + 2.3, mix(st.color, "#3E9E4A", 0.7), "Grass")
 			for _, z in { M.WalkwayZ + 0.9, M.TerraceDepth - 2.4 } do
 				box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.2, z - 0.3, W - 2, 0.3, z + 0.3, "#FFD23F", "SmoothPlastic")
 			end
