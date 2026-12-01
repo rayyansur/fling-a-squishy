@@ -254,15 +254,21 @@ function Buttons.start()
 	pinAt.Parent = pin
 	beam.Attachment1 = pinAt
 	beam.Parent = pin
-	-- a tall light beacon on the guided pad (critic: the old glow disc floated like a UFO when the
-	-- pad sat above you); it reads from across the yard and from the spawn
-	local halo = Instance.new("Part")
+	-- a tall light beacon rising from the guided pad and fading upwards (critic: the old glow disc
+	-- floated like a UFO when the pad sat above you); it reads from across the yard
+	local topAt = Instance.new("Attachment")
+	topAt.Position = Vector3.new(0, 45, 0)
+	topAt.Parent = pin
+	local halo = Instance.new("Beam")
 	halo.Name = "GuideBeacon"
-	halo.Shape = Enum.PartType.Cylinder
-	halo.Anchored, halo.CanCollide, halo.CanQuery, halo.CanTouch, halo.CastShadow = true, false, false, false, false
-	halo.Material = Enum.Material.Neon
-	halo.Color = P.lime
-	halo.Transparency = 0.55
+	halo.Attachment0, halo.Attachment1 = pinAt, topAt
+	halo.Color = ColorSequence.new(P.lime)
+	halo.LightEmission = 1
+	halo.LightInfluence = 0
+	halo.FaceCamera = true
+	halo.Segments = 1
+	halo.Width0, halo.Width1 = 3.4, 2.2
+	halo.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.6, 0.7), NumberSequenceKeypoint.new(1, 1) })
 	halo.Parent = pin
 	if arrow then
 		for _, d in arrow:GetDescendants() do
@@ -307,11 +313,8 @@ function Buttons.start()
 			arrow:PivotTo(CFrame.new(top) * CFrame.Angles(0, t * 1.5, 0))
 			arrow.Parent = workspace
 			pin.CFrame = CFrame.new(tr.rest.Position + Vector3.new(0, 1, 0))
-			local BH = 40
-			local d = 3.2 + 0.4 * math.abs(math.sin(t * 3))
-			halo.Size = Vector3.new(BH, d, d)
-			halo.Transparency = 0.5 + 0.15 * math.abs(math.sin(t * 3))
-			halo.CFrame = CFrame.new(tr.rest.Position + Vector3.new(0, BH / 2 + 12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			local wob = 0.4 * math.abs(math.sin(t * 3))
+			halo.Width0, halo.Width1 = 3.2 + wob, 2 + wob
 			pin.Parent = workspace
 			if root then
 				local a = root:FindFirstChild("GuideFrom") :: Attachment?

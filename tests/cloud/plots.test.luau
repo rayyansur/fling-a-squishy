@@ -42,13 +42,13 @@ return function(t)
 		t.expect(walls == 4, "4 edge walls")
 	end)
 
-	t.test("big stone walls stand between neighbouring plots, solid, from the avenue uphill", function()
+	t.test("hedges stand between neighbouring plots, solid, from the avenue uphill", function()
 		local lines = {}
 		for _, w in workspace.World.PlotWalls:GetChildren() do
 			t.expect(w:GetAttribute("PlotWall") == true, "wall tagged")
 			local n, x, zMax = 0, nil, 0
 			for _, p in w:GetChildren() do
-				if p.Name == "Wall" then
+				if p.Name == "Hedge" then
 					n += 1
 					t.expect(p.CanCollide and p.Anchored, "wall segment solid")
 					x = p.Position.X
