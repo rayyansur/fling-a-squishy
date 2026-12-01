@@ -157,8 +157,40 @@ function Terrain.build(yield: boolean?)
 			end
 		end
 	end
+	Terrain.boulders(yield)
 	workspace:SetAttribute("TerrainReady", true)
 	return ("terrain written in %.1fs"):format(os.clock() - t0)
+end
+
+-- rock outcrops on each plot's banks (DESIGN "Map": the climb has silhouettes, not one empty
+-- slope): clusters of half-buried terrain boulders where a slow noise swells, never on a yard,
+-- street or road. Terrain, so they cost no parts.
+function Terrain.boulders(yield: boolean?)
+	local terrain = workspace.Terrain
+	local Rock = Enum.Material.Rock
+	for i = 1, Map.PlotCount do
+		local pcf = Map.plotCFrame(i)
+		for lx = -150, 150, 26 do
+			for lz = 24, 1150, 26 do
+				-- jitter each grid spot so the outcrops don't line up
+				local jx = lx + 10 * math.noise(lx / 37, lz / 37, 1.3)
+				local jz = lz + 10 * math.noise(lx / 37, lz / 37, 5.9)
+				local n = Hill.fbm(jx, jz, 110, 2, 7.7)
+				if n < 0.3 or Hill.isWorked(jx, jz, 12) then
+					continue
+				end
+				local h = Hill.localHeight(jx, jz)
+				local r = 3 + 9 * math.clamp((n - 0.3) * 2.2, 0, 1)
+				local base = pcf * Vector3.new(jx, h - r * 0.35, jz)
+				terrain:FillBall(base, r, Rock)
+				-- a smaller stone leaning on the big one
+				terrain:FillBall(base + Vector3.new(r * 0.7, -r * 0.15, r * 0.4), r * 0.55, Rock)
+			end
+		end
+		if yield then
+			task.wait()
+		end
+	end
 end
 
 function Terrain.start()

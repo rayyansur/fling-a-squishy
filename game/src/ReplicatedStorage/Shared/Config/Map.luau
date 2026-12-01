@@ -80,7 +80,7 @@ function M.squeezerBase(size: number, tier: number): number
 			k = i
 		end
 	end
-	return (M.beltWidth(size) + 3) * math.min(1.25, 0.85 + tier * 0.08) * (1 + 0.04 * (k - 1))
+	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * (1 + 0.04 * (k - 1))
 end
 
 export type Run = { ax: number, az: number, ay: number, bx: number, bz: number, by: number, len: number, s0: number, yaw: number }

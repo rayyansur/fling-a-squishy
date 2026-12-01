@@ -214,6 +214,10 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 		Position = UDim2.new(1, 300, 0.5, -60),
 		Size = UDim2.fromOffset(250, 96),
 	})
+	-- three quarters size: a quick side note, not a takeover
+	local cs = Instance.new("UIScale")
+	cs.Scale = 0.75
+	cs.Parent = card
 	local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color = color
 	stroke.Thickness = 5
@@ -226,7 +230,7 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	m:PivotTo(CFrame.new())
 	m.Parent = vp
 	local vcam = Instance.new("Camera")
-	vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.6, -3.4), Vector3.zero)
+	vcam.CFrame = CFrame.lookAt(Vector3.new(0, 0.5, -2.5), Vector3.zero)
 	vcam.Parent = vp
 	vp.CurrentCamera = vcam
 	-- the text rows sit centred beside the picture, with or without the NEW! row
@@ -248,7 +252,7 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	end
 	Sound.play(if rarity >= 3 then "rare" else "pop", 1, 2, 0.3, 0.6)
 	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -14, 0.5, -60) }):Play()
-	task.wait(if rarity >= Config.UI.RevealFrom then 2.6 else 1.6)
+	task.wait(if rarity >= Config.UI.RevealFrom then 2.0 else 1.1)
 	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(1, 300, 0.5, -60) }):Play()
 	task.wait(0.3)
 	card:Destroy()
