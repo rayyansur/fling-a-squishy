@@ -17,7 +17,6 @@ local Sq = Config.Squishies
 
 local GRASS, GRASS_D, PATH, ROCK, ROCK_D, CREAM, INK, WHITE, STEEL_L = "#5CC95A", "#3E9E4A", "#F2D3A0", "#E0976A", "#B56F4E", "#FFF1DA", "#2B1B4A", "#FFFFFF", "#A9BAD6"
 
-local LAWN = "#6E9C56" -- the lawn round the catch bowl (the terrain's muted grass)
 -- the stepping-stone path from the street step to the thrower (yard-local x, z)
 local PATH_PTS = { { 0, 0.8 }, { 0, 4 }, { -21.5, 4 }, { -21.5, 14 } }
 local BUTTON_KEYS = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
@@ -302,7 +301,8 @@ return function(B, ctx)
 			yard:SetAttribute("Stage", k)
 			-- walkway, catch field with its kerb
 			box(yard, "Walkway", tcf, M.Field.x1 + 1, -0.4, 3, W - 1, 0.24, 13, PATH, "SmoothPlastic")
-			local field = box(yard, "Field", tcf, M.Field.x0, -0.4, M.Field.z0, M.Field.x1, 0.22, M.Field.z1, LAWN, "Grass")
+			-- (invisible: the terrain's grass shows round the bowl)
+			local field = box(yard, "Field", tcf, M.Field.x0, -0.4, M.Field.z0, M.Field.x1, 0.22, M.Field.z1, GRASS_D, "SmoothPlastic", { t = 1 })
 			field:SetAttribute("CatchField", k)
 			-- the catch bowl: a padded bowl in the stage's colour (throws land on its flat floor:
 			-- Map.AimMargin keeps aims inside it), lawn round it
