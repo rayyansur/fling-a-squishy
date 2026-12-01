@@ -20,8 +20,8 @@ local MARGIN = 160 -- terrain past the invisible edge (the mountains)
 -- natural, softly muted greens and earth (DESIGN "Map": a real-looking hill that lets the
 -- stage colours and machines stand out)
 local COLORS = {
-	[Enum.Material.Grass] = "#74965C",
-	[Enum.Material.LeafyGrass] = "#688C52",
+	[Enum.Material.Grass] = "#7FA85E",
+	[Enum.Material.LeafyGrass] = "#74A056",
 	[Enum.Material.Rock] = "#9C948B",
 	[Enum.Material.Snow] = "#F3F7FF",
 	[Enum.Material.Ground] = "#8F7353",

@@ -39,16 +39,16 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local s = size or 4
 	local m = Instance.new("Model")
 	m.Name = "Net"
-	local ring = anchoredPart("Ring", Vector3.new(0.5, s * 1.15, s * 1.15), CFrame.new(from), color, Enum.PartType.Cylinder)
+	local ring = anchoredPart("Ring", Vector3.new(0.7, s * 1.5, s * 1.5), CFrame.new(from), color, Enum.PartType.Cylinder)
 	ring.Material = Enum.Material.Neon
 	ring.Transparency = 0.1
 	ring.Parent = m
 	-- a trail behind the hoop: two attachments across it
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, s * 0.5, 0)
+	a0.Position = Vector3.new(0, s * 0.7, 0)
 	a0.Parent = ring
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -s * 0.5, 0)
+	a1.Position = Vector3.new(0, -s * 0.7, 0)
 	a1.Parent = ring
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a0, a1
@@ -184,6 +184,15 @@ local function emitter(kind: string): ParticleEmitter
 		pe.Speed = NumberRange.new(3, 6)
 		pe.SpreadAngle = Vector2.new(90, 90)
 		pe.Acceleration = Vector3.new(0, 4, 0)
+	elseif kind == "coins" then -- a fountain of gold coins off a squeeze
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0.5) })
+		pe.Lifetime = NumberRange.new(0.8, 1.2)
+		pe.Speed = NumberRange.new(16, 24)
+		pe.SpreadAngle = Vector2.new(22, 22)
+		pe.Acceleration = Vector3.new(0, -45, 0)
+		pe.LightEmission = 0.6
+		pe.RotSpeed = NumberRange.new(-300, 300)
 	else -- confetti
 		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		pe.Size = NumberSequence.new(0.6)

@@ -183,7 +183,8 @@ local function slam(v: StageView, value: number)
 	local i, k = v.plot, v.stage
 	local plate = platePos(i, k)
 	Sound.at("squelch", plate, 0.94 + math.random() * 0.12 + (1 - S.Types[k].pitch) * 0.3, A.SquelchRollOff, 0.55)
-	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), stageColor(k), 8)
+	local own = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
+	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), stageColor(k), if own then 16 else 8)
 	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
 	-- the stage's own signature puff: sparkles in its colour
 	Fx.burst("sparkle", plate + Vector3.new(0, 2 + S.Types[k].size * 0.5, 0), stageColor(k), 6)
@@ -192,8 +193,14 @@ local function slam(v: StageView, value: number)
 	if os.clock() - v.lastPop > 0.22 then
 		v.lastPop = os.clock()
 		local mine = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
-		Fx.pop(plate + Vector3.new(0, 6 + S.Types[k].size, 0), "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1 else 0.7)
+		Fx.pop(plate + Vector3.new(0, 6 + S.Types[k].size, 0), "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1.7 else 0.7)
 		v.popAcc = 0
+		if mine then
+			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring on the
+			-- plate and a fountain of gold coins
+			Fx.shockwave(plate + Vector3.new(0, 0.4, 0), stageColor(k), 4 + S.Types[k].size * 1.4)
+			Fx.burst("coins", plate + Vector3.new(0, 2, 0), Color3.fromHex("#FFD23F"), 10)
+		end
 	end
 end
 

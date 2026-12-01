@@ -341,6 +341,15 @@ function Buttons.start()
 			local price = Attr.num(b, "Price", 0)
 			local own = b.Parent and b.Parent.Parent == mine
 			local can = own and cash >= price
+			-- from afar only the guided pad and road gates keep their sign (critic: overlapping
+			-- holograms crowded the first 30 seconds); the rest show as you walk up
+			if tr.sign and own and root then
+				local near = (tr.rest.Position - root.Position).Magnitude < 20
+				local on = b == guide or b:GetAttribute("Gate") == true or near
+				if tr.sign.gui.Enabled ~= on then
+					tr.sign.gui.Enabled = on
+				end
+			end
 			local sub = tr.sign and tr.sign.sub
 			if sub then
 				local text = if not own or can then "$" .. Format.abbrev(price) else "$" .. Format.abbrev(price - cash) .. " more"
