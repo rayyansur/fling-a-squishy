@@ -27,7 +27,7 @@ def main():
     for k in range(1, 9):
         write(f"sqz{k}_frame", f"Stage {k} squeezer frame", "_sqz", f"_m.build(bpy, kit, {k}, False)")
         write(f"sqz{k}_head", f"Stage {k} squeezer head (moves)", "_sqz", f"_m.build(bpy, kit, {k}, True)")
-    for n in ("up_hood", "up_gantry", "up_sprinkler", "up_portal", "hopper", "catch_mat", "thrower_base"):
+    for n in ("up_hood", "up_gantry", "up_sprinkler", "up_portal", "hopper", "catch_mat", "thrower_base", "path_stone", "path_arrow"):
         write(n, "Line piece " + n, "_line", f'_m.BUILDERS["{n}"](bpy, kit)')
     for k in range(1, 9):
         for step, label in ((1, "floor"), (2, "walls"), (3, "roof"), (4, "inside")):

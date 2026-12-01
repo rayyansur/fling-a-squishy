@@ -18,13 +18,15 @@ local function lighten(c: Color3, t: number): Color3
 	return c:Lerp(Color3.new(1, 1, 1), t)
 end
 
--- a hologram over `adornee`: `title` in `color`, an optional second line
-function Holo.make(adornee: BasePart, title: string, color: Color3, scale: number?, withSub: boolean?, maxDistance: number?): Sign
+-- a hologram over `adornee`: `title` in `color`, an optional second line (`sub`, the price) and
+-- an optional `effect` line between them (what a buy does, e.g. "x2 value")
+function Holo.make(adornee: BasePart, title: string, color: Color3, scale: number?, withSub: boolean?, maxDistance: number?, effect: string?): Sign
 	local k = scale or 1
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Holo"
 	gui.Adornee = adornee
-	gui.Size = UDim2.new(11 * k, 0, (if withSub then 4.4 else 2.6) * k, 0)
+	local hasEffect = effect ~= nil and effect ~= ""
+	gui.Size = UDim2.new(11 * k, 0, (if hasEffect then 5.8 elseif withSub then 4.4 else 2.6) * k, 0)
 	gui.LightInfluence = 0
 	gui.MaxDistance = maxDistance or 140
 	gui.AlwaysOnTop = false
@@ -54,8 +56,15 @@ function Holo.make(adornee: BasePart, title: string, color: Color3, scale: numbe
 		l.Parent = gui
 		return l
 	end
-	local titleLabel = line(title, 0, if withSub then 0.55 else 1, color)
-	local sub = if withSub then line("", 0.58, 0.42, Theme.Palette.lime) else nil
+	local titleLabel, sub
+	if hasEffect then
+		titleLabel = line(title, 0, 0.42, color)
+		line(effect :: string, 0.44, 0.24, Color3.fromHex("#FFFFFF"))
+		sub = if withSub then line("", 0.7, 0.3, Theme.Palette.lime) else nil
+	else
+		titleLabel = line(title, 0, if withSub then 0.55 else 1, color)
+		sub = if withSub then line("", 0.58, 0.42, Theme.Palette.lime) else nil
+	end
 	local player = game:GetService("Players").LocalPlayer
 	gui.Parent = player:WaitForChild("PlayerGui")
 	local sign: Sign = { gui = gui, title = titleLabel, sub = sub, offset = Vector3.zero }

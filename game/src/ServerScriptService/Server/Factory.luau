@@ -503,8 +503,8 @@ function Factory.throwRelease(player: Player, stage: number, claimed: number, ai
 	end
 	s.nextThrow = os.clock() + G.ThrowCooldown
 	local fx = Map.Field
-	aimX = math.clamp(aimX, fx.x0 + 3, fx.x1 - 3)
-	aimZ = math.clamp(aimZ, fx.z0 + 3, fx.z1 - 3)
+	aimX = math.clamp(aimX, fx.x0 + Map.AimMargin, fx.x1 - Map.AimMargin)
+	aimZ = math.clamp(aimZ, fx.z0 + Map.AimMargin, fx.z1 - Map.AimMargin)
 	local rec = stages(d)[stage]
 	local n = math.max(1, math.floor(FM.catch(rec.L) * G.ChargeCatchMult[tier] + 0.5))
 	if Shop.owns(player, "auto_fling") then

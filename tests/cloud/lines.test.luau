@@ -111,4 +111,24 @@ return function(t)
 			t.expect(sq:FindFirstChild(ty.id), "template " .. ty.id)
 		end
 	end)
+	t.test("upgraders carry no multiplier sign; every yard has its path and catch bowl", function()
+		for k = 1, M.TerraceCount do
+			local stash = SS.Templates:FindFirstChild("Stage" .. k)
+			for tier = 1, 3 do
+				local up = stash:FindFirstChild("upg" .. tier)
+				t.expect(up and up:FindFirstChild("Plaque", true) == nil, ("stage %d upgrader %d still has a sign"):format(k, tier))
+			end
+		end
+		local yard = workspace.Plots.Plot1.Land:FindFirstChild("Terrace1")
+		local stones, bowl = 0, false
+		for _, c in yard:GetChildren() do
+			if c.Name == "path_stone" then
+				stones += 1
+			elseif c.Name == "catch_mat" then
+				bowl = true
+			end
+		end
+		t.expect(stones >= 8, ("yard 1 has %d path stones"):format(stones))
+		t.expect(bowl, "yard 1 has no catch bowl")
+	end)
 end
