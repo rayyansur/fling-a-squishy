@@ -136,10 +136,12 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "UpgradeCard"
-	bb.AlwaysOnTop = true
+	-- not AlwaysOnTop: those billboards never showed in Studio's captures (HANDBOOK); lifted clear
+	-- of the slingshot instead
+	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.Size = UDim2.fromOffset(372, 132)
-	bb.StudsOffset = Vector3.new(0, 3, 0)
+	bb.StudsOffset = Vector3.new(0, 5.5, 0)
 	bb.Adornee = anchor
 	bb.ResetOnSpawn = false
 	bb.Active = true

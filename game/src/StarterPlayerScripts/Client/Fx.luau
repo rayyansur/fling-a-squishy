@@ -113,7 +113,7 @@ function Fx.pop(pos: Vector3, text: string, color: Color3, scale: number?)
 	local bb = Instance.new("BillboardGui")
 	local sc = scale or 1
 	bb.Size = UDim2.fromScale(7 * sc, 2.2 * sc)
-	bb.AlwaysOnTop = true
+	bb.AlwaysOnTop = false -- AlwaysOnTop billboards never showed in Studio captures (HANDBOOK)
 	bb.LightInfluence = 0
 	bb.MaxDistance = 140
 	bb.Parent = a

@@ -193,13 +193,17 @@ local function slam(v: StageView, value: number)
 	if os.clock() - v.lastPop > 0.22 then
 		v.lastPop = os.clock()
 		local mine = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
-		Fx.pop(plate + Vector3.new(0, 6 + S.Types[k].size, 0), "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1.7 else 0.7)
+		-- over the machine's top, not under its head (where the press hides it)
+		local base = Map.squeezerBase(S.Types[k].size, Attr.num(v.folder, "SqueezerTier", 1))
+		local top = plate + Vector3.new(0, base * 1.05 + 3, 0)
+		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1.7 else 0.7)
 		v.popAcc = 0
 		if mine then
-			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring on the
-			-- plate and a fountain of gold coins
-			Fx.shockwave(plate + Vector3.new(0, 0.4, 0), stageColor(k), 4 + S.Types[k].size * 1.4)
-			Fx.burst("coins", plate + Vector3.new(0, 2, 0), Color3.fromHex("#FFD23F"), 10)
+			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
+			-- the machine's foot and a fountain of gold coins off its top
+			local floor = plate - Vector3.new(0, 2.3 + S.Types[k].size * 0.36 - 0.55, 0)
+			Fx.shockwave(floor, stageColor(k), base * 0.8 + 3)
+			Fx.burst("coins", top - Vector3.new(0, 2, 0), Color3.fromHex("#FFD23F"), 14)
 		end
 	end
 end
