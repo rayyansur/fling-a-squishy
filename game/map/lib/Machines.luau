@@ -66,7 +66,8 @@ function Machines.hopper(B, parent, at, tier, accent, sc)
 	local chute = P(B, m, "Chute", at, w / 2 + 0.8, legH + 0.6, 0, 1.8, 1.2, 2.4, STEEL)
 	chute.Name = "Chute"
 	-- the stored-count sign faces the walkway (-Z)
-	local sign = P(B, m, "CountSign", at, 0, legH + h / 2, -w / 2 - 0.2, w * 0.8, h * 0.55, 0.15, INK)
+	-- (small: the critic found the old full-width board dominated the yard)
+	local sign = P(B, m, "CountSign", at, 0, legH + h * 0.7, -w / 2 - 0.2, w * 0.46, h * 0.3, 0.15, INK)
 	B.surface(sign, "Front", {
 		name = "Count",
 		ppu = 40,

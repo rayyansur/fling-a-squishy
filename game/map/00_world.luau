@@ -119,7 +119,7 @@ return function(B, ctx)
 	-- with a candy-cane post every few segments
 	local walls = B.folder(world, "PlotWalls")
 	local WH, SEG, TH = M.WallHeight, 24, 6
-	local HEDGE, HEDGE_L, POST, CAP = "#3E8F45", "#56B04F", "#FFFFFF", "#FF5FA8"
+	local HEDGE, HEDGE_L, POST, CAP = "#5FAE4E", "#86C95E", "#FFFFFF", "#FF5FA8"
 	for _, sz in { -1, 1 } do
 		for _, wxa in M.WallX do
 			for _, sx in { -1, 1 } do

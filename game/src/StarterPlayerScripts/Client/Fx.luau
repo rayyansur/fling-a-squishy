@@ -50,7 +50,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local R = s * 0.75
 	for j = 1, 12 do
 		local a = j * math.pi * 2 / 12
-		local b = anchoredPart("Bead", Vector3.new(0.9, 0.9, 0.9), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
+		local b = anchoredPart("Bead", Vector3.new(1.3, 1.3, 1.3), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
 		b.Material = Enum.Material.Neon
 		b.Parent = m
 		table.insert(beads, b)

@@ -201,9 +201,9 @@ local function slam(v: StageView, value: number)
 	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
 	-- the stage's own signature puff: sparkles in its colour
 	Fx.burst("sparkle", plate + Vector3.new(0, 2 + S.Types[k].size * 0.5, 0), stageColor(k), 6)
-	-- pops: at most ~3 per second per squeezer, adding up what's in between
+	-- pops: at most ~2 per second per squeezer, adding up what's in between
 	v.popAcc += value
-	if os.clock() - v.lastPop > 0.22 then
+	if os.clock() - v.lastPop > 0.45 then
 		v.lastPop = os.clock()
 		local mine = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
 		-- over the machine's top, not under its head (where the press hides it)
@@ -483,7 +483,7 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
-			Fx.pop(land + Vector3.new(0, 6, 0), ({ "Nice!", "Great!", "PERFECT!" })[math.clamp(tier, 1, 3)], color, 1.4)
+			Fx.pop(land + Vector3.new(0, 7, 0), ({ "Nice!", "Great!", "PERFECT!" })[math.clamp(tier, 1, 3)] .. " x" .. count, color, 2.2)
 			-- a strong throw kicks the camera a little (Humanoid.CameraOffset, so it never fights the camera)
 			local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 			if hum and tier >= 2 then
