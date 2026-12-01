@@ -379,7 +379,7 @@ return function(B, ctx)
 			-- a neutral mid-tone floor (pale glares; the stage colour fights the stage's machines), with
 			-- the stage colour only on the border round it
 			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
-			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, FLOOR, "WoodPlanks")
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, mix(FLOOR, st.color, 0.14), "WoodPlanks")
 			-- a retaining wall where the bank rises behind the yard, capped with a hedge in the
 			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
 			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")
@@ -526,10 +526,10 @@ return function(B, ctx)
 		sling.Name = "Model"
 		-- the upgrade prompt (custom UI, held 0.5 s)
 		local promptPart = thr:FindFirstChild("BadgeAnchor")
-		local pp = B.prompt(promptPart, { name = "LevelPrompt", action = "Upgrade", object = st.thrower, hold = Config.Game.PromptHold, dist = 12, key = "E" })
+		local pp = B.prompt(promptPart, { name = "LevelPrompt", action = "Upgrade", object = st.thrower, hold = Config.Game.PromptHold, dist = 8, key = "E" })
 		pp.Style = B.E.ProximityPromptStyle.Custom
 		pp:SetAttribute("Stage", k)
-		local pp10 = B.prompt(promptPart, { name = "LevelPrompt10", action = "Upgrade x10", object = st.thrower, hold = Config.Game.PromptHold, dist = 12, key = "R" })
+		local pp10 = B.prompt(promptPart, { name = "LevelPrompt10", action = "Upgrade x10", object = st.thrower, hold = Config.Game.PromptHold, dist = 8, key = "R" })
 		pp10.Style = B.E.ProximityPromptStyle.Custom
 		pp10.GamepadKeyCode = B.E.KeyCode.ButtonY
 		pp10:SetAttribute("Stage", k)

@@ -39,16 +39,36 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local s = size or 4
 	local m = Instance.new("Model")
 	m.Name = "Net"
-	local ring = anchoredPart("Ring", Vector3.new(0.5, s * 1.15, s * 1.15), CFrame.new(from), color, Enum.PartType.Cylinder)
-	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.1
+	-- an open hoop of beads round an invisible centre (a Cylinder part is a solid disc: from the
+	-- critic's angle it read as a flat lime blob)
+	local ring = anchoredPart("Ring", Vector3.new(0.2, 0.2, 0.2), CFrame.new(from), color)
+	ring.Transparency = 1
 	ring.Parent = m
+	m.PrimaryPart = ring -- callers move the whole net with PivotTo
+	local beads: { BasePart } = {}
+	local beadOff: { CFrame } = {}
+	local R = s * 0.75
+	for j = 1, 12 do
+		local a = j * math.pi * 2 / 12
+		local b = anchoredPart("Bead", Vector3.new(0.9, 0.9, 0.9), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
+		b.Material = Enum.Material.Neon
+		b.Parent = m
+		table.insert(beads, b)
+		table.insert(beadOff, CFrame.new(0, math.cos(a) * R, math.sin(a) * R))
+	end
+	local function placeBeads()
+		local cfs = table.create(#beads)
+		for j, o in beadOff do
+			cfs[j] = ring.CFrame * o
+		end
+		workspace:BulkMoveTo(beads, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	-- a trail behind the hoop: two attachments across it
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, s * 0.5, 0)
+	a0.Position = Vector3.new(0, s * 0.7, 0)
 	a0.Parent = ring
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -s * 0.5, 0)
+	a1.Position = Vector3.new(0, -s * 0.7, 0)
 	a1.Parent = ring
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a0, a1
@@ -78,6 +98,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 		-- the hoop faces along its flight and spins about it; it lies flat as it lands
 		local flat = math.clamp((u - 0.75) / 0.25, 0, 1)
 		ring.CFrame = look * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(u * 14, 0, 0) * CFrame.Angles(0, 0, math.rad(90) * flat)
+		placeBeads()
 		last = p
 		if u >= 1 then
 			break
@@ -86,6 +107,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	end
 	trail.Enabled = false
 	ring.CFrame = CFrame.new(to) * CFrame.Angles(0, 0, math.rad(90))
+	placeBeads()
 	dome.CFrame = CFrame.new(to + Vector3.new(0, s * 0.12, 0))
 	dome.Transparency = 0.55
 	return m
@@ -113,7 +135,7 @@ function Fx.pop(pos: Vector3, text: string, color: Color3, scale: number?)
 	local bb = Instance.new("BillboardGui")
 	local sc = scale or 1
 	bb.Size = UDim2.fromScale(7 * sc, 2.2 * sc)
-	bb.AlwaysOnTop = true
+	bb.AlwaysOnTop = false -- AlwaysOnTop billboards never showed in Studio captures (HANDBOOK)
 	bb.LightInfluence = 0
 	bb.MaxDistance = 140
 	bb.Parent = a
@@ -184,6 +206,15 @@ local function emitter(kind: string): ParticleEmitter
 		pe.Speed = NumberRange.new(3, 6)
 		pe.SpreadAngle = Vector2.new(90, 90)
 		pe.Acceleration = Vector3.new(0, 4, 0)
+	elseif kind == "coins" then -- a fountain of gold coins off a squeeze
+		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.1), NumberSequenceKeypoint.new(1, 0.5) })
+		pe.Lifetime = NumberRange.new(0.8, 1.2)
+		pe.Speed = NumberRange.new(16, 24)
+		pe.SpreadAngle = Vector2.new(22, 22)
+		pe.Acceleration = Vector3.new(0, -45, 0)
+		pe.LightEmission = 0.6
+		pe.RotSpeed = NumberRange.new(-300, 300)
 	else -- confetti
 		pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		pe.Size = NumberSequence.new(0.6)

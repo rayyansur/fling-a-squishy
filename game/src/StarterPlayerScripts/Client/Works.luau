@@ -52,6 +52,7 @@ type StageView = {
 	cycleT: number,
 	struck: boolean,
 	sqz: Instance?,
+	sqzTop: number?, -- world Y of the squeezer's top at rest (pops float above it)
 	anim: { Anim },
 	spinT: number, -- accumulated turning time (runs faster while the line works)
 	sig: number, -- what's built, so a purchase re-collects the moving parts
@@ -108,6 +109,18 @@ local function collectAnim(v: StageView)
 	local f = v.folder
 	local model = f:FindFirstChild("sqz" .. Attr.num(f, "SqueezerTier", 1))
 	v.sqz = model
+	v.sqzTop = nil
+	if model then
+		-- (a folder of parts and meshes, not a Model: take the highest part top)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				local y = d.Position.Y + d.Size.Y / 2
+				if not v.sqzTop or y > v.sqzTop then
+					v.sqzTop = y
+				end
+			end
+		end
+	end
 	v.anim = {}
 	v.cycleT = 0
 	for _, child in f:GetChildren() do
@@ -183,7 +196,8 @@ local function slam(v: StageView, value: number)
 	local i, k = v.plot, v.stage
 	local plate = platePos(i, k)
 	Sound.at("squelch", plate, 0.94 + math.random() * 0.12 + (1 - S.Types[k].pitch) * 0.3, A.SquelchRollOff, 0.55)
-	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), stageColor(k), 8)
+	local own = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
+	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), stageColor(k), if own then 16 else 8)
 	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
 	-- the stage's own signature puff: sparkles in its colour
 	Fx.burst("sparkle", plate + Vector3.new(0, 2 + S.Types[k].size * 0.5, 0), stageColor(k), 6)
@@ -192,8 +206,19 @@ local function slam(v: StageView, value: number)
 	if os.clock() - v.lastPop > 0.22 then
 		v.lastPop = os.clock()
 		local mine = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
-		Fx.pop(plate + Vector3.new(0, 6 + S.Types[k].size, 0), "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1 else 0.7)
+		-- over the machine's top, not under its head (where the press hides it)
+		local base = Map.squeezerBase(S.Types[k].size, Attr.num(v.folder, "SqueezerTier", 1))
+		local topY = v.sqzTop or (plate.Y + base * 1.05)
+		local top = Vector3.new(plate.X, topY + 1, plate.Z)
+		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1.7 else 0.7)
 		v.popAcc = 0
+		if mine then
+			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
+			-- the machine's foot and a fountain of gold coins off its top
+			local floor = plate - Vector3.new(0, 2.3 + S.Types[k].size * 0.36 - 0.55, 0)
+			Fx.shockwave(floor, stageColor(k), base * 0.8 + 3)
+			Fx.burst("coins", top - Vector3.new(0, 2, 0), Color3.fromHex("#FFD23F"), 14)
+		end
 	end
 end
 
@@ -478,13 +503,10 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		-- zip home to the hopper
 		local hop = terracePos(i, k, Map.Hopper[1], 8 + S.Types[k].size, Map.Hopper[2])
 		local t0 = os.clock()
-		local ring = net:FindFirstChild("Ring") :: BasePart?
-		local dome = net:FindFirstChild("Dome") :: BasePart?
-		while ring and dome do
+		while net.PrimaryPart do
 			local u = math.min(1, (os.clock() - t0) / 0.6)
 			local p = land:Lerp(hop, u) + Vector3.new(0, 6 * u * (1 - u), 0)
-			ring.CFrame = CFrame.new(p) * CFrame.Angles(0, 0, math.rad(90))
-			dome.CFrame = CFrame.new(p)
+			net:PivotTo(CFrame.new(p) * CFrame.Angles(0, 0, math.rad(90)))
 			if u >= 1 then
 				break
 			end

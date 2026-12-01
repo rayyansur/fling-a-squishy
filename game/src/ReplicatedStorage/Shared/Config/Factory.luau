@@ -75,7 +75,7 @@ local Stages: { Stage } = {
 		building = "Geode Lab", decor = { "Crystal Cluster", "Glow Lamps" },
 	},
 	{
-		id = "galaxy", name = "Galaxy Summit", color = "#2E2468", scale = 2.5,
+		id = "galaxy", name = "Galaxy Summit", color = "#5B4BE0", scale = 2.5,
 		thrower = "Rocket Silo", throwStyle = "orbit",
 		squeezers = { "Moon Press", "Comet Crusher", "Star Compactor", "Nebula Mill", "Black Hole Press" },
 		upgraders = { "Stardust Shower", "Orbit Ring", "Nebula Gate" },

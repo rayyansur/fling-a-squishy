@@ -193,6 +193,14 @@ local function endCharge(cancelled: boolean)
 	end
 	cooldownUntil = os.clock() + G.ThrowCooldown
 	Sound.play("launch", 0.9 + tier * 0.1, 2, 0.2, 0.7)
+	-- release punch: the view snaps wide as the net leaves, then settles
+	if cam then
+		local kick = TweenService:Create(cam, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = 74 + 4 * tier })
+		kick:Play()
+		kick.Completed:Once(function()
+			TweenService:Create(cam, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = 70 }):Play()
+		end)
+	end
 	local i = myPlot()
 	if i then
 		Works.throw(i, stage, aimLocal.X, aimLocal.Y, tier, 99, true)
@@ -221,6 +229,12 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color = color
 	stroke.Thickness = 5
+	-- tinted by its rarity (critic: a plain white card clashed with the candy HUD)
+	card.BackgroundColor3 = color:Lerp(P.white, 0.72)
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new(P.white, color:Lerp(P.white, 0.45))
+	grad.Rotation = 90
+	grad.Parent = card
 	local vp = Instance.new("ViewportFrame")
 	vp.BackgroundTransparency = 1
 	vp.Size = UDim2.fromOffset(80, 80)
@@ -350,7 +364,7 @@ function Throw.start()
 	end)
 
 	-- the hint over the thrower area
-	local standHint = Theme.label(gui, "Hold to throw!", { Name = "StandHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -110), Size = UDim2.fromOffset(360, 36), Visible = false, TextColor3 = P.lemon })
+	local standHint = Theme.label(gui, "Hold to throw!", { Name = "StandHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22), Size = UDim2.fromOffset(260, 28), Visible = false, TextColor3 = P.lemon })
 
 	-- mouse + Space (Space is sunk only while at a thrower, so jumping works elsewhere)
 	local pressedBy: Enum.UserInputType? = nil
