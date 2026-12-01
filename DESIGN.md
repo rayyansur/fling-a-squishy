@@ -293,6 +293,19 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   gate) with no multiplier sign: the buy button's hologram says what it does ("x2 value") above
   the price. From stage 3 the stage's lamps stand round the squeezer (four from stage 6, taller
   each stage), so later stages read grander.
+- **Critic round 4** (2026-12-01, "do them ALL"): a guide for the first minute (a bouncing arrow
+  over the cheapest pad you can afford, a glowing line to it, the goal pill saying "Step on the
+  glowing pad: ..."); the squishy reveal card is a small slide-in at the right edge. Wider belts and
+  a per-stage size bonus on squeezers; walkways and streets narrower and the yards closer together
+  (Map.StreetDepth 11, BankDepth 20). Yards have mowed two-tone grass stripes and every stage's
+  machine area is a paved apron tinted its colour. Decor is a few landmarks, not a scatter: each
+  stage has its own tall landmark (steamer tower, butter windmill, boba cup, pagoda, gumdrop stack,
+  cloud column with a rainbow, crystal spire, rocket) with its golden squishy on top as a statue,
+  a fountain corner, a themed gate with the stage's name over the yard entrance, butterflies and
+  hopping squishy mascots (Client/Ambient). Buy signs show what an item does only up close.
+  Busier belts (at least ~12 squishies riding), quicker "+$" pops, stage-colour sparkles on every
+  squeeze, "+$" floating up from the cash box, and a View button that flies the camera over the
+  whole factory.
 - **Animations** (`generate_animation` → `Kit.Anims`): power-throw wind-up + release, cheer
   (stage unlock), net pull.
 

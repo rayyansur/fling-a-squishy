@@ -21,6 +21,15 @@ local GRASS, GRASS_D, PATH, ROCK, ROCK_D, CREAM, INK, WHITE, STEEL_L = "#5CC95A"
 local PATH_PTS = { { 0, 0.8 }, { 0, 4 }, { -21.5, 4 }, { -21.5, 14 } }
 local BUTTON_KEYS = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
 
+-- a hex colour mixed towards white by t (0..1)
+local function tint(hex, t)
+	local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+	local function m(c)
+		return math.floor(c + (255 - c) * t + 0.5)
+	end
+	return ("#%02X%02X%02X"):format(m(r), m(g), m(b))
+end
+
 local ctx_assets = nil
 local decorate
 
@@ -87,6 +96,14 @@ local function freeGround(k)
 	return clear, take
 end
 
+-- where the statue stands on each stage's landmark (art/models/_lm.py TOP)
+local LM_TOP = { 13.0, 14.0, 15.5, 15.0, 14.5, 15.0, 16.0, 12.0 }
+
+-- Decor is a few landmarks, not a scatter (critic round 4): the garden (decor1) is the stage's
+-- landmark tower with its squishy on top as a statue, a fountain corner beside it with benches,
+-- beds and flowers, butterflies and squishy mascots that hop about; the plaza (decor2) is a themed
+-- gate over the yard's entrance with the stage's name, lamps along the walkway, a picnic spot,
+-- a cart and crates by the building. Clients animate models with attribute Amb (Client/Ambient).
 decorate = function(B, k, tcf, garden, plaza, accent)
 	local CF = B.CF
 	local clear, take = freeGround(k)
@@ -111,98 +128,89 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 		end
 		return best
 	end
-	local function put(parent, name, s, r, yaw, petal)
+	local function put(parent, name, s, r, yaw, opts)
 		if not s then
-			return
+			return nil
 		end
-		local colors = { Petal = petal or PETALS[1 + math.floor(rnd() * #PETALS)] }
-		-- natural props (plants, bushes, rocks, flowers) stand 1.4x their modelled size
+		opts = opts or {}
+		local colors = opts.colors or { Petal = PETALS[1 + math.floor(rnd() * #PETALS)] }
 		local big = string.find(name, "^d_plant") or name == "d_bush" or name == "d_rock" or name == "d_flowers"
-		local a = ctx_assets:place(parent, name, tcf * CF.new(s[1], 0, s[2]) * CF.Angles(0, math.rad(yaw or rnd() * 360), 0), { collide = r > 1.2, colors = colors, scale = if big then 1.4 else 1 })
+		local a = ctx_assets:place(parent, name, tcf * CF.new(s[1], opts.y or 0, s[2]) * CF.Angles(0, math.rad(yaw or rnd() * 360), 0), { collide = opts.collide ~= false and r > 1.2, colors = colors, scale = opts.scale or (if big then 1.4 else 1) })
 		for _, p in a:GetDescendants() do
 			if p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Accent" then
 				p.Color = B.hex(accent)
 			end
 		end
+		return a
 	end
-	-- the garden gathers round the back of the catch mat and the yard's back corners
-	local gx, gz = (M.Field.x0 + M.Field.x1) / 2, M.Field.z1 + 9
-	put(garden, "d_fountain", spotNear(gx, gz, 3.8), 3.8, 0)
-	for j = 1, 6 do
-		put(garden, "d_plant" .. k, spotNear(gx + (j - 3.5) * 9, gz + 6, 3.6), 3.6)
+	local sq = Sq.Types[k]
+	local gold = sq.subs[5]
+	------------------------------------------------------------ garden: landmark + fountain corner
+	local lm = spotNear(-50, 52, 4.8)
+	put(garden, "lm" .. k, lm, 4.8, 0)
+	if lm then
+		-- the statue: the stage's squishy (its golden kind) standing on top
+		put(garden, "sq_" .. sq.id, { lm[1], lm[2] }, 0, 0, { y = LM_TOP[k], scale = 2.2, collide = false, colors = { Body = gold.color, Accent = gold.accent } })
+		for j = 1, 3 do
+			put(garden, "d_plant" .. k, spotNear(lm[1] + (j - 2) * 6, lm[2] + 7, 3.6, 12), 3.6)
+		end
+		for j = 1, 2 do
+			put(garden, "d_bush", spotNear(lm[1] + (j * 2 - 3) * 6, lm[2] - 3, 2.7, 10), 2.7)
+		end
 	end
-	for j = 1, 5 do
-		put(garden, "d_bush", spotNear(gx + (j - 3) * 8, gz - 4, 2.7), 2.7)
+	local fx, fz = -28, 52
+	local fountain = spotNear(fx, fz, 3.8, 14)
+	put(garden, "d_fountain", fountain, 3.8, 0)
+	if fountain then
+		fx, fz = fountain[1], fountain[2]
+		for _, sx in { -1, 1 } do
+			put(garden, "d_bench", spotNear(fx + sx * 6.5, fz, 2.2, 5), 2.2, sx * 90)
+			put(garden, "d_flowerbed", spotNear(fx + sx * 4, fz - 5.5, 3.3, 6), 3.3, 0)
+		end
+		for j = 1, 5 do
+			local a = j * 1.25
+			put(garden, "d_flowers", spotNear(fx + math.cos(a) * 7, fz + math.sin(a) * 6, 1.5, 6), 1.5)
+		end
 	end
 	for j = 1, 2 do
-		put(garden, "d_flowerbed", spotNear(gx + (j - 1.5) * 12, gz, 3.3), 3.3, if j == 1 then 0 else 180)
+		put(garden, "d_rock", spotNear(-58 + j * 6, 60, 2.7, 10), 2.7)
 	end
-	for j = 1, 8 do
-		put(garden, "d_flowers", spotNear(gx + (rnd() - 0.5) * 50, gz + (rnd() - 0.5) * 20, 1.5), 1.5)
-	end
+	-- life: butterflies over the flowers, the stage's squishies hopping round the garden
 	for j = 1, 4 do
-		put(garden, "d_rock", spotNear(-60 + rnd() * 120, 20 + rnd() * 40, 2.7), 2.7)
-	end
-	-- the plaza: themed lamps along the walkway and the yard, benches facing the street, a picnic
-	-- spot, crates and barrels by the building, planters by its door, a cart and a signpost
-	for j = 1, 6 do
-		put(plaza, "d_lamp" .. k, spotNear(-30 + (j - 1) * 18, 16 + (j % 2) * 18, 1.0, 30), 1.0, 0)
+		local a = put(garden, "d_butterfly", { fx + (j - 2.5) * 5, fz - 2 + (j % 2) * 4 }, 0, nil, { y = 2.5, collide = false })
+		a:SetAttribute("Amb", "flutter")
 	end
 	for j = 1, 3 do
-		put(plaza, "d_bench", spotNear(-25 + (j - 1) * 30, 18, 2.2, 30), 2.2, 0)
+		local sub = sq.subs[j]
+		local a = put(garden, "sq_" .. sq.id, { -46 + j * 6, 44 + (j % 2) * 3 }, 0, nil, { scale = math.max(0.8, sq.size / 2 * 0.9), collide = false, colors = { Body = sub.color, Accent = sub.accent } })
+		a:SetAttribute("Amb", "hop")
 	end
-	for j = 1, 2 do
-		put(plaza, "d_picnic", spotNear(20 + (j - 1) * 25, 30, 2.6), 2.6, rnd() * 40 - 20)
+	------------------------------------------------------------ plaza: the gate + the walkway
+	take(0, 1.2, 8)
+	put(plaza, "d_gate", { 0, 1.2 }, 8, 0, { collide = true })
+	local sign = B.part(plaza, { name = "GateSign", size = B.V3.new(9.2, 2.2, 0.1), cf = tcf * CF.new(0, 8.7, 1.2 - 0.85), color = "#FFFFFF", mat = "SmoothPlastic", cc = false })
+	B.surface(sign, "Front", {
+		name = "GateName",
+		ppu = 40,
+		labels = { { name = "Text", text = F.Stages[k].name, font = "FredokaOne", color = INK, pos = { 0.04, 0.1 }, size = { 0.92, 0.8 } } },
+	})
+	for _, sx in { -1, 1 } do
+		put(plaza, "d_lamp" .. k, spotNear(sx * 10.5, 2.5, 1.0, 4), 1.0, 0)
+		put(plaza, "d_planter", spotNear(sx * 13.5, 2.5, 1.7, 5), 1.7, 0)
 	end
+	for j = 1, 4 do
+		put(plaza, "d_lamp" .. k, spotNear(-20 + (j - 1) * 24, 16 + (j % 2) * 16, 1.0, 30), 1.0, 0)
+	end
+	put(plaza, "d_picnic", spotNear(30, 30, 2.6), 2.6, rnd() * 40 - 20)
 	local bx = M.Lines[k].bx
 	local bh = M.BuildingHalf[k]
-	for _, sx in { -1, 1 } do
-		put(plaza, "d_planter", spotNear(bx + sx * (bh * 0.7), M.BuildingZ - 4.5, 1.7, 8), 1.7, 0)
-		put(plaza, "d_crates", spotNear(bx + sx * (bh + 4), M.BuildingZ + 4, 2.3), 2.3)
-	end
-	put(plaza, "d_barrels", spotNear(bx + bh + 3, M.BuildingZ - 6, 1.8), 1.8)
+	put(plaza, "d_crates", spotNear(bx + bh + 4, M.BuildingZ + 4, 2.3), 2.3)
+	put(plaza, "d_barrels", spotNear(bx - bh - 3, M.BuildingZ - 4, 1.8), 1.8)
 	put(plaza, "d_cart", spotNear(40, 40, 2.6), 2.6)
-	put(plaza, "d_signpost", spotNear(-20, 15, 1.6), 1.6, 0)
-	-- the entrance: lamps and planters either side of the step up from the street
-	for _, sx in { -1, 1 } do
-		put(plaza, "d_lamp" .. k, spotNear(sx * 8.5, 2.5, 1.0, 6), 1.0, 0)
-		put(plaza, "d_planter", spotNear(sx * 12, 2.5, 1.7, 6), 1.7, 0)
-		put(plaza, "d_flowers", spotNear(sx * 15, 3, 1.5, 8), 1.5)
-	end
-	-- fill: spread the rest over open ground so no stretch of grass sits bare
-	local kinds = { { "d_plant" .. k, 3.6 }, { "d_bush", 2.7 }, { "d_flowers", 1.5 }, { "d_rock", 2.7 }, { "d_bush", 2.7 }, { "d_flowers", 1.5 } }
-	local cands = {}
-	for x = -59, 59, 3 do
-		for z = 3, 61, 3 do
-			table.insert(cands, { x + (rnd() - 0.5) * 2, z + (rnd() - 0.5) * 2 })
-		end
-	end
-	for i = #cands, 2, -1 do
-		local j = 1 + math.floor(rnd() * i)
-		cands[i], cands[j] = cands[j], cands[i]
-	end
-	local placed = 0
-	for _, c in cands do
-		if placed >= 22 then
-			break
-		end
-		local kind = kinds[1 + placed % #kinds]
-		-- keep a little gap round each fill prop
-		if clear(c[1], c[2], kind[2] + 1.2) then
-			take(c[1], c[2], kind[2] + 1.2)
-			put(garden, kind[1], c, kind[2])
-			placed += 1
-		end
-	end
-	-- picket fences along the yard's sides
-	for _, sx in { -1, 1 } do
-		for z = 18, 58, 6.6 do
-			local x = sx * 60.8
-			if clear(x, z, 0.4) and clear(x, z - 3, 0.4) and clear(x, z + 3, 0.4) then
-				take(x, z, 0.4)
-				put(plaza, "d_fence", { x, z }, 0.4, 90)
-			end
-		end
+	for j = 1, 2 do
+		local sub = sq.subs[j + 2]
+		local a = put(plaza, "sq_" .. sq.id, { 20 + j * 8, 5.5 }, 0, nil, { scale = math.max(0.8, sq.size / 2 * 0.9), collide = false, colors = { Body = sub.color, Accent = sub.accent } })
+		a:SetAttribute("Amb", "hop")
 	end
 end
 
@@ -213,6 +221,9 @@ return function(B, ctx)
 	local plots = B.folder(ws, "Plots")
 	local templates = B.folder(ctx.game:GetService("ServerStorage"), "Templates")
 	Line.setAssets(ctx.Assets)
+	-- the guide arrow clients float over the next pad to buy (Client/Buttons)
+	local guide = ctx.Assets:place(ctx.game:GetService("ReplicatedStorage"), "guide_arrow", CF.new(0, -500, 0), { collide = false })
+	guide.Name = "GuideArrow"
 
 
 	for i = 1, M.PlotCount do
@@ -300,7 +311,7 @@ return function(B, ctx)
 			local yard = B.model(land, "Terrace" .. k)
 			yard:SetAttribute("Stage", k)
 			-- walkway, catch field with its kerb
-			box(yard, "Walkway", tcf, M.Field.x1 + 1, -0.4, 3, W - 1, 0.24, 13, PATH, "SmoothPlastic")
+			box(yard, "Walkway", tcf, M.Field.x1 + 1, -0.4, 3, W - 1, 0.24, M.WalkwayZ, PATH, "SmoothPlastic")
 			-- (invisible: the terrain's grass shows round the bowl)
 			local field = box(yard, "Field", tcf, M.Field.x0, -0.4, M.Field.z0, M.Field.x1, 0.22, M.Field.z1, GRASS_D, "SmoothPlastic", { t = 1 })
 			field:SetAttribute("CatchField", k)
@@ -331,12 +342,10 @@ return function(B, ctx)
 				end
 			end
 			Line.art(yard, "path_arrow", tcf * CF.new(M.Field.x1 - 0.4, 0.22, M.ThrowPoint[2]) * CF.Angles(0, math.pi, 0), 1.2, st.color)
-			-- from stage 2 up the machine area is a paved factory floor with safety lines
-			if k >= 2 then
-				box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, 13, W - 2, 0.26, M.TerraceDepth - 2, STEEL_L, "Concrete")
-				for _, z in { 13.4, M.TerraceDepth - 2.4 } do
-					box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.2, z - 0.3, W - 2, 0.3, z + 0.3, "#FFD23F", "SmoothPlastic")
-				end
+			-- the machine area is a paved apron tinted the stage's colour, with safety lines
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, M.WalkwayZ + 0.5, W - 2, 0.26, M.TerraceDepth - 2, tint(st.color, 0.72), "Concrete")
+			for _, z in { M.WalkwayZ + 0.9, M.TerraceDepth - 2.4 } do
+				box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.2, z - 0.3, W - 2, 0.3, z + 0.3, "#FFD23F", "SmoothPlastic")
 			end
 			-- a walk from the walkway down onto the street
 			box(yard, "StreetStep", tcf, -6, -0.5, -0.5, 6, 0.22, 3.2, PATH, "SmoothPlastic")

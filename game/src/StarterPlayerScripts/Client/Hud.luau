@@ -219,6 +219,35 @@ function Hud.start()
 			rate.Text = r
 		end
 	end)
+	-- every income tick floats a "+$" up from the cash box (added up, at most ~3 a second)
+	local lastCash, gainAcc, lastFloat = cashNow(), 0, 0
+	player:GetAttributeChangedSignal("cash"):Connect(function()
+		local c = cashNow()
+		if c > lastCash then
+			gainAcc += c - lastCash
+		end
+		lastCash = c
+		if gainAcc > 0 and os.clock() - lastFloat > 0.33 then
+			lastFloat = os.clock()
+			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
+				Name = "CashFloat",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new(0, 200 + math.random(-20, 20), 1, -110),
+				Size = UDim2.fromOffset(150, 34),
+				TextColor3 = P.lime,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			})
+			gainAcc = 0
+			TweenService:Create(f, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = f.Position - UDim2.fromOffset(0, 70), TextTransparency = 1 }):Play()
+			local st = f:FindFirstChildOfClass("UIStroke")
+			if st then
+				TweenService:Create(st, TweenInfo.new(1.1), { Transparency = 1 }):Play()
+			end
+			task.delay(1.2, function()
+				f:Destroy()
+			end)
+		end
+	end)
 
 	-- goal pill, top-centre
 	local pill = Theme.box(gui, P.white, 22, {
@@ -239,6 +268,16 @@ function Hud.start()
 	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -24, 1, -10), Position = UDim2.fromOffset(12, 5), ZIndex = 2 })
 	task.spawn(function()
 		while gui.Parent do
+			local guide = Attr.str(player, "GuideTitle")
+			if guide ~= "" then
+				-- something is affordable now: say exactly what to do
+				pill.Visible = true
+				fill.Size = UDim2.fromScale(1, 1)
+				fill.BackgroundColor3 = P.lime
+				goalText.Text = "Step on the glowing pad: " .. guide .. "!"
+				task.wait(0.25)
+				continue
+			end
 			local title, price = goal()
 			if title and price then
 				pill.Visible = true
@@ -246,7 +285,7 @@ function Hud.start()
 				local u = math.clamp(c / price, 0, 1)
 				fill.Size = UDim2.fromScale(math.max(u, 0.08), 1)
 				fill.BackgroundColor3 = if u >= 1 then P.lime else P.lemon
-				goalText.Text = title .. "  $" .. Format.abbrev(math.min(c, price)) .. " / $" .. Format.abbrev(price)
+				goalText.Text = "Next: " .. title .. "  $" .. Format.abbrev(math.min(c, price)) .. " / $" .. Format.abbrev(price)
 			else
 				pill.Visible = false
 			end
@@ -299,6 +338,10 @@ function Hud.start()
 	home.LayoutOrder = 2
 	local settings = menuButton(menu, "Settings", "Settings", "settings", "Set", Theme.Buttons.grape, openSettings)
 	settings.LayoutOrder = 3
+	local view = menuButton(menu, "View", "View", "view", "View", Theme.Buttons.secondary, function()
+		Hud.flyover()
+	end)
+	view.LayoutOrder = 4
 
 	-- toasts, under the goal pill
 	toastList = Instance.new("Frame")
@@ -341,6 +384,40 @@ function Hud.start()
 			Hud.titleCard("x" .. (if m % 100 == 0 then 3 else 2) .. " OUTPUT!", F.Stages[stage].thrower .. " reached level " .. m, P.lemon)
 		end
 	end)
+end
+
+-- the factory overview (critic: "see the whole factory growing"): the camera glides up the hill
+-- past every unlocked yard, then pulls back to show the whole plot, and hands back control.
+local flying = false
+function Hud.flyover()
+	local cam = workspace.CurrentCamera
+	local i = player:GetAttribute("PlotIndex")
+	if flying or not cam or typeof(i) ~= "number" then
+		return
+	end
+	flying = true
+	local Map = Config.Map
+	local unlocked = math.max(1, Attr.num(player, "Stages", 1))
+	local shots = {}
+	for k = 1, math.min(Map.TerraceCount, math.max(unlocked, 2)) do
+		local tcf = Map.plotCFrame(i) * Map.terraceLocal(k)
+		local at = (tcf * CFrame.new(0, 4, 30)).Position
+		local from = (tcf * CFrame.new(-25, 38, -42)).Position
+		table.insert(shots, CFrame.lookAt(from, at))
+	end
+	local pcf = Map.plotCFrame(i)
+	local mid = (pcf * CFrame.new(0, 60, Map.yardZ(Map.TerraceCount) * 0.5)).Position
+	table.insert(shots, CFrame.lookAt((pcf * CFrame.new(-190, 260, -170)).Position, mid))
+	local old = cam.CameraType
+	cam.CameraType = Enum.CameraType.Scriptable
+	for j, cf in shots do
+		local tw = TweenService:Create(cam, TweenInfo.new(if j == 1 then 0.8 else 1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { CFrame = cf })
+		tw:Play()
+		tw.Completed:Wait()
+		task.wait(if j == #shots then 2.2 else 0.25)
+	end
+	cam.CameraType = if old == Enum.CameraType.Scriptable then Enum.CameraType.Custom else old
+	flying = false
 end
 
 return Hud

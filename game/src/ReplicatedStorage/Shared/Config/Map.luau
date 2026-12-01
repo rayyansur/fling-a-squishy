@@ -14,8 +14,8 @@ M.AvenueHalfWidth = 11 -- the main road along world X
 M.PlotSpacing = 330 -- plot centres along the avenue
 M.PlotFront = 80 -- avenue centre line to a plot's front edge (its first street)
 M.TerraceDepth = 64 -- a flat yard (deep enough for the stage's factory building)
-M.StreetDepth = 14 -- the road in front of each yard
-M.BankDepth = 26 -- grass and rock bank between a yard's back and the next street
+M.StreetDepth = 11 -- the road in front of each yard
+M.BankDepth = 20 -- grass and rock bank between a yard's back and the next street (tight: the yards read as one factory)
 M.Stride = M.TerraceDepth + M.BankDepth + M.StreetDepth
 M.TerraceCount = 8
 -- the yards follow the hill (Util/Hill, a rounded hill like a real one): floor heights (multiples
@@ -36,6 +36,7 @@ M.WallHeight = 34
 
 -- terrace-local layout (x, z); y = 0 is the terrace floor
 M.Field = { x0 = -60, x1 = -24, z0 = 4, z1 = 36 } -- catch field (meadow), left side
+M.WalkwayZ = 10 -- the walkway along each yard's front runs z = 3 .. WalkwayZ
 M.AimMargin = 5.5 -- throws land at least this far inside the field: on the catch bowl's flat floor
 M.BowlScale = 0.95 -- the catch bowl model's scale (art/models/_line.py catch_mat)
 M.ThrowPoint = { -17, 20 } -- the thrower stands here, facing the field (-X)
@@ -68,11 +69,18 @@ end
 
 -- belt width and the squeezer's footprint (tier 5, the biggest) for a squishy size
 function M.beltWidth(size: number): number
-	return size + 1.6
+	return size * 1.15 + 2.6
 end
 
 function M.squeezerBase(size: number, tier: number): number
-	return (M.beltWidth(size) + 3) * math.min(1.25, 0.85 + tier * 0.08)
+	-- later stages are grander (bigger squishies, wider belts, and a stage bonus on top)
+	local k = 1
+	for i, t in (require(script.Parent.Squishies) :: any).Types do
+		if t.size == size then
+			k = i
+		end
+	end
+	return (M.beltWidth(size) + 3) * math.min(1.25, 0.85 + tier * 0.08) * (1 + 0.04 * (k - 1))
 end
 
 export type Run = { ax: number, az: number, ay: number, bx: number, bz: number, by: number, len: number, s0: number, yaw: number }

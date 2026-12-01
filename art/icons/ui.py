@@ -303,3 +303,20 @@ def home(bpy, kit):
     kit.box("Door", 0.55, 0.12, 0.95, 0, -0.82, 0, S.M(kit, "#B56F4E"))
     kit.box("Window", 0.45, 0.12, 0.45, 0.6, -0.82, 0.7, S.M(kit, "#3EC5FF"))
     kit.box("Chimney", 0.3, 0.3, 0.8, 0.62, 0.3, 1.7, S.M(kit, "#B56F4E"))
+
+
+@icon("view", view=(18, -30))
+def view(bpy, kit):
+    # a purple telescope on a little tripod: "look at my whole factory"
+    body = S.M(kit, "#9B5CFF")
+    trim = S.M(kit, "#FFD23F")
+    kit.cylinder("Tube", 0.45, 2.6, -1.3, mat=body, bevel=0.06)
+    kit.cylinder("Lens", 0.6, 0.5, 1.15, mat=trim, bevel=0.05)
+    kit.cylinder("Eye", 0.25, 0.6, -1.7, mat=S.M(kit, "#2B1B4A"))
+    for o in list(bpy.context.scene.objects):
+        if o.name.startswith(("Tube", "Lens", "Eye")):
+            o.rotation_euler = (0, math.radians(60), 0)
+            o.location = (0, 0, 2.2)
+    for k in range(3):
+        a = k * 2 * math.pi / 3
+        kit.tube("Leg" + str(k), [(0, 0, 2.0), (1.0 * math.cos(a), 1.0 * math.sin(a), 0)], 0.09, S.M(kit, "#5E6F94"), smooth=False)

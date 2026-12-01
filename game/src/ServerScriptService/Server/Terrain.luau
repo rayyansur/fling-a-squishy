@@ -130,7 +130,8 @@ function Terrain.build(yield: boolean?)
 					local patch = Hill.fbm(wx, wz, 120, 2, 4.2)
 					local mat = Grass
 					if wk[i + 1][j + 1] > 0.5 then
-						mat = Leafy
+						-- yards and roads: mowed stripes, 8 studs wide, two greens
+						mat = if math.floor(wx / 8) % 2 == 0 then Leafy else Grass
 					elseif slope > 2.2 then
 						mat = Rock
 					elseif slope > 1.5 then
