@@ -39,16 +39,16 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local s = size or 4
 	local m = Instance.new("Model")
 	m.Name = "Net"
-	local ring = anchoredPart("Ring", Vector3.new(0.35, s * 0.8, s * 0.8), CFrame.new(from), color, Enum.PartType.Cylinder)
+	local ring = anchoredPart("Ring", Vector3.new(0.5, s * 1.15, s * 1.15), CFrame.new(from), color, Enum.PartType.Cylinder)
 	ring.Material = Enum.Material.Neon
 	ring.Transparency = 0.1
 	ring.Parent = m
 	-- a trail behind the hoop: two attachments across it
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, s * 0.35, 0)
+	a0.Position = Vector3.new(0, s * 0.5, 0)
 	a0.Parent = ring
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -s * 0.35, 0)
+	a1.Position = Vector3.new(0, -s * 0.5, 0)
 	a1.Parent = ring
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a0, a1
@@ -93,16 +93,16 @@ end
 
 -- a landing shockwave: a flat neon ring that races outwards and fades, and a soft flash disc
 function Fx.shockwave(pos: Vector3, color: Color3, radius: number)
-	local ring = anchoredPart("Shock", Vector3.new(0.25, 2, 2), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
+	local ring = anchoredPart("Shock", Vector3.new(0.6, 2, 2), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
 	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.15
+	ring.Transparency = 0
 	local disc = anchoredPart("Flash", Vector3.new(0.15, 2, 2), CFrame.new(pos - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(1, 1, 1), Enum.PartType.Cylinder)
 	disc.Material = Enum.Material.Neon
 	disc.Transparency = 0.3
 	local d = radius * 2
-	TweenService:Create(ring, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.25, d, d), Transparency = 1 }):Play()
+	TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, d, d), Transparency = 1 }):Play()
 	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, d * 0.55, d * 0.55), Transparency = 1 }):Play()
-	Debris:AddItem(ring, 0.6)
+	Debris:AddItem(ring, 0.7)
 	Debris:AddItem(disc, 0.5)
 end
 

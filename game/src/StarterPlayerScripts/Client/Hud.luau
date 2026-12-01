@@ -420,8 +420,9 @@ function Hud.flyover()
 	-- the end shot looks up the hill from low at its foot, so the yards stack up the frame and the
 	-- hill (not the sea and sky) fills it
 	local top = math.min(Map.TerraceCount, math.max(unlocked, 3))
-	local mid = (pcf * Map.terraceLocal(math.ceil(top / 2)) * CFrame.new(0, 0, 30)).Position
-	table.insert(shots, CFrame.lookAt((pcf * CFrame.new(-110, 95, -120)).Position, mid))
+	-- close enough that the yards fill the frame (critic: from far off they were "tiny on a big lawn")
+	local mid = (pcf * Map.terraceLocal(math.min(3, top)) * CFrame.new(10, 0, 40)).Position
+	table.insert(shots, CFrame.lookAt((pcf * CFrame.new(-95, 70, -30)).Position, mid))
 	local old = cam.CameraType
 	cam.CameraType = Enum.CameraType.Scriptable
 	for j, cf in shots do

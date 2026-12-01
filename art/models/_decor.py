@@ -275,8 +275,6 @@ def tree_round(f):
     for dx, dy, dz, r in ((0, 0, 7.0, 2.9), (1.9, 0.4, 6.0, 2.1), (-2.0, -0.2, 6.2, 2.2), (0.5, -1.4, 6.4, 1.9),
                           (-0.6, 1.5, 6.6, 2.0), (0.9, 0.5, 8.6, 1.8), (-0.9, -0.6, 8.3, 1.6)):
         f.ball("Leaf" if dz < 7.5 else "LeafLight", r, dx, dy, dz, segs=14)
-    for dx, dy, dz in ((1.5, -1.9, 6.6), (-1.7, -1.7, 7.0), (2.4, -0.8, 5.4), (-0.2, -2.3, 7.8), (0.8, -1.6, 8.9)):
-        f.ball("Petal", 0.34, dx, dy, dz, segs=8)
 
 
 def tree_pine(f):
@@ -284,9 +282,6 @@ def tree_pine(f):
     f.cyl("WoodDark", 0.55, 2.4, 0, 0, 0, sides=12)
     for j, (r, z, h) in enumerate(((3.4, 1.8, 3.6), (2.7, 4.0, 3.2), (1.9, 6.0, 3.0))):
         f.cone("Leaf" if j % 2 == 0 else "LeafLight", r, 0.5, h, 0.12 * j, -0.08 * j, z, sides=12)
-        for k in range(6):
-            a = k * math.pi / 3 + j * 0.5
-            f.ball("Petal", 0.22, (r - 0.35) * math.cos(a), (r - 0.35) * math.sin(a), z + 0.35, segs=6)
     f.ball("LeafLight", 0.75, 0.3, -0.2, 9.2, segs=10)
 
 

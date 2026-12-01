@@ -6806,25 +6806,19 @@
     "tris": 280
    },
    {
-    "color": "#BBBBBB",
-    "material": null,
-    "name": "Petal",
-    "tris": 432
-   },
-   {
     "color": "#5CC95A",
     "material": null,
     "name": "LeafLight",
     "tris": 220
    }
   ],
-  "sha256": "aee03f8b3312cf63b1fcfb0e2a67ec3663f86c390498f2162cb73f3cad80c8b2",
+  "sha256": "9d883cebf4b83aa36755a37bc79056dea58f28b9dd30f6b00e1d850372799dc0",
   "size": [
    6.5337,
    9.95,
    6.5337
   ],
-  "tris": 1024
+  "tris": 592
  },
  "t_round": {
   "base": [
@@ -6850,21 +6844,15 @@
     "material": null,
     "name": "LeafLight",
     "tris": 336
-   },
-   {
-    "color": "#BBBBBB",
-    "material": null,
-    "name": "Petal",
-    "tris": 240
    }
   ],
-  "sha256": "937e2c8b03ffbb0c1d1f5c6052c0f57371130a6b854c71c4940bb275462c5d05",
+  "sha256": "1c560ec726587cc8233c81db432e17caec1da42483342e42b23c653819ce2314",
   "size": [
    7.9871,
    10.4787,
    6.7022
   ],
-  "tris": 2064
+  "tris": 1824
  },
  "taffy_hill": {
   "parts": [

@@ -454,7 +454,7 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, 3 + S.Types[k].size)
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 10 else 4)
-		Fx.shockwave(land + Vector3.new(0, 0.3, 0), color, (if mine then 7 else 4) + 2 * math.clamp(tier, 1, 3))
+		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 9 else 5) + 3 * math.clamp(tier, 1, 3))
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
