@@ -370,7 +370,7 @@ end
 ------------------------------------------------------------------ wild squishies in the field
 local function fieldPoint(i: number, k: number, r: Random): Vector3
 	local fx = Map.Field
-	return terracePos(i, k, r:NextNumber(fx.x0 + 3, fx.x1 - 3), 0, r:NextNumber(fx.z0 + 3, fx.z1 - 3))
+	return terracePos(i, k, r:NextNumber(fx.x0 + Map.AimMargin, fx.x1 - Map.AimMargin), 0, r:NextNumber(fx.z0 + Map.AimMargin, fx.z1 - Map.AimMargin))
 end
 
 local rand = Random.new()
@@ -485,7 +485,7 @@ local function updateAuto(v: StageView)
 		if not first and not full then
 			local r = Random.new(v.plot * 7919 + v.stage * 104729 + n)
 			local fx = Map.Field
-			Works.throw(v.plot, v.stage, r:NextNumber(fx.x0 + 4, fx.x1 - 4), r:NextNumber(fx.z0 + 4, fx.z1 - 4), 1, Attr.num(f, "Catch", 2), false)
+			Works.throw(v.plot, v.stage, r:NextNumber(fx.x0 + Map.AimMargin, fx.x1 - Map.AimMargin), r:NextNumber(fx.z0 + Map.AimMargin, fx.z1 - Map.AimMargin), 1, Attr.num(f, "Catch", 2), false)
 		end
 	end
 end

@@ -11,14 +11,14 @@ from _fac import F, materials_for  # noqa: E402
 ROBLOX_MATERIALS = materials_for()
 
 
-def arch(f, role, R, t, length, a0=0.0, a1=math.pi, n=24):
-    """A half-pipe over the X axis: inner radius R, thickness t, `length` along X."""
+def arch(f, role, R, t, length, a0=0.0, a1=math.pi, n=24, z=0.0):
+    """A half-pipe over the X axis: inner radius R, thickness t, `length` along X, centre at z."""
     verts, faces = [], []
     for i in range(n + 1):
         a = a0 + (a1 - a0) * i / n
         for rr in (R, R + t):
             for x in (-length / 2, length / 2):
-                verts.append((x, rr * math.cos(a), rr * math.sin(a)))
+                verts.append((x, rr * math.cos(a), z + rr * math.sin(a)))
     for i in range(n):
         q = i * 4
         nq = q + 4
@@ -32,37 +32,106 @@ def arch(f, role, R, t, length, a0=0.0, a1=math.pi, n=24):
     return o
 
 
+# Upgraders share one frame (Line.upgrader scales them uniformly to the belt): origin = the belt
+# top's centre, the belt runs along X, the clear inside is 6 wide (|Y| < 3) and 4.6 tall, and the
+# two legs stand at Y = +-LEG_Y reaching down to Z = -1 (the game adds round posts to the floor).
+LEG_Y = 3.9
+
+
+def _legs(f, role="Steel", r=0.55):
+    for s in (-1, 1):
+        f.cyl(role, r, 1.2, 0, s * LEG_Y, -1.0, sides=18)
+
+
 def up_hood(bpy, kit):
-    """Steam bath: a half-pipe hood over the belt (origin = belt top, centre), vents, bands."""
+    """Steam Bath: two rounded boiler towers with portholes and gauges, a domed steam roof with
+    candy bands, twin stacks puffing steam and a row of glowing shower nozzles inside."""
     f = F(bpy, kit)
-    R = 4.5
-    arch(f, "SteelLight", R, 0.7, 3.2)
-    for x in (-1.45, 1.45):
-        band = arch(f, "Accent", R - 0.05, 0.85, 0.45)
-        band.location.x = x
-        f._apply(band)
-    for i in (-1, 0, 1):
-        y = i * 2.3
-        z = math.sqrt(max(0.0, (R + 0.6) ** 2 - y * y))
-        f.lathe("Cream", [(0, z - 0.5), (0.5, z - 0.5), (0.5, z + 1.2), (0.65, z + 1.3), (0.65, z + 1.6), (0, z + 1.6)], steps=16, y=y)
-        f.cyl("Accent", 0.75, 0.3, 0, y, z + 1.6, sides=16)
-    for i in range(7):
-        a = math.pi * (i + 0.5) / 7
-        for x in (-1.6, 1.6):
-            f.ball("SteelDark", 0.12, x, (R + 0.7) * math.cos(a), (R + 0.7) * math.sin(a), scale=(0.5, 1, 1))
+    _legs(f)
+    for s in (-1, 1):
+        y = s * LEG_Y
+        f.box("Accent", 2.4, 1.7, 5.0, 0, y, -0.4, bevel=0.55)
+        f.box("SteelLight", 2.6, 1.85, 0.45, 0, y, 4.45, bevel=0.18)
+        # a porthole on the outside face, a gauge above it
+        f.cyl("SteelDark", 0.78, 0.2, 0, y + s * 0.92, 1.6, sides=24, axis="y", bevel=0)
+        f.cyl("Glass", 0.58, 0.22, 0, y + s * 0.95, 1.6, sides=24, axis="y", bevel=0)
+        f.cyl("White", 0.42, 0.2, 0, y + s * 0.93, 3.35, sides=20, axis="y", bevel=0)
+        f.box("Ink", 0.08, 0.06, 0.36, 0.08, y + s * 1.04, 3.42, bevel=0, rot=(0, 35, 0))
+        for x in (-0.95, 0.95):
+            f.ball("SteelLight", 0.16, x, y + s * 0.88, 0.2, scale=(1, 0.5, 1), segs=10)
+    # the dome: a half-pipe from tower to tower, banded
+    D = 1.6  # the dome springs from the towers' middle
+    arch(f, "SteelLight", 3.9, 0.55, 2.8, n=28, z=D)
+    for x in (-1.15, 1.15):
+        b = arch(f, "Accent", 3.86, 0.7, 0.4, n=28, z=D)
+        b.location.x = x
+        f._apply(b)
+    # nozzles under the dome glow as the squishy passes
+    for y in (-1.6, 0, 1.6):
+        z = D + math.sqrt(3.9 ** 2 - y * y) - 0.3
+        f.cyl("Steel", 0.12, 0.5, 0, y, z - 0.3, sides=10)
+        f.ball("Glow", 0.28, 0, y, z - 0.35, scale=(1, 1, 0.6), segs=12)
+    # stacks with puffs
+    for y, hh in ((-1.5, 1.9), (1.3, 1.4)):
+        z0 = D + math.sqrt(4.45 ** 2 - y * y) - 0.4
+        f.lathe("Cream", [(0, 0), (0.45, 0), (0.45, hh), (0.62, hh + 0.12), (0.62, hh + 0.45), (0, hh + 0.45)], steps=18, y=y, z=z0)
+        f.cyl("Accent", 0.66, 0.22, 0, y, z0 + hh * 0.45, sides=18, bevel=0)
+        for j, (dx, dz, r) in enumerate(((0.1, 0.9, 0.55), (-0.35, 1.5, 0.45), (0.3, 2.0, 0.36))):
+            f.ball("White", r, dx, y + 0.1 * j, z0 + hh + 0.45 + dz - 0.4, segs=12)
 
 
 def up_gantry(bpy, kit):
-    """Sprinkler gantry top (origin = the beam's underside centre): a rounded beam across the
-    belt, a banded tank with a domed top, the pipe down to the sprinkler."""
+    """Sprinkler: candy-striped posts on round feet, a fat rounded beam, a domed tank with a band,
+    a dial and a lamp, the pipe down to the spinning sprinkler (up_sprinkler, placed by the game)."""
     f = F(bpy, kit)
-    f.box("Accent", 1.9, 11.0, 1.1, 0, 0, 0, bevel=0.4)
-    f.lathe("SteelLight", [(0, 1.1), (1.3, 1.1), (1.4, 1.3), (1.4, 3.6), (1.2, 4.1), (0.6, 4.4), (0, 4.45)], steps=28)
-    f.torus("Accent", 1.42, 0.18, 0, 0, 2.4, major=32, minor=8)
-    f.cyl("Steel", 0.3, 1.0, 0, 0, -1.0, sides=16)
-    f.cyl("Steel", 0.5, 0.35, 0, 0, -1.2, sides=16)
-    for y in (-4.2, 4.2):
-        f.ball("SteelLight", 0.3, -0.98, y, 0.55, scale=(0.5, 1, 1))
+    _legs(f)
+    H = 6.8
+    for s in (-1, 1):
+        y = s * LEG_Y
+        f.cyl("White", 0.5, H + 0.6, 0, y, -0.4, sides=18)
+        for k in range(4):
+            f.cyl("Accent", 0.53, 0.45, 0, y, 0.2 + k * 1.35, sides=18, bevel=0)
+        f.ball("Gold", 0.62, 0, y, H + 0.4, segs=14)
+    f.box("Accent", 1.6, 2 * LEG_Y + 1.6, 1.2, 0, 0, H - 0.6, bevel=0.5)
+    f.box("White", 1.65, 2 * LEG_Y + 0.6, 0.24, 0, 0, H - 0.05, bevel=0)
+    # the tank
+    f.lathe("SteelLight", [(0, H + 0.6), (1.25, H + 0.6), (1.35, H + 0.8), (1.35, H + 2.7), (1.1, H + 3.2), (0.5, H + 3.45), (0, H + 3.5)], steps=28)
+    f.torus("Accent", 1.38, 0.2, 0, 0, H + 1.7, major=32, minor=8)
+    f.cyl("White", 0.48, 0.16, 0, -1.38, H + 2.4, sides=20, axis="y", bevel=0)
+    f.box("Ink", 0.07, 0.05, 0.38, 0.1, -1.47, H + 2.45, bevel=0, rot=(0, -40, 0))
+    f.cyl("Steel", 0.18, 0.45, 0, 0, H + 3.45, sides=12)
+    f.ball("Glow", 0.32, 0, 0, H + 4.05, segs=12)
+    # the pipe down to the sprinkler hub
+    f.cyl("Steel", 0.28, 1.4, 0, 0, H - 1.9, sides=16)
+    f.cyl("SteelDark", 0.45, 0.3, 0, 0, H - 1.95, sides=16)
+
+
+def up_portal(bpy, kit):
+    """Glaze arch: two columns with gold capitals, a fat arch over them with a glowing inner ring,
+    gold studs, glaze drips and a gem crown."""
+    f = F(bpy, kit)
+    _legs(f, "SteelDark", 0.7)
+    R = LEG_Y
+    top = 3.0  # the arch springs from the column tops
+    for s in (-1, 1):
+        y = s * R
+        f.lathe("Cream", [(0, -0.4), (0.95, -0.4), (0.95, 0), (0.7, 0.25), (0.6, 0.4), (0.6, top - 0.4), (0.8, top - 0.2), (0.95, top), (0, top)], steps=24, y=y)
+        f.torus("Accent", 0.62, 0.12, 0, y, 1.2, major=24, minor=6)
+        f.cyl("Gold", 1.0, 0.3, 0, y, top, sides=24, bevel=0)
+    # the arch: a fat half-ring over the columns, a glowing inner ring
+    arch(f, "Accent", R - 0.75, 1.5, 1.5, n=32, z=top)
+    arch(f, "Glow", R - 0.9, 0.18, 1.55, n=32, z=top)
+    for j in range(9):
+        a = math.pi * (j + 0.5) / 9
+        f.ball("Gold", 0.26, -0.78, (R + 0.05) * math.cos(a), top + (R + 0.05) * math.sin(a), segs=10)
+        f.ball("Gold", 0.26, 0.78, (R + 0.05) * math.cos(a), top + (R + 0.05) * math.sin(a), segs=10)
+    for j in range(5):
+        a = math.pi * (j + 1) / 6
+        f.ball("Accent", 0.22, 0, (R - 0.8) * math.cos(a), top + (R - 0.8) * math.sin(a) - 0.25, scale=(1, 1, 1.6), segs=10)
+    # the crown
+    f.cyl("SteelLight", 0.75, 0.5, 0, 0, top + R + 0.7, sides=20)
+    f.cone("Gold", 0.8, 0.0, 1.4, 0, 0, top + R + 1.2, sides=8)
+    f.cone("Gold", 0.8, 0.3, 0.35, 0, 0, top + R + 0.95, sides=8)
 
 
 def up_sprinkler(bpy, kit):
@@ -73,20 +142,6 @@ def up_sprinkler(bpy, kit):
     for s in (-1, 1):
         f.tube("Accent", [(0, 0, 0), (0, s * 2.2, 0), (0, s * 3.0, 0.4 * s)], 0.17)
         f.cyl("Ink", 0.25, 0.45, 0, s * 3.0, 0.4 * s, sides=12, axis="x")
-
-
-def up_portal(bpy, kit):
-    """Glaze portal (origin = ring centre): a fat ring, a glowing inner ring, a gem on a setting."""
-    f = F(bpy, kit)
-    R = 5.1
-    f.torus("Accent", R, 0.75, 0, 0, 0, rot=(0, 90, 0), major=40, minor=14)
-    f.torus("Glow", R - 0.85, 0.2, -0.2, 0, 0, rot=(0, 90, 0), major=40, minor=8)
-    for j in range(10):
-        a = 2 * math.pi * j / 10
-        f.ball("Gold", 0.28, 0.75, (R) * math.cos(a), R * math.sin(a))
-    f.cyl("SteelLight", 0.8, 0.7, 0, 0, R + 0.6, sides=20)
-    f.cone("Gold", 0.75, 0.0, 1.3, 0, 0, R + 1.3, sides=8)
-    f.cone("Gold", 0.75, 0.25, 0.4, 0, 0, R + 0.95, sides=8)
 
 
 def hopper(bpy, kit):
@@ -108,54 +163,113 @@ def hopper(bpy, kit):
             f.ball("SteelDark", 0.14, sx * (w / 2 + 0.05), sy * (w / 2 - 0.6), leg + h - 0.7, scale=(0.5, 1, 1))
 
 
+def _oval(a, b, t, n=4.0):
+    """A point on a rounded rectangle (superellipse) with half-sizes a, b at angle t."""
+    c, s = math.cos(t), math.sin(t)
+    return (a * math.copysign(abs(c) ** (2 / n), c), b * math.copysign(abs(s) ** (2 / n), s))
+
+
 def catch_mat(bpy, kit):
-    """The catch field (origin = centre on the ground; the inside is 36 x 32): a bounce pad with a
-    puffy striped inflatable rim, big round tufts, a bullseye in the middle and a banner across the
-    back, so it reads as a target to throw at, not a floor tile."""
+    """The catch field (origin = centre on the ground): a padded bowl 34 x 30 to throw into. A flat
+    quilted floor 27 x 23 with a bullseye and tufts, a soft bank rising to a fat striped inflatable
+    rim, gold corner balls and a banner across the back."""
     f = F(bpy, kit)
-    W, D = 36.0, 32.0
-    f.box("Cream", W - 1.0, D - 1.0, 0.45, 0, 0, 0, bevel=0.2)
-    # inflatable rim: fat lying tubes in alternating stripes, round balls at the corners
+    N = 64
+    A0, B0, FZ = 13.5, 11.5, 0.45  # the floor
+    A1, B1, RZ = 15.4, 13.4, 1.35  # the top of the bank
+    ts = [2 * math.pi * i / N for i in range(N)]
+    # floor: a slab with a flat top
+    v = [(0, 0, FZ), (0, 0, 0)]
+    for t in ts:
+        x, y = _oval(A0, B0, t)
+        v += [(x, y, FZ), (x, y, 0)]
+    fc = []
+    for i in range(N):
+        a, b = 2 + 2 * i, 2 + 2 * ((i + 1) % N)
+        fc += [(0, a, b), (1, b + 1, a + 1), (a, a + 1, b + 1, b)]
+    f.poly("Cream", v, fc)
+    # the bank: floor edge up to the rim, then down outside to the ground
+    v, fc = [], []
+    for t in ts:
+        x0, y0 = _oval(A0, B0, t)
+        x1, y1 = _oval(A1, B1, t)
+        x2, y2 = _oval(A1 + 1.2, B1 + 1.2, t)
+        v += [(x0, y0, FZ - 0.02), (x1, y1, RZ), (x2, y2, 0)]
+    for i in range(N):
+        a, b = 3 * i, 3 * ((i + 1) % N)
+        fc += [(a, b, b + 1, a + 1), (a + 1, b + 1, b + 2, a + 2)]
+    f.poly("Blush", v, fc, smooth=True)
+    # the rim: fat tube segments in alternating stripes
     R = 0.95
-    hx, hy = W / 2 - 0.3, D / 2 - 0.3
-    for side, (length, fixed, axis) in enumerate(((2 * hx, hy, "x"), (2 * hx, -hy, "x"), (2 * hy, hx, "y"), (2 * hy, -hx, "y"))):
-        n = 6
-        seg = length / n
-        for k in range(n):
-            c = -length / 2 + (k + 0.5) * seg
-            role = "Accent" if k % 2 == 0 else "White"
-            if axis == "x":
-                f.cyl(role, R, seg + 0.02, c, fixed, R, sides=14, axis="x", bevel=0)
-            else:
-                f.cyl(role, R, seg + 0.02, fixed, c, R, sides=14, axis="y", bevel=0)
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            f.ball("Gold", R * 1.15, sx * hx, sy * hy, R - R * 1.15, segs=12)
-    # big round tufts on the floor, leaving the middle for the bullseye
-    nx, ny = 6, 5
-    for i in range(nx):
-        for j in range(ny):
-            x = -W / 2 + 2.6 + (i + 0.5) * (W - 5.2) / nx
-            y = -D / 2 + 2.6 + (j + 0.5) * (D - 5.2) / ny
-            if abs(x) < 7 and abs(y) < 7:
+    seg = 16
+    for k in range(seg):
+        pts = []
+        for j in range(6):
+            t = 2 * math.pi * (k + j / 5) / seg
+            x, y = _oval(A1 + 0.5, B1 + 0.5, t)
+            pts.append((x, y, RZ + 0.15))
+        role = "Accent" if k % 2 == 0 else "White"
+        f.kit.tube(role, pts, R, f.m(role), res=2, steps=3)
+    for t in (math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4):
+        x, y = _oval(A1 + 0.5, B1 + 0.5, t)
+        f.ball("Gold", R * 1.25, x, y, RZ + 0.35, segs=14)
+    # tufts on the floor, leaving the middle for the bullseye
+    for i in range(6):
+        for j in range(5):
+            x = -A0 + 2.2 + (i + 0.5) * (2 * A0 - 4.4) / 6
+            y = -B0 + 2.2 + (j + 0.5) * (2 * B0 - 4.4) / 5
+            if abs(x) < 6.5 and abs(y) < 6.5:
                 continue
-            role = "Blush" if (i + j) % 2 == 0 else "Accent"
-            f.ball(role, 1.0, x, y, 0.45, scale=(1.9, 1.9, 0.35), segs=12)
-    # bullseye
-    for r, role, z in ((6.0, "Accent", 0.45), (4.4, "White", 0.55), (2.8, "Accent", 0.65), (1.3, "Gold", 0.75)):
+            if (abs(x) / A0) ** 4 + (abs(y) / B0) ** 4 > 0.75:
+                continue
+            f.ball("Blush" if (i + j) % 2 == 0 else "Accent", 0.9, x, y, FZ, scale=(1.8, 1.8, 0.35), segs=12)
+    for r, role, z in ((5.6, "Accent", FZ), (4.1, "White", FZ + 0.08), (2.6, "Accent", FZ + 0.16), (1.2, "Gold", FZ + 0.24)):
         f.cyl(role, r, 0.12, 0, 0, z, sides=32, bevel=0)
-    # a banner across the back on two striped poles
+    # the banner across the back, on striped poles standing behind the rim
+    yb = B1 + 1.9
     for sx in (-1, 1):
-        x = sx * (W / 2 - 4)
-        f.cyl("White", 0.3, 7.5, x, hy + 0.2, 0, sides=12)
+        x = sx * (A0 - 3)
+        f.cyl("White", 0.3, 7.5, x, yb, 0, sides=12)
         for z in (1.2, 3.0, 4.8):
-            f.cyl("Accent", 0.32, 0.6, x, hy + 0.2, z, sides=12, bevel=0)
-        f.ball("Gold", 0.5, x, hy + 0.2, 7.6, segs=12)
-    f.box("Accent", W - 8.6, 0.3, 2.2, 0, hy + 0.2, 5.0, bevel=0.1)
-    f.box("Gold", W - 8.6, 0.34, 0.3, 0, hy + 0.2, 4.9, bevel=0)
-    for k in range(7):
-        x = -(W - 9) / 2 + (k + 0.5) * (W - 9) / 7
-        f.ball("White", 0.45, x, hy + 0.2, 4.4, scale=(1, 0.5, 1), segs=8)
+            f.cyl("Accent", 0.32, 0.6, x, yb, z, sides=12, bevel=0)
+        f.ball("Gold", 0.5, x, yb, 7.6, segs=12)
+    f.box("Accent", 2 * A0 - 6.6, 0.3, 2.2, 0, yb, 5.0, bevel=0.1)
+    f.box("Gold", 2 * A0 - 6.6, 0.34, 0.3, 0, yb, 4.9, bevel=0)
+    for k in range(6):
+        x = -(2 * A0 - 7) / 2 + (k + 0.5) * (2 * A0 - 7) / 6
+        f.ball("White", 0.45, x, yb, 4.4, scale=(1, 0.5, 1), segs=8)
+
+
+def path_stone(bpy, kit):
+    """A stepping stone for the path from the street to the thrower (diameter 2.2): a soft
+    stage-colour pebble with a white rim."""
+    f = F(bpy, kit)
+    f.lathe("White", [(0, 0), (1.1, 0), (1.12, 0.08), (1.05, 0.16), (0, 0.16)], steps=28)
+    f.lathe("Accent", [(0, 0.12), (0.9, 0.12), (0.92, 0.2), (0.8, 0.27), (0, 0.29)], steps=28)
+
+
+def path_arrow(bpy, kit):
+    """A puffy arrow painted on the ground, pointing +X (2.6 long)."""
+    f = F(bpy, kit)
+    pts = [(-1.3, -0.4), (0.2, -0.4), (0.2, -0.95), (1.3, 0), (0.2, 0.95), (0.2, 0.4), (-1.3, 0.4)]
+    for role, grow, z0, z1 in (("White", 0.18, 0.0, 0.14), ("Accent", 0.0, 0.1, 0.24)):
+        cx = sum(p[0] for p in pts) / len(pts)
+        ring = []
+        for x, y in pts:
+            # push each point away from the centre for the white outline
+            dx, dy = x - cx, y
+            d = math.hypot(dx, dy) or 1
+            ring.append((x + dx / d * grow, y + dy / d * grow))
+        n = len(ring)
+        v = [(x, y, z0) for x, y in ring] + [(x, y, z1) for x, y in ring]
+        fc = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
+        for i in range(n):
+            j = (i + 1) % n
+            fc.append((i, j, n + j, n + i))
+        o = f.poly(role, v, fc)
+        tri = o.modifiers.new("tri", "TRIANGULATE")
+        f._apply(o)
+        bpy.ops.object.modifier_apply(modifier=tri.name)
 
 
 def thrower_base(bpy, kit):
@@ -170,4 +284,5 @@ def thrower_base(bpy, kit):
 
 
 BUILDERS = {"up_hood": up_hood, "up_gantry": up_gantry, "up_sprinkler": up_sprinkler, "up_portal": up_portal,
-            "hopper": hopper, "catch_mat": catch_mat, "thrower_base": thrower_base}
+            "hopper": hopper, "catch_mat": catch_mat, "thrower_base": thrower_base,
+            "path_stone": path_stone, "path_arrow": path_arrow}

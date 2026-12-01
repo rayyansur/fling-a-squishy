@@ -114,7 +114,7 @@ local function updateAim()
 		end
 	end
 	local p2: Vector2 = local2 or Vector2.new((fx.x0 + fx.x1) / 2, (fx.z0 + fx.z1) / 2)
-	aimLocal = Vector2.new(math.clamp(p2.X, fx.x0 + 3, fx.x1 - 3), math.clamp(p2.Y, fx.z0 + 3, fx.z1 - 3))
+	aimLocal = Vector2.new(math.clamp(p2.X, fx.x0 + Map.AimMargin, fx.x1 - Map.AimMargin), math.clamp(p2.Y, fx.z0 + Map.AimMargin, fx.z1 - Map.AimMargin))
 	if aimRing then
 		aimRing.CFrame = tcf * CFrame.new(aimLocal.X, 0.2, aimLocal.Y) * CFrame.Angles(0, 0, math.rad(90))
 	end

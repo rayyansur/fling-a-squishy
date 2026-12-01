@@ -17,6 +17,11 @@ local Sq = Config.Squishies
 
 local GRASS, GRASS_D, PATH, ROCK, ROCK_D, CREAM, INK, WHITE, STEEL_L = "#5CC95A", "#3E9E4A", "#F2D3A0", "#E0976A", "#B56F4E", "#FFF1DA", "#2B1B4A", "#FFFFFF", "#A9BAD6"
 
+local LAWN = "#6E9C56" -- the lawn round the catch bowl (the terrain's muted grass)
+-- the stepping-stone path from the street step to the thrower (yard-local x, z)
+local PATH_PTS = { { 0, 0.8 }, { 0, 4 }, { -21.5, 4 }, { -21.5, 14 } }
+local BUTTON_KEYS = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
+
 local ctx_assets = nil
 local decorate
 
@@ -297,11 +302,35 @@ return function(B, ctx)
 			yard:SetAttribute("Stage", k)
 			-- walkway, catch field with its kerb
 			box(yard, "Walkway", tcf, M.Field.x1 + 1, -0.4, 3, W - 1, 0.24, 13, PATH, "SmoothPlastic")
-			local field = box(yard, "Field", tcf, M.Field.x0, -0.4, M.Field.z0, M.Field.x1, 0.22, M.Field.z1, GRASS_D, "SmoothPlastic")
+			local field = box(yard, "Field", tcf, M.Field.x0, -0.4, M.Field.z0, M.Field.x1, 0.22, M.Field.z1, LAWN, "Grass")
 			field:SetAttribute("CatchField", k)
-			-- the catch mat: a quilted cushion in the stage's colour with a padded rim and pennants
+			-- the catch bowl: a padded bowl in the stage's colour (throws land on its flat floor:
+			-- Map.AimMargin keeps aims inside it), lawn round it
 			local fcx, fcz = (M.Field.x0 + M.Field.x1) / 2, (M.Field.z0 + M.Field.z1) / 2
-			Line.art(yard, "catch_mat", tcf * CF.new(fcx, 0.2, fcz), { (M.Field.x1 - M.Field.x0 + 2) / 36, 1, (M.Field.z1 - M.Field.z0 + 2) / 32 }, st.color)
+			Line.art(yard, "catch_mat", tcf * CF.new(fcx, 0.2, fcz), M.BowlScale, st.color)
+			-- the way in: stage-colour stepping stones from the street to the thrower, and an
+			-- arrow on the lawn pointing from the thrower into the bowl
+			local btnSpots = {}
+			for _, key in BUTTON_KEYS do
+				table.insert(btnSpots, M.buttonSpot(k, key))
+			end
+			local function stone(x, z)
+				for _, b in btnSpots do
+					if (b[1] - x) ^ 2 + (b[2] - z) ^ 2 < 3.6 ^ 2 then
+						return
+					end
+				end
+				Line.art(yard, "path_stone", tcf * CF.new(x, 0.23, z) * CF.Angles(0, (x * 37 + z * 11) % 6.28, 0), 0.9, st.color)
+			end
+			for j = 1, #PATH_PTS - 1 do
+				local a, b = PATH_PTS[j], PATH_PTS[j + 1]
+				local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+				local n = math.max(1, math.floor(len / 2.6 + 0.5))
+				for i = (if j == 1 then 0 else 1), n do
+					stone(a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n)
+				end
+			end
+			Line.art(yard, "path_arrow", tcf * CF.new(M.Field.x1 - 0.4, 0.22, M.ThrowPoint[2]) * CF.Angles(0, math.pi, 0), 1.2, st.color)
 			-- from stage 2 up the machine area is a paved factory floor with safety lines
 			if k >= 2 then
 				box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, 13, W - 2, 0.26, M.TerraceDepth - 2, STEEL_L, "Concrete")

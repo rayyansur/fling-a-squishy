@@ -2835,48 +2835,48 @@
  "catch_mat": {
   "base": [
    0.0,
-   -1.235,
-   0.0
+   -0.875,
+   0.475
   ],
   "parts": [
    {
     "color": "#FFF1DA",
     "material": null,
     "name": "Cream",
-    "tris": 108
-   },
-   {
-    "color": "#BBBBBB",
-    "material": null,
-    "name": "Accent",
-    "tris": 2620
-   },
-   {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 1268
-   },
-   {
-    "color": "#FFD23F",
-    "material": null,
-    "name": "Gold",
-    "tris": 856
+    "tris": 256
    },
    {
     "color": "#FF9EC7",
     "material": null,
     "name": "Blush",
-    "tris": 1440
+    "tris": 1336
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 3652
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 2612
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 1048
    }
   ],
-  "sha256": "bf31045a0be24c52a0964961f75331e2ebd2ad16533dee69f0f38088f5598eec",
+  "sha256": "9e57364227ecfdf3d292a28fea013c3b039cfa67f6e812a277d8de935c663804",
   "size": [
-   37.585,
-   9.335,
-   33.585
+   33.7,
+   8.975,
+   30.65
   ],
-  "tris": 6292
+  "tris": 8904
  },
  "cloud": {
   "parts": [
@@ -4527,6 +4527,62 @@
    2.04
   ],
   "tris": 1032
+ },
+ "path_arrow": {
+  "base": [
+   0.0044,
+   0.0,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 24
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 24
+   }
+  ],
+  "sha256": "c65193bc3aa804b123626363d7e281e2a007b38707017576df6cf3e920827590",
+  "size": [
+   2.9512,
+   0.24,
+   2.2461
+  ],
+  "tris": 48
+ },
+ "path_stone": {
+  "base": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 224
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 224
+   }
+  ],
+  "sha256": "fe54ba1bb2964412798cd124da6d218b031803927b337702b176514466bed6f1",
+  "size": [
+   2.24,
+   0.29,
+   2.24
+  ],
+  "tris": 448
  },
  "rainbow_arch": {
   "parts": [
@@ -6250,101 +6306,173 @@
  "up_gantry": {
   "base": [
    0.0,
-   -1.2,
+   -1.0,
    0.0
   ],
   "parts": [
-   {
-    "color": "#BBBBBB",
-    "material": null,
-    "name": "Accent",
-    "tris": 620
-   },
-   {
-    "color": "#A9BAD6",
-    "material": null,
-    "name": "SteelLight",
-    "tris": 1056
-   },
    {
     "color": "#5E6F94",
     "material": null,
     "name": "Steel",
-    "tris": 248
-   }
-  ],
-  "sha256": "f9055e2f43c8e30416cbdd702c49ba6fb4e2b0c5054f332b2fe68033671687de",
-  "size": [
-   3.2,
-   5.65,
-   11.0
-  ],
-  "tris": 1924
- },
- "up_hood": {
-  "base": [
-   0.0,
-   0.0,
-   0.0
-  ],
-  "parts": [
+    "tris": 448
+   },
    {
-    "color": "#A9BAD6",
+    "color": "#FFFFFF",
     "material": null,
-    "name": "SteelLight",
-    "tris": 196
+    "name": "White",
+    "tris": 368
    },
    {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 764
-   },
-   {
-    "color": "#FFF1DA",
-    "material": null,
-    "name": "Cream",
-    "tris": 480
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 5040
-   }
-  ],
-  "sha256": "e5df686dfff6ee904b079aa1ec5cfba4c207eb0f5751c33eec708c2b0d3a7d3b",
-  "size": [
-   3.35,
-   7.0,
-   10.6
-  ],
-  "tris": 6480
- },
- "up_portal": {
-  "base": [
-   0.115,
-   -5.85,
-   0.0
-  ],
-  "parts": [
-   {
-    "color": "#BBBBBB",
-    "material": null,
-    "name": "Accent",
-    "tris": 1120
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 640
+    "tris": 1164
    },
    {
     "color": "#FFD23F",
     "material": null,
     "name": "Gold",
-    "tris": 3834
+    "tris": 336
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 336
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 12
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 120
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 124
+   }
+  ],
+  "sha256": "90ffcfc0f7e3bc82d04e396ee9407927bde4e497a5c02c1bb5fcf37338f2fad5",
+  "size": [
+   3.16,
+   12.17,
+   9.4
+  ],
+  "tris": 2908
+ },
+ "up_hood": {
+  "base": [
+   0.0,
+   -1.0,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#5E6F94",
+    "material": null,
+    "name": "Steel",
+    "tris": 388
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 808
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 636
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 184
+   },
+   {
+    "color": "#BFE8FF",
+    "material": "Glass",
+    "name": "Glass",
+    "tris": 184
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 872
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 360
+   },
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 360
+   }
+  ],
+  "sha256": "b09bb846097e14a39bfe94dde966ebbfdf122b5d43b1a64fe83a438354a52dc0",
+  "size": [
+   2.8,
+   10.6996,
+   9.94
+  ],
+  "tris": 3816
+ },
+ "up_portal": {
+  "base": [
+   0.0,
+   -1.0,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 280
+   },
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 768
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 1236
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 1858
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 260
    },
    {
     "color": "#A9BAD6",
@@ -6353,13 +6481,13 @@
     "tris": 156
    }
   ],
-  "sha256": "02c89588f74833183ce0769b250b79a34291ef33990a7b02b83cf01ca33b6c29",
+  "sha256": "f65bb87b3a1d218dcf671484bc83732dcaa4761b33b4f340af521b31837ee566",
   "size": [
-   1.83,
-   13.4119,
-   11.7
+   2.0303,
+   10.3514,
+   9.8
   ],
-  "tris": 5750
+  "tris": 4558
  },
  "up_sprinkler": {
   "base": [

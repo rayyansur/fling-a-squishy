@@ -36,6 +36,8 @@ M.WallHeight = 34
 
 -- terrace-local layout (x, z); y = 0 is the terrace floor
 M.Field = { x0 = -60, x1 = -24, z0 = 4, z1 = 36 } -- catch field (meadow), left side
+M.AimMargin = 5.5 -- throws land at least this far inside the field: on the catch bowl's flat floor
+M.BowlScale = 0.95 -- the catch bowl model's scale (art/models/_line.py catch_mat)
 M.ThrowPoint = { -17, 20 } -- the thrower stands here, facing the field (-X)
 M.Hopper = { -9, 20 }
 M.BeltZ = 20 -- where every line starts: the hopper's chute

@@ -241,50 +241,23 @@ function Line.upgrader(B, parent, at, tier, accent, sc, width, lift)
 	local m = B.model(parent, "Upgrader")
 	root(B, m, at)
 	local CF = B.CF
-	local s = math.min(sc, 1.9)
-	local half = width / 2 + 1.5
 	local top = lift + BELT_TOP
-	local size = width - 1.6
-	local h
-	if tier == 1 then
-		local kz = half / 4.5
-		local ky = math.max(kz, (size * 0.95 + 1) / 4.5)
-		art(m, "up_hood", at * CF.new(0, top, 0), { s, ky, kz }, accent)
-		for _, z in { -1, 1 } do
-			local zz = z * (4.85 * kz)
-			ycyl(B, m, "Post", at, 0, top / 2, zz, 1.2 * s, top, STEEL)
-			ycyl(B, m, "PostFoot", at, 0, 0.2, zz, 1.8 * s, 0.4, STEEL_D, ghost())
+	-- one uniform scale: the inside (6 wide) clears the belt, the legs (at +-3.9) stay close to it
+	local s = math.clamp((width + 1.4) / 6, 0.9, (width / 2 + 2.4) / 3.9)
+	art(m, ({ "up_hood", "up_gantry", "up_portal" })[tier], at * CF.new(0, top, 0), s, accent)
+	-- round posts from the floor up into the legs (which reach 1 below the belt top)
+	local legBottom = top - 1.0 * s
+	for _, z in { -1, 1 } do
+		local zz = z * 3.9 * s
+		if legBottom > 0.1 then
+			ycyl(B, m, "Post", at, 0, (legBottom + 0.3) / 2, zz, 0.95 * s, legBottom + 0.3, STEEL)
 		end
-		h = 4.5 * ky
-	elseif tier == 2 then
-		h = math.max((4.4 + 1.4) * s, size * 0.95 + 2)
-		local post = 1.2 * s
-		art(m, "up_gantry", at * CF.new(0, top + h, 0), { s, s, (half * 2 + post) / 11 }, accent)
-		for _, z in { -half, half } do
-			ycyl(B, m, "Post", at, 0, (top + h) / 2, z, post, top + h, STEEL)
-			ycyl(B, m, "PostFoot", at, 0, 0.3, z, post + 0.8, 0.6, STEEL_D)
-			ycyl(B, m, "PostCap", at, 0, top + h - 0.1, z, post + 0.4, 0.4, accent, ghost())
-		end
-		art(m, "up_sprinkler", at * CF.new(0, top + h - 1.5, 0) * CF.Angles(0, 0, math.rad(90)), { 1, half / 3.4, half / 3.4 }, accent, { Spin = 5 })
-	else
-		local r = math.max(half + 0.6, size * 0.6 + 1.2)
-		local k = r / 5.1
-		local cy = top + r + 0.3
-		art(m, "up_portal", at * CF.new(0, cy, 0), k, accent)
-		for _, z in { -1, 1 } do
-			local zz = z * (r + 0.75 * k)
-			ycyl(B, m, "Plinth", at, 0, cy / 2, zz, 1.6 * s, cy, STEEL)
-			ycyl(B, m, "PlinthFoot", at, 0, 0.3, zz, 2.4 * s, 0.6, STEEL_D)
-		end
-		h = r * 2 + 0.3
+		ycyl(B, m, "PostFoot", at, 0, 0.2, zz, 1.7 * s, 0.4, STEEL_D, ghost())
 	end
-	-- the multiplier plaque, on the side facing the street
-	local plaque = P(B, m, "Plaque", at, 0, top + h * 0.5, -(half + 1.4), 3.3, 1.65, 0.12, WHITE, nil, ghost({ rot = B.CF.Angles(0, math.pi, 0) }))
-	B.surface(plaque, "Back", {
-		name = "Mult",
-		ppu = 50,
-		labels = { { name = "Text", text = "x" .. ({ "1.5", "2", "3" })[tier], font = "FredokaOne", color = INK, wrap = true } },
-	})
+	if tier == 2 then
+		art(m, "up_sprinkler", at * CF.new(0, top + 4.55 * s, 0) * CF.Angles(0, 0, math.rad(90)), s * 0.95, accent, { Spin = 5 })
+	end
+	-- (no multiplier sign: the buy button says what it does)
 	local glow = P(B, m, "PassGlow", at, 0, top + 0.9, 0, 1.2, 1.2, width, LEMON, "Neon", ghost({ t = 1 }))
 	glow:SetAttribute("PassGlow", true)
 	return m
@@ -431,6 +404,15 @@ function Line.squeezer(B, parent, at, k, tier, accent, sc, size, b)
 	end
 	local top = PLATE_TOP + (artTop("sqz" .. k .. "_frame") - PLATE_TOP) * f
 	extras(B, m, at, tier, b, h1 * f, top, accent, k == 4 or k == 6)
+	-- later stages are grander: the stage's own lamps stand at the plinth's corners (two from
+	-- stage 3, four from stage 6), taller each stage
+	if k >= 3 then
+		local corners = if k >= 6 then { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } else { { -1, -1 }, { 1, -1 } }
+		local d = b / 2 + 2.6 -- clear of the side gears and the tank
+		for _, c in corners do
+			art(m, "d_lamp" .. k, at * CF.new(c[1] * d, 0, c[2] * d), 1 + k * 0.08, accent)
+		end
+	end
 	m:SetAttribute("Family", k)
 	return m
 end

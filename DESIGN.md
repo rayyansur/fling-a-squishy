@@ -283,6 +283,16 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   when bought. Each yard gets about 60 Blender props (`_decor.py`): its own lamp and plant, a
   fountain, flowerbeds, flowers, bushes, rocks, benches, picnic tables, a cart, crates, barrels,
   planters, a signpost and picket fences, scattered on free ground (`10_plots.luau` `decorate`).
+- **Critic round 3** (2026-12-01, "implement all of them", "remove the 2x sign, show it when
+  buying"): stage-colour stepping stones lead from each yard's street step to the thrower, with an
+  arrow on the lawn pointing into the catch field. The catch field is a padded bowl (flat quilted
+  floor with a bullseye, a soft bank up to a striped inflatable rim), about 15% smaller, on lawn;
+  throws land on its floor (`Map.AimMargin`). Terrain grass is a softer, muted green so stage
+  colours and machines stand out. Upgraders are whole Blender machines (steam boiler towers with
+  portholes and stacks, a candy-striped sprinkler gantry with a domed tank, a column-and-arch glaze
+  gate) with no multiplier sign: the buy button's hologram says what it does ("x2 value") above
+  the price. From stage 3 the stage's lamps stand round the squeezer (four from stage 6, taller
+  each stage), so later stages read grander.
 - **Animations** (`generate_animation` → `Kit.Anims`): power-throw wind-up + release, cheer
   (stage unlock), net pull.
 
