@@ -122,6 +122,16 @@ part budget safe (about 1,900 parts per fully built plot) while the server still
 - **Squeezer:** 5 tiers per stage, each a new, bigger model (×1, ×2, ×4, ×8, ×16 value, and
   faster). The slam is the payoff: squelch, goo splat, "+$" pop.
 - Throughput = min(catch rate, belt rate, squeezer rate), so every part is worth upgrading.
+- **Every line is its own shape** (Rayyan 2026-12-01: "they're all straight ... looks SLOP"): each
+  stage's belt follows its own route through the yard (hook, U-turn, zig-zag, hump bridge, C,
+  raised loop, N, big sweep; `Config/Map.Lines`), with spinning turntables on the corners, legs
+  under raised runs, chevrons that run with the flow, and the buy buttons placed clear of it.
+  Upgraders sit on straight flat runs: tier 1 a hood tunnel, tier 2 a gantry with spinning
+  sprinklers, tier 3 a portal ring; squishies sparkle as they pass. Each stage's squeezer is its own
+  machine family (steam press, waffle iron, boba plunger, mochi mallet, gummy roller, cloud
+  wringer, crystal jaw crusher, galaxy press); each tier adds gears, tanks, chimneys, a star.
+  Every press winds up, strikes hard as the squishy sits on the plate, holds, and eases back;
+  the squishy squashes flat, then squelch, goo, steam and "+$" (`Client/Works`).
 - Squishies on belts are drawn by each client from the server's flow (seed + start time on server
   time, HANDBOOK section 2 "Moving things without network traffic"); the server only pays.
 
@@ -229,9 +239,14 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   runs half way between neighbouring plots, from the avenue's verge up the valley into the
   mountains, following the ground. The outer plots are closed by the mountains. The avenue is
   open, so you can still walk to anyone's arch.
+- **Round 3 (2026-12-01, "still looks unnatural"):** the hill is a smooth rounded mound (a
+  cosine bell with a lobed outline, softly swelling grass, the back falling faster), with rounded
+  hills at the edge instead of sharp peaks. Grass and leafy turf, earth and rock only where steep;
+  no snow.
 - **The road you build** ("a path along it that u slowly make as you go through all the
-  factories"): the 8 factory yards are cut into the hill one above the other, each with a street
-  along its front. The road climbs beside each yard to the next street, switching sides every
+  factories"): the 8 factory yards are cut into the hill one above the other, each offset sideways
+  and turned a few degrees so the climb winds, each with a street along its front. The road climbs
+  beside each yard to the next street, switching sides every
   stage, so it winds up the hill past every factory. Buying a stage's gate button (on the street
   where the road climbs) builds the next stretch: the pieces drop into place one after another
   with dust puffs. Until then, road-works cones wait there and "LOCKED: <stage>" floats over the
@@ -247,9 +262,15 @@ Rayyan confirmed 2026-11-30), and a Settings toggle turns them off.
   driveways are sunk 1.2 studs into the ground so their slabs never z-fight it.
 - **Models** (Blender): scripted for parametric pieces (belts, pipes, hoppers, presses, rollers,
   terraces, cliffs, stairs, gates, buttons, buildings); **sourced** (CC0/CC-BY, `art/sources/`) for
-  the 8 squishy base shapes, the hero throwers (catapult, cannon, trebuchet, rocket) and organic
+  the hero throwers (catapult, cannon, trebuchet, rocket) and organic
   scenery (trees, bamboo, blossoms, clouds, crystals), then recoloured to the palette. Faces are
   scripted on top. Old v1 models stay only where reused (clouds, jelly pad).
+- **Squishies** (2026-12-01, "make them look better"): one smooth Blender model per type
+  (`art/models/sq_<type>.py`: soft bao with pleats and a twist, butter block with a melting pat,
+  glossy pearl with syrup, slumped daifuku with a blossom, gummy bear, puffy cloud, cut gem with a
+  gold band, ringed planet), the same face ray-cast onto each (ink eyes with shines, blush, a
+  small smile). "Body" and "Accent" are recoloured per subtype; the client squashes and stretches
+  them about their base keeping their volume. Until CI uploads them the part-built shapes stand in.
 - **Animations** (`generate_animation` → `Kit.Anims`): power-throw wind-up + release, cheer
   (stage unlock), net pull.
 
@@ -280,6 +301,9 @@ Friendly and sparse; the factory is the show.
   edge walls counted.
 - Buttons: buying deducts once, refuses when broke, reveals the next buttons; touching someone
   else's button does nothing.
+- Lines: each stage's route differs and turns; upgraders on flat straight runs; no button on a
+  belt; every squeezer tier has a Motion with moving parts; the yards wind up the hill; every
+  squishy type has a template.
 - Thrower prompt: HoldDuration 0.5, Style Custom, on every thrower; level-up through the real
   remote path.
 - Save: a fresh profile in the new `FAS_Factory_v1` store has every default field.

@@ -1839,6 +1839,388 @@
   ],
   "tris": 400
  },
+ "sq_boba": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 840
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 912
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 416
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "24b351f5e492495e5e0a262f4f61b9bccd02b6a66d8d71f93c39493b2f85b4a3",
+  "size": [
+   2.0,
+   1.92,
+   2.0
+  ],
+  "tris": 3288
+ },
+ "sq_butter": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 1728
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 1112
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 296
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "6acbd8a80ad0c962b12eef1598353073fe964bee4cbf0ad15f4e9d49b4783a8b",
+  "size": [
+   2.0475,
+   1.2156,
+   1.657
+  ],
+  "tris": 4256
+ },
+ "sq_cloud": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 2640
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 396
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 296
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "7db291d75ce9ff6cbdd3dd0572b3bfe69f612d710643d4ede930adf025e659fe",
+  "size": [
+   2.2496,
+   1.8124,
+   1.2784
+  ],
+  "tris": 4452
+ },
+ "sq_crystal": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 48
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 32
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 296
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "e534d6021202d7cb9dbf225f5d86428f97b6bf7338b28d821e4b974853463461",
+  "size": [
+   2.06,
+   1.56,
+   1.6892
+  ],
+  "tris": 1496
+ },
+ "sq_dumpling": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 1904
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 480
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 296
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "73b28055d70020bea11ca4f74ba58bac4e49c58cccb1f47c1a3129631dc49a50",
+  "size": [
+   2.0557,
+   1.5115,
+   2.0623
+  ],
+  "tris": 3800
+ },
+ "sq_galaxy": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 840
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 736
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 296
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "f06788a724c5e73605df348b23bb080ec6b10e50a54957046e0513179cc41122",
+  "size": [
+   2.4727,
+   1.8,
+   2.5228
+  ],
+  "tris": 2992
+ },
+ "sq_gummy": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 2768
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 420
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 296
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "3bbb40337398bca81f064747d03a22f18e61d4d18434aeb40ff1ecdf587c64b2",
+  "size": [
+   1.8797,
+   2.196,
+   1.3274
+  ],
+  "tris": 4604
+ },
+ "sq_mochi": {
+  "parts": [
+   {
+    "color": "#E8E8E8",
+    "material": "SmoothPlastic",
+    "name": "Body",
+    "tris": 1624
+   },
+   {
+    "color": "#BBBBBB",
+    "material": "SmoothPlastic",
+    "name": "Accent",
+    "tris": 600
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Pollen",
+    "tris": 100
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Eyes",
+    "tris": 392
+   },
+   {
+    "color": "#FFFFFF",
+    "material": "SmoothPlastic",
+    "name": "Shine",
+    "tris": 296
+   },
+   {
+    "color": "#FF9EC7",
+    "material": "SmoothPlastic",
+    "name": "Blush",
+    "tris": 280
+   },
+   {
+    "color": "#2B1B4A",
+    "material": "SmoothPlastic",
+    "name": "Mouth",
+    "tris": 448
+   }
+  ],
+  "sha256": "1133b3aae1c16eb874fd8d4006d79f0dad6abd833e6bbf87f9c0b1ac2f22fce0",
+  "size": [
+   2.2096,
+   1.1786,
+   2.2135
+  ],
+  "tris": 3740
+ },
  "star_topper": {
   "parts": [
    {

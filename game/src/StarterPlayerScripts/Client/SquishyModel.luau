@@ -1,7 +1,9 @@
 --!strict
--- Client-only squishy visuals: soft round shapes per type (dumpling, butter block, pearl, mochi,
--- gummy bear, cloud, gem, planet), the same face on every one (two ink eyes with a white dot,
--- blush). Anchored, no collisions, no shadows: belts and fields draw many of these.
+-- Client-only squishy visuals: one smooth Blender model per type (ReplicatedStorage.Assets.
+-- Squishies, art/models/sq_<type>.py) with the same face on every one, its "Body" and "Accent"
+-- recoloured per subtype and scaled to the type's size. Until a model is uploaded the old
+-- part-built shape stands in. Anchored, no collisions, no shadows: belts and fields draw many.
+-- place() squashes and stretches them (volume kept) about their base.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -49,12 +51,108 @@ local function blob(m: Model, name: string, d: number, scale: Vector3, cf: CFram
 	return p
 end
 
+-- the uploaded template for a type, if CI has uploaded it (not a placeholder)
+local function template(typeId: string): Model?
+	local a = ReplicatedStorage:FindFirstChild("Assets")
+	local f = a and a:FindFirstChild("Squishies")
+	local m = f and f:FindFirstChild(typeId)
+	if not m or m:FindFirstChild("Placeholder") or not m:FindFirstChildWhichIsA("MeshPart") then
+		return nil
+	end
+	return m :: Model
+end
+
+type Rest = { part: BasePart, size: Vector3, off: CFrame }
+type Data = { rest: { Rest }, root: BasePart, last: number, d: number }
+local data: { [Model]: Data } = setmetatable({}, { __mode = "k" }) :: any
+
+local function remember(m: Model, root: BasePart, d: number)
+	local rest = {}
+	local inv = root.CFrame:Inverse()
+	for _, c in m:GetChildren() do
+		if c:IsA("BasePart") and c ~= root then
+			table.insert(rest, { part = c, size = c.Size, off = inv * c.CFrame })
+		end
+	end
+	data[m] = { rest = rest, root = root, last = 1, d = d }
+end
+
+-- put a squishy at `cf` (its centre), squashed by `squash` (1 = round, < 1 flattened, > 1
+-- stretched; the base stays on the ground)
+function SquishyModel.place(m: Model, cf: CFrame, squash: number, _size: number?)
+	local dd = data[m]
+	if not dd then
+		m:PivotTo(cf)
+		return
+	end
+	if math.abs(squash - 1) < 0.004 and math.abs(dd.last - 1) < 0.004 then
+		m:PivotTo(cf)
+		return
+	end
+	dd.last = squash
+	local k = 1 / math.sqrt(math.max(squash, 0.05))
+	local yb = -0.36 * dd.d
+	dd.root.CFrame = cf
+	for _, r in dd.rest do
+		local o = r.off.Position
+		local pos = Vector3.new(o.X * k, (o.Y - yb) * squash + yb, o.Z * k)
+		r.part.Size = Vector3.new(r.size.X * k, r.size.Y * squash, r.size.Z * k)
+		r.part.CFrame = cf * CFrame.new(pos) * r.off.Rotation
+	end
+end
+
+-- from the uploaded model: clone its meshes, recolour, scale to d studs wide
+local function fromTemplate(t: Model, sub: any, d: number): Model
+	local m = Instance.new("Model")
+	m.Name = "Squishy"
+	m:SetAttribute("Sub", sub.id)
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(0.2, 0.2, 0.2)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.CFrame = CFrame.new()
+	root.Parent = m
+	local f = d / 2 -- templates are about 2 studs wide
+	local base = CFrame.new(0, -0.36 * d, 0) -- the template's pivot is its base centre
+	local tpivot = t:GetPivot():Inverse()
+	for _, c in t:GetChildren() do
+		if c:IsA("BasePart") and c.Name ~= "Pin" then
+			local p = c:Clone()
+			local off = tpivot * c.CFrame
+			p.Size = c.Size * f
+			p.CFrame = base * CFrame.new(off.Position * f) * off.Rotation
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			if p.Name == "Body" then
+				p.Color = Color3.fromHex(sub.color)
+			elseif p.Name == "Accent" then
+				p.Color = Color3.fromHex(sub.accent)
+			end
+			p.Parent = m
+		end
+	end
+	m.PrimaryPart = root
+	remember(m, root, d)
+	return m
+end
+
 -- build a squishy for a subtype id; size in studs (giant already applied)
 function SquishyModel.new(subId: string, size: number?): Model
 	local k = stageOfSub[subId] or 1
 	local t = S.Types[k]
 	local sub = S.ById[subId] or t.subs[1]
 	local d = size or t.size
+	local tm = template(t.id)
+	if tm then
+		return fromTemplate(tm, sub, d)
+	end
 	local body = Color3.fromHex(sub.color)
 	local accent = Color3.fromHex(sub.accent)
 	local m = Instance.new("Model")

@@ -19,8 +19,8 @@ local MARGIN = 160 -- terrain past the invisible edge (the mountains)
 
 -- natural greens and earth (DESIGN "Map": a real-looking hill)
 local COLORS = {
-	[Enum.Material.Grass] = "#79B54E",
-	[Enum.Material.LeafyGrass] = "#62A043",
+	[Enum.Material.Grass] = "#6FB548",
+	[Enum.Material.LeafyGrass] = "#5EA640",
 	[Enum.Material.Rock] = "#9C948B",
 	[Enum.Material.Snow] = "#F3F7FF",
 	[Enum.Material.Ground] = "#8F7353",
@@ -69,19 +69,9 @@ function Terrain.build(yield: boolean?)
 	end
 
 	local sample = plotGrid()
-	-- height, is it edge mountain, how much it is a cut (yards, roads, the avenue)
+	-- height, is it edge hill, how much it is a cut (yards, roads, the avenue)
 	local function height(x: number, z: number): (number, boolean, number)
-		local edge = Hill.edgeHeight(x, z)
-		local hp, worked = Hill.plotBlend(x, z, sample)
-		local h = edge
-		if hp and (hp >= edge or edge < 1) then -- (the road beds sit below a flat valley floor)
-			h = hp
-		else
-			worked = 0
-		end
-		local mtn = edge > 1 and h == edge
-		local hv, wv = Hill.valleyCut(x, z, h)
-		return hv, mtn, math.max(worked, wv)
+		return Hill.sample(x, z, sample)
 	end
 
 	local hx = Map.WorldHalf[1] + MARGIN
@@ -90,7 +80,7 @@ function Terrain.build(yield: boolean?)
 	local wz0 = -math.ceil(hz / (RES * CHUNK)) * RES * CHUNK
 	local cx = math.ceil(2 * -wx0 / (RES * CHUNK))
 	local cz = math.ceil(2 * -wz0 / (RES * CHUNK))
-	local Air, Grass, Leafy, Rock, Snow, Ground = Enum.Material.Air, Enum.Material.Grass, Enum.Material.LeafyGrass, Enum.Material.Rock, Enum.Material.Snow, Enum.Material.Ground
+	local Air, Grass, Leafy, Rock, Ground = Enum.Material.Air, Enum.Material.Grass, Enum.Material.LeafyGrass, Enum.Material.Rock, Enum.Material.Ground
 
 	for ci = 0, cx - 1 do
 		for cj = 0, cz - 1 do
@@ -133,24 +123,19 @@ function Terrain.build(yield: boolean?)
 						math.abs(hs[i + 1][j + 2] - hs[i + 1][j])
 					) / (2 * RES)
 					local wx, wz = x0 + (i - 1) * RES + RES / 2, z0 + (j - 1) * RES + RES / 2
-					-- patchy, like a real meadow: grass, leafy turf, bare earth on steep ground, rock
-					-- on cliffs and outcrops, snow on the high peaks
-					local patch = Hill.fbm(wx, wz, 45, 3, 4.2)
+					-- like a real green hill: grass everywhere, big soft patches of leafy turf (fields
+					-- of a slightly different green), bare earth only on steep cut banks, rock only on
+					-- real cliffs; plain turf under the yards and roads
+					local patch = Hill.fbm(wx, wz, 120, 2, 4.2)
 					local mat = Grass
 					if wk[i + 1][j + 1] > 0.5 then
-						mat = Leafy -- yards, streets and the avenue: plain turf (no grass blades) under the slabs
-					elseif wk[i + 1][j + 1] > 0.05 and slope < 1.5 then
-						mat = if patch > 0 then Leafy else Grass -- the banks around the cuts: grassed over
-					elseif mtn[i + 1][j + 1] and h > 150 + patch * 30 then
-						mat = Snow
-					elseif slope > 1.25 + patch * 0.2 or (slope > 0.6 and patch > 0.5) then
-						mat = Rock
-					elseif slope > 0.95 + patch * 0.15 then
-						mat = Ground
-					elseif patch > 0.2 then
 						mat = Leafy
-					elseif patch < -0.6 and slope > 0.25 then
+					elseif slope > 2.2 then
+						mat = Rock
+					elseif slope > 1.5 then
 						mat = Ground
+					elseif patch > 0.25 then
+						mat = Leafy
 					end
 					for y = 1, ny do
 						local yb = Y_MIN + (y - 1) * RES

@@ -7,6 +7,7 @@
 -- generic buy button template.
 local Shared = require("./lib/Shared")
 local Machines = require("./lib/Machines")
+local Line = require("./lib/Line")
 local Config = Shared("Config")
 local FM = Shared("Util/FactoryMath")
 local Hill = Shared("Util/Hill")
@@ -143,25 +144,37 @@ return function(B, ctx)
 				local gate = B.model(plot, "Gate" .. k)
 				gate:SetAttribute("GateFor", FM.id(k, "gate"))
 				order = 0
-				local s, x0, x1, z0, z1 = Hill.ramp(k)
-				local xc = (x0 + x1) / 2
+				local s = M.rampSide(k)
+				local ax, ay, az, bx, by, bz = M.rampEnds(k)
+				-- the climb: a straight road from street k to street k+1 (plot-local), in pieces
 				local n = 8
-				local seg = (z1 - z0) / n
-				local ang = math.atan2(M.TerraceRise, z1 - z0)
-				local yk = M.yardY(k)
+				local dx, dy, dz = bx - ax, by - ay, bz - az
+				local flat = math.sqrt(dx * dx + dz * dz)
+				local yaw = math.atan2(dx, dz)
+				local ang = math.atan2(dy, flat)
+				local seg = flat / n
+				local width = M.RampHalf * 2
 				for j = 0, n - 1 do
-					local zl = M.yardZ(k) + 0 + (j + 0.5) * seg -- plot-local z
-					local y = Hill.rampY(k, zl) - yk
-					local len = seg / math.cos(ang) + 0.1
-					roadPiece(gate, tcf * CF.new(xc, y, zl - M.yardZ(k)) * CF.Angles(-ang, 0, 0), len, x1 - x0, true)
+					local u = (j + 0.5) / n
+					local cf = pcf * CF.new(ax + dx * u, ay + dy * u, az + dz * u) * CF.Angles(0, yaw, 0) * CF.Angles(-ang, 0, 0)
+					roadPiece(gate, cf, seg / math.cos(ang) + 0.1, width, true)
+				end
+				-- round pads where the climb meets each street (a hair above the road, so the
+				-- angled ends never show a gap)
+				for _, e in { { ax, ay, az }, { bx, by, bz } } do
+					order += 1
+					local pad = B.part(gate, { name = "Road", shape = "Cylinder", size = V3.new(1.3, width + 2, width + 2), cf = pcf * CF.new(e[1], e[2] - 0.5, e[3]) * CF.Angles(0, 0, math.rad(90)), color = PATH, mat = "SmoothPlastic" })
+					pad:SetAttribute("OpenT", 0)
+					pad:SetAttribute("BuildOrder", order)
 				end
 				street(gate, k + 1, true, s)
 				-- road works waiting at the foot of the climb: cones and a striped barrier
-				local foot = tcf * CF.new(xc, 0, 1.5)
-				local bar = B.part(gate, { name = "WorksBarrier", size = V3.new(x1 - x0 - 2, 1.2, 0.4), cf = foot * CF.new(0, 2.2, 0), color = "#FF8A3D", mat = "SmoothPlastic", cc = false })
+				local foot = pcf * CF.new(ax + dx * 0.04, ay + 0.05, az + dz * 0.04) * CF.Angles(0, yaw, 0)
+				local bw = width - 2
+				local bar = B.part(gate, { name = "WorksBarrier", size = V3.new(bw, 1.2, 0.4), cf = foot * CF.new(0, 2.2, 0), color = "#FF8A3D", mat = "SmoothPlastic", cc = false })
 				bar:SetAttribute("ShutT", 0)
-				for _, dx in { -(x1 - x0) / 2 + 1.5, (x1 - x0) / 2 - 1.5 } do
-					local cone = B.part(gate, { name = "Cone", size = V3.new(1.4, 2.6, 1.4), cf = foot * CF.new(dx, 1.3, 0), color = "#FF8A3D", mat = "SmoothPlastic", cc = false })
+				for _, ox in { -bw / 2 + 0.5, bw / 2 - 0.5 } do
+					local cone = B.part(gate, { name = "Cone", size = V3.new(1.4, 2.6, 1.4), cf = foot * CF.new(ox, 1.3, 0), color = "#FF8A3D", mat = "SmoothPlastic", cc = false })
 					cone:SetAttribute("ShutT", 0)
 				end
 				-- "LOCKED" over the next yard
@@ -171,7 +184,6 @@ return function(B, ctx)
 				lock:SetAttribute("Holo", "LOCKED: " .. nxt.name)
 				lock:SetAttribute("HoloColor", nxt.color)
 				lock:SetAttribute("HoloSize", 1.4)
-				_ = s
 			end
 		end
 
@@ -186,8 +198,13 @@ return function(B, ctx)
 			local z = -20 + rand() * (M.yardZ(M.TerraceCount) + 260)
 			local wood = Hill.fbm(x + 900, z, 90, 2, 6.6)
 			if wood > 0.05 and not Hill.isWorked(x, z, 9) then
-				local h = hAt(x, z)
-				local slope = math.max(math.abs(hAt(x + 3, z) - hAt(x - 3, z)), math.abs(hAt(x, z + 3) - hAt(x, z - 3))) / 6
+				-- the ground where the terrain really is (neighbouring hills and the edge included)
+				local function gh(lx, lz)
+					local w = pcf * CF.new(lx, 0, lz)
+					return Hill.height(w.X, w.Z)
+				end
+				local h = gh(x, z)
+				local slope = math.max(math.abs(gh(x + 3, z) - gh(x - 3, z)), math.abs(gh(x, z + 3) - gh(x, z - 3))) / 6
 				if h > 1.5 and slope < 0.75 then
 					Machines.tree(B, trees, pcf * CF.new(x, h - 0.8, z), B.pick(rand, leafy), 10 + rand() * 9)
 					placed += 1
@@ -275,14 +292,17 @@ return function(B, ctx)
 			local h = Machines.hopper(B, parent, lcf(M.Hopper[1], M.Hopper[2]), tier, accent, sc)
 			tagItem(h, if tier == 1 then "store1" else "store" .. tier)
 		end
-		-- belt tiers
-		local beltEnd = M.beltEnd(Sq.Types[k].size)
+		-- the stage's line: belt tiers along its own route, upgraders over it, its squeezer family
+		local line = M.line(k)
+		local size = Sq.Types[k].size
+		local runYaw = line.runs[1].yaw
 		for tier = 1, 3 do
 			local parent = if tier == 1 then startParent else stageStash
-			local bm = Machines.belt(B, parent, tcf * CF.new(0, 0, M.BeltZ), M.BeltX[1], beltEnd, tier, accent, width)
+			local bm = Line.belt(B, parent, tcf, line, tier, accent)
 			tagItem(bm, if tier == 1 then "belt1" else "belt" .. tier)
-			-- belt speed levels: a held E (x1) / R (x10) on the walkway side of the belt
-			local anchor = box(bm, "UpgradeAnchor", tcf, M.BeltX[1] + 2, M.BeltTop + 1.5, M.BeltZ - width / 2 - 1.5, M.BeltX[1] + 3, M.BeltTop + 2.5, M.BeltZ - width / 2 - 0.5, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
+			-- belt speed levels: a held E (x1) / R (x10) by the start of the line, street side
+			local bx, by, bz = M.lineAt(k, 5)
+			local anchor = B.part(bm, { name = "UpgradeAnchor", size = V3.new(1, 1, 1), cf = tcf * CF.new(bx, by + M.BeltTop + 2, bz) * CF.Angles(0, -runYaw, 0) * CF.new(0, 0, -(width / 2 + 1)), color = WHITE, t = 1, cc = false, cq = false, ct = false })
 			for _, spec in { { "BeltPrompt", "Upgrade", "E", nil }, { "BeltPrompt10", "Upgrade x10", "R", "ButtonY" } } do
 				local bp = B.prompt(anchor, { name = spec[1], action = spec[2], object = "Belt Speed", hold = Config.Game.PromptHold, dist = 11, key = spec[3] })
 				bp.Style = B.E.ProximityPromptStyle.Custom
@@ -292,19 +312,22 @@ return function(B, ctx)
 				bp:SetAttribute("Stage", k)
 			end
 		end
-		-- squeezers
+		-- squeezers: the plate at the route's end, +X the way the squishies arrive
+		local sqCF = tcf * CF.new(line.squeezer[1], 0, line.squeezer[2]) * CF.Angles(0, -line.sqzYaw, 0)
 		for tier = 1, 5 do
 			local parent = if tier == 1 then startParent else stageStash
-			local sq = Machines.squeezer(B, parent, lcf(M.Squeezer[1], M.Squeezer[2], 90), tier, accent, sc, width)
+			local sq = Line.squeezer(B, parent, sqCF, k, tier, accent, sc, size, M.squeezerBase(size, tier))
 			tagItem(sq, if tier == 1 then "sqz1" else "sqz" .. tier)
 		end
-		-- upgraders
+		-- upgraders over straight runs
 		for tier = 1, 3 do
-			local up = Machines.upgrader(B, stageStash, lcf(M.UpgraderX[tier], M.BeltZ), tier, accent, sc, width)
+			local ux, ulift, uz, uyaw = M.upgraderAt(k, tier)
+			local ucf = tcf * CF.new(ux, 0, uz) * CF.Angles(0, -uyaw, 0)
+			local up = Line.upgrader(B, stageStash, ucf, tier, accent, sc, width, ulift)
 			tagItem(up, "upg" .. tier)
 		end
 		-- building
-		local bld = Machines.factory(B, stageStash, lcf(M.Building[1], M.Building[2]), k, accent, st.building, 1.5)
+		local bld = Machines.factory(B, stageStash, lcf(M.Lines[k].bx, M.BuildingZ), k, accent, st.building, 1.5)
 		tagItem(bld, "building")
 		-- decor 1: a garden of round trees behind the hopper; decor 2: lamps + benches
 		local garden = B.model(stageStash, "decor1")
