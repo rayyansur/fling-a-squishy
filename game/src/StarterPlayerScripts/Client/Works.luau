@@ -442,7 +442,7 @@ end
 
 ------------------------------------------------------------------ throws (auto + manual)
 function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: number, count: number, mine: boolean)
-	local launch = terracePos(i, k, Map.ThrowPoint[1] - 1.5, 6 * math.min(F.Stages[k].scale, 1.6), Map.ThrowPoint[2])
+	local launch = terracePos(i, k, Map.ThrowPoint[1] - 1.5, 8.5 * math.min(F.Stages[k].scale, 1.6), Map.ThrowPoint[2])
 	local land = terracePos(i, k, aimX, 0.4, aimZ)
 	local color = if tier >= 3 then Color3.fromHex("#FF4FA3") elseif tier == 2 then Color3.fromHex("#FFD23F") else Color3.fromHex("#7CF25A")
 	task.spawn(function()
@@ -450,6 +450,11 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, 3 + S.Types[k].size)
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 10 else 4)
+		if mine then
+			-- your own throw lands with a cheer: confetti and a word for the power tier
+			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
+			Fx.pop(land + Vector3.new(0, 6, 0), ({ "Nice!", "Great!", "PERFECT!" })[math.clamp(tier, 1, 3)], color, 1.4)
+		end
 		Works.netLanded(i, k, land, count)
 		task.wait(0.35)
 		-- zip home to the hopper

@@ -189,7 +189,8 @@ function Hud.start()
 	end
 
 	-- cash, bottom-left
-	local cashBox = Theme.box(gui, P.white, Theme.Corner.large, {
+	-- a saturated card (DESIGN "UI": bright fills, never a plain white slab for the money)
+	local cashBox = Theme.box(gui, P.grape, Theme.Corner.large, {
 		Name = "Cash",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 16, 1, -16),
@@ -232,18 +233,28 @@ function Hud.start()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 200 + math.random(-20, 20), 1, -110),
-				Size = UDim2.fromOffset(150, 34),
-				TextColor3 = P.lime,
+				Position = UDim2.new(0, 210 + math.random(-24, 24), 1, -118),
+				Size = UDim2.fromOffset(110, 26),
+				TextColor3 = P.lemon,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
 			gainAcc = 0
-			TweenService:Create(f, TweenInfo.new(1.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = f.Position - UDim2.fromOffset(0, 70), TextTransparency = 1 }):Play()
 			local st = f:FindFirstChildOfClass("UIStroke")
 			if st then
-				TweenService:Create(st, TweenInfo.new(1.1), { Transparency = 1 }):Play()
+				st.Thickness = 3.5
 			end
-			task.delay(1.2, function()
+			-- punch in, hold so it can be read, then rise and fade
+			TweenService:Create(f, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(240, 54) }):Play()
+			task.delay(0.55, function()
+				if not f.Parent then
+					return
+				end
+				TweenService:Create(f, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = f.Position - UDim2.fromOffset(0, 60), TextTransparency = 1 }):Play()
+				if st then
+					TweenService:Create(st, TweenInfo.new(0.7), { Transparency = 1 }):Play()
+				end
+			end)
+			task.delay(1.35, function()
 				f:Destroy()
 			end)
 		end
@@ -406,8 +417,11 @@ function Hud.flyover()
 		table.insert(shots, CFrame.lookAt(from, at))
 	end
 	local pcf = Map.plotCFrame(i)
-	local mid = (pcf * CFrame.new(0, 60, Map.yardZ(Map.TerraceCount) * 0.5)).Position
-	table.insert(shots, CFrame.lookAt((pcf * CFrame.new(-190, 260, -170)).Position, mid))
+	-- the end shot looks up the hill from low at its foot, so the yards stack up the frame and the
+	-- hill (not the sea and sky) fills it
+	local top = math.min(Map.TerraceCount, math.max(unlocked, 3))
+	local mid = (pcf * Map.terraceLocal(math.ceil(top / 2)) * CFrame.new(0, 0, 30)).Position
+	table.insert(shots, CFrame.lookAt((pcf * CFrame.new(-110, 95, -120)).Position, mid))
 	local old = cam.CameraType
 	cam.CameraType = Enum.CameraType.Scriptable
 	for j, cf in shots do

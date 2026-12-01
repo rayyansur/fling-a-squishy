@@ -17,7 +17,7 @@ Config.Data = {
 	autosaveSeconds = Config.Game.AutosaveInterval,
 	defaults = {
 		version = 2,
-		cash = 0,
+		cash = 20, -- enough for the first buy (the auto slingshot): a payoff inside 30 seconds
 		earned = 0, -- all-time cash earned (leaderboard)
 		-- one entry per opened stage: owned item keys, thrower level, what's in storage
 		stages = {} :: { any }, -- { o = { [key] = true }, L = level, n = stored count, v = stored value }

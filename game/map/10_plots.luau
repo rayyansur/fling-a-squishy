@@ -22,6 +22,17 @@ local PATH_PTS = { { 0, 0.8 }, { 0, 4 }, { -21.5, 4 }, { -21.5, 14 } }
 local BUTTON_KEYS = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
 
 -- a hex colour mixed towards white by t (0..1)
+-- mix a colour toward another (t = 0 keeps a, 1 gives b)
+local function mix(a, b, t)
+	local function ch(h, i)
+		return tonumber(h:sub(i, i + 1), 16)
+	end
+	local function m(i)
+		return math.floor(ch(a, i) + (ch(b, i) - ch(a, i)) * t + 0.5)
+	end
+	return ("#%02X%02X%02X"):format(m(2), m(4), m(6))
+end
+
 local function tint(hex, t)
 	local r, g, b = tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
 	local function m(c)
@@ -349,7 +360,10 @@ return function(B, ctx)
 				box(yard, "Mown", tcf, sx, -0.3, M.WalkwayZ + 0.5, sx + 8, 0.08, M.TerraceDepth - 0.5, MOWN, "Grass", { cc = false })
 			end
 			-- the machine area is a paved apron tinted the stage's colour, with safety lines
-			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, M.WalkwayZ + 0.5, W - 2, 0.26, M.TerraceDepth - 2, tint(st.color, 0.72), "Concrete")
+			-- a dusty mid-tone of the stage colour (a pale floor glares, a full-strength one fights the
+			-- machines), on a cream kerb that frames it
+			box(yard, "FloorRim", tcf, M.Field.x1 + 1, -0.4, M.WalkwayZ + 0.2, W - 1, 0.2, M.TerraceDepth - 1, PATH, "SmoothPlastic")
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, M.WalkwayZ + 0.5, W - 2, 0.26, M.TerraceDepth - 2, mix(st.color, "#9A93B0", 0.55), "Concrete")
 			for _, z in { M.WalkwayZ + 0.9, M.TerraceDepth - 2.4 } do
 				box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.2, z - 0.3, W - 2, 0.3, z + 0.3, "#FFD23F", "SmoothPlastic")
 			end
@@ -488,7 +502,7 @@ return function(B, ctx)
 		-- stage, scaled; PR 2 gives each stage its own)
 		local thr = Machines.throwerBase(B, startParent, lcf(M.ThrowPoint[1], M.ThrowPoint[2], 90), accent, sc)
 		tagItem(thr, "thrower")
-		local sling = ctx.Assets:place(thr, "slingshot", lcf(M.ThrowPoint[1], M.ThrowPoint[2], 90) * CF.new(0, 0.6, 0), { scale = math.min(sc, 1.8), collide = false })
+		local sling = ctx.Assets:place(thr, "slingshot", lcf(M.ThrowPoint[1], M.ThrowPoint[2], 90) * CF.new(0, 0.6, 0), { scale = math.min(sc, 1.8) * 1.5, collide = false })
 		sling.Name = "Model"
 		-- the upgrade prompt (custom UI, held 0.5 s)
 		local promptPart = thr:FindFirstChild("BadgeAnchor")

@@ -50,10 +50,14 @@ local function track(b: Instance, animate: boolean)
 		glow = b:FindFirstChild("Glow") :: BasePart?,
 		beam = b:FindFirstChild("Beam") :: BasePart?,
 		rest = pad.CFrame,
-		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.7, true, if gate then 140 else 45, if gate then nil else Attr.str(b, "Effect")) else nil,
+		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.5, true, if gate then 140 else 45, if gate then nil else Attr.str(b, "Effect")) else nil,
 		color = color,
 		born = os.clock(),
 	}
+	if t.sign and not gate then
+		-- small and above head height, so it never sits on the player standing on the pad
+		t.sign.offset = Vector3.new(0, 2.5, 0)
+	end
 	tracked[b] = t
 	if animate then
 		-- rise out of the floor

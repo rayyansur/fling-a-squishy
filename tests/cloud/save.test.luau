@@ -9,7 +9,7 @@ return function(t)
 	t.test("factory store and defaults", function()
 		t.expect(D.store == "FAS_Factory_v1", "store " .. tostring(D.store))
 		local d = D.defaults
-		t.expect(d.cash == 0 and d.earned == 0, "money")
+		t.expect(d.cash == 20 and d.earned == 0, "money: the first buy is affordable from the start")
 		t.expect(type(d.stages) == "table" and #d.stages == 0, "stages start empty (stage 1 opens on load)")
 		t.expect(type(d.dex) == "table", "dex")
 		for _, k in { "throws", "caught", "squeezed" } do
