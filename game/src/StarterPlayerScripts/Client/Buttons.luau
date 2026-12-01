@@ -50,7 +50,7 @@ local function track(b: Instance, animate: boolean)
 		glow = b:FindFirstChild("Glow") :: BasePart?,
 		beam = b:FindFirstChild("Beam") :: BasePart?,
 		rest = pad.CFrame,
-		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.5, true, if gate then 140 else 45, if gate then nil else Attr.str(b, "Effect")) else nil,
+		sign = if anchor then Holo.make(anchor, Attr.str(b, "Title"), color, if gate then 1.2 else 0.68, true, if gate then 140 else 45, if gate then nil else Attr.str(b, "Effect")) else nil,
 		color = color,
 		born = os.clock(),
 	}
@@ -254,14 +254,15 @@ function Buttons.start()
 	pinAt.Parent = pin
 	beam.Attachment1 = pinAt
 	beam.Parent = pin
-	-- a wide pulsing glow disc under the guided pad (it shows round the pad as a ring)
+	-- a tall light beacon on the guided pad (critic: the old glow disc floated like a UFO when the
+	-- pad sat above you); it reads from across the yard and from the spawn
 	local halo = Instance.new("Part")
-	halo.Name = "GuideHalo"
+	halo.Name = "GuideBeacon"
 	halo.Shape = Enum.PartType.Cylinder
-	halo.Anchored, halo.CanCollide, halo.CanQuery, halo.CanTouch = true, false, false, false
+	halo.Anchored, halo.CanCollide, halo.CanQuery, halo.CanTouch, halo.CastShadow = true, false, false, false, false
 	halo.Material = Enum.Material.Neon
 	halo.Color = P.lime
-	halo.Transparency = 0.35
+	halo.Transparency = 0.55
 	halo.Parent = pin
 	if arrow then
 		for _, d in arrow:GetDescendants() do
@@ -306,9 +307,11 @@ function Buttons.start()
 			arrow:PivotTo(CFrame.new(top) * CFrame.Angles(0, t * 1.5, 0))
 			arrow.Parent = workspace
 			pin.CFrame = CFrame.new(tr.rest.Position + Vector3.new(0, 1, 0))
-			local d = 6.5 + 1.5 * math.abs(math.sin(t * 3))
-			halo.Size = Vector3.new(0.12, d, d)
-			halo.CFrame = CFrame.new(tr.rest.Position - Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.rad(90))
+			local BH = 40
+			local d = 3.2 + 0.4 * math.abs(math.sin(t * 3))
+			halo.Size = Vector3.new(BH, d, d)
+			halo.Transparency = 0.5 + 0.15 * math.abs(math.sin(t * 3))
+			halo.CFrame = CFrame.new(tr.rest.Position + Vector3.new(0, BH / 2 + 12, 0)) * CFrame.Angles(0, 0, math.rad(90))
 			pin.Parent = workspace
 			if root then
 				local a = root:FindFirstChild("GuideFrom") :: Attachment?

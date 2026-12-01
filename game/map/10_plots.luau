@@ -41,7 +41,7 @@ local function tint(hex, t)
 	return ("#%02X%02X%02X"):format(m(r), m(g), m(b))
 end
 
-local FLOOR = "#B9AC98" -- every yard's apron: a dusty tan, a step darker than the cream paths
+local FLOOR = "#D9AE7E" -- every yard's floor: a warm wooden deck (critic: grey concrete read as a parking lot)
 local TERRACE = "#E8B48A" -- the terrace walls: warm biscuit
 local MOWN = "#7DA562" -- the light stripes of the yards' mowed lawn
 
@@ -161,16 +161,18 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 	local sq = Sq.Types[k]
 	local gold = sq.subs[5]
 	------------------------------------------------------------ garden: landmark + fountain corner
-	local lm = spotNear(-50, 52, 4.8)
-	put(garden, "lm" .. k, lm, 4.8, 0)
+	-- big enough to read from the hill's foot (critic: "landmarks are tiny in the overview")
+	local LMS = 1.6
+	local lm = spotNear(-48, 52, 4.8 * LMS)
+	put(garden, "lm" .. k, lm, 4.8 * LMS, 0, { scale = LMS })
 	if lm then
 		-- the statue: the stage's squishy (its golden kind) standing on top
-		put(garden, "sq_" .. sq.id, { lm[1], lm[2] }, 0, 0, { y = LM_TOP[k], scale = 2.2, collide = false, colors = { Body = gold.color, Accent = gold.accent } })
+		put(garden, "sq_" .. sq.id, { lm[1], lm[2] }, 0, 0, { y = LM_TOP[k] * LMS, scale = 2.2 * LMS, collide = false, colors = { Body = gold.color, Accent = gold.accent } })
 		for j = 1, 3 do
-			put(garden, "d_plant" .. k, spotNear(lm[1] + (j - 2) * 6, lm[2] + 7, 3.6, 12), 3.6)
+			put(garden, "d_plant" .. k, spotNear(lm[1] + (j - 2) * 7, lm[2] + 9, 3.6, 12), 3.6)
 		end
 		for j = 1, 2 do
-			put(garden, "d_bush", spotNear(lm[1] + (j * 2 - 3) * 6, lm[2] - 3, 2.7, 10), 2.7)
+			put(garden, "d_bush", spotNear(lm[1] + (j * 2 - 3) * 8, lm[2] - 5, 2.7, 10), 2.7)
 		end
 	end
 	local fx, fz = -28, 52
@@ -263,11 +265,13 @@ return function(B, ctx)
 
 		------------------------------------------------------------ entrance arch + name sign
 		local arch = B.model(plot, "Entrance")
+		-- out on the driveway (critic: right at the yard it hid the first buy pad)
+		local AZ = -12
 		for _, s in { -1, 1 } do
-			box(arch, "ArchPost", pcf, s * 10 - 1.2, -1, -4.2, s * 10 + 1.2, 13, -1.8, ROCK_D, "Slate")
+			box(arch, "ArchPost", pcf, s * 10 - 1.2, -1, AZ - 4.2, s * 10 + 1.2, 13, AZ - 1.8, ROCK_D, "Slate")
 		end
-		box(arch, "ArchBeam", pcf, -12, 13, -4.4, 12, 16.5, -1.6, "#FF5C7A", "SmoothPlastic")
-		local signPart = box(arch, "NameBoard", pcf, -8, 13.4, -4.6, 8, 16.1, -4.45, WHITE, "SmoothPlastic")
+		box(arch, "ArchBeam", pcf, -12, 13, AZ - 4.4, 12, 16.5, AZ - 1.6, "#FF5C7A", "SmoothPlastic")
+		local signPart = box(arch, "NameBoard", pcf, -8, 13.4, AZ - 4.6, 8, 16.1, AZ - 4.45, WHITE, "SmoothPlastic")
 		B.surface(signPart, "Front", {
 			name = "NameSign",
 			ppu = 30,
@@ -333,7 +337,17 @@ return function(B, ctx)
 			-- the catch bowl: a padded bowl in the stage's colour (throws land on its flat floor:
 			-- Map.AimMargin keeps aims inside it), lawn round it
 			local fcx, fcz = (M.Field.x0 + M.Field.x1) / 2, (M.Field.z0 + M.Field.z1) / 2
-			Line.art(yard, "catch_mat", tcf * CF.new(fcx, 0.2, fcz), M.BowlScale, st.color)
+			local bowl = Line.art(yard, "catch_mat", tcf * CF.new(fcx, 0.2, fcz), M.BowlScale, st.color)
+			-- a strong mat under the bullseye (critic: pastel dots on white were low contrast):
+			-- sky blue, or sunny yellow where the stage colour is itself blue
+			local blueish = k == 3 or k == 6 or k == 8
+			for _, p in bowl:GetDescendants() do
+				if p:IsA("BasePart") and p.Name == "Cream" then
+					p.Color = B.hex(if blueish then "#FFD86B" else "#6FD3F2")
+				elseif p:IsA("BasePart") and p.Name == "Blush" then
+					p.Color = B.hex("#FFFFFF")
+				end
+			end
 			-- the way in: stage-colour stepping stones from the street to the thrower, and an
 			-- arrow on the lawn pointing from the thrower into the bowl
 			local btnSpots = {}
@@ -365,7 +379,7 @@ return function(B, ctx)
 			-- a neutral mid-tone floor (pale glares; the stage colour fights the stage's machines), with
 			-- the stage colour only on the border round it
 			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
-			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, FLOOR, "Concrete")
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, FLOOR, "WoodPlanks")
 			-- a retaining wall where the bank rises behind the yard, capped with a hedge in the
 			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
 			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")

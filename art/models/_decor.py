@@ -266,5 +266,42 @@ BUILDERS = {
 }
 
 
+# --- trees (10 studs tall at scale 1; the game scales them 1-1.9x and recolours "Leaf"/"LeafLight")
+def tree_round(f):
+    """A chunky cartoon oak: a curved trunk with two boughs and a lumpy cloud of leaf balls."""
+    f.tube("WoodDark", [(0, 0, 0), (0.25, 0.1, 2.0), (0.1, 0, 4.0), (-0.2, 0.1, 5.4)], 0.62)
+    f.tube("WoodDark", [(0.1, 0, 3.2), (1.6, 0.2, 4.8)], 0.3)
+    f.tube("WoodDark", [(0.0, 0, 3.6), (-1.5, -0.3, 5.0)], 0.28)
+    for dx, dy, dz, r in ((0, 0, 7.0, 2.9), (1.9, 0.4, 6.0, 2.1), (-2.0, -0.2, 6.2, 2.2), (0.5, -1.4, 6.4, 1.9),
+                          (-0.6, 1.5, 6.6, 2.0), (0.9, 0.5, 8.6, 1.8), (-0.9, -0.6, 8.3, 1.6)):
+        f.ball("Leaf" if dz < 7.5 else "LeafLight", r, dx, dy, dz, segs=14)
+    for dx, dy, dz in ((1.5, -1.9, 6.6), (-1.7, -1.7, 7.0), (2.4, -0.8, 5.4), (-0.2, -2.3, 7.8), (0.8, -1.6, 8.9)):
+        f.ball("Petal", 0.34, dx, dy, dz, segs=8)
+
+
+def tree_pine(f):
+    """A soft candy pine: three fat stacked cones, slightly offset, with a round tip."""
+    f.cyl("WoodDark", 0.55, 2.4, 0, 0, 0, sides=12)
+    for j, (r, z, h) in enumerate(((3.4, 1.8, 3.6), (2.7, 4.0, 3.2), (1.9, 6.0, 3.0))):
+        f.cone("Leaf" if j % 2 == 0 else "LeafLight", r, 0.5, h, 0.12 * j, -0.08 * j, z, sides=12)
+        for k in range(6):
+            a = k * math.pi / 3 + j * 0.5
+            f.ball("Petal", 0.22, (r - 0.35) * math.cos(a), (r - 0.35) * math.sin(a), z + 0.35, segs=6)
+    f.ball("LeafLight", 0.75, 0.3, -0.2, 9.2, segs=10)
+
+
+def tree_candy(f):
+    """A cotton-candy tree: a striped twisty trunk and big soft puffs."""
+    f.tube("White", [(0, 0, 0), (0.4, 0, 2.2), (-0.2, 0.1, 4.2), (0.2, 0, 5.6)], 0.5)
+    for z in (0.6, 1.6, 2.6, 3.6, 4.6):
+        f.torus("Petal", 0.5, 0.12, 0.15 * math.sin(z), 0, z, rot=(12, 0, 0), major=14, minor=5)
+    for dx, dy, dz, r in ((0, 0, 7.2, 2.7), (1.8, 0.2, 6.4, 2.0), (-1.8, 0.1, 6.5, 2.0), (0.2, -1.3, 6.2, 1.8),
+                          (0, 1.2, 8.4, 1.8), (0.4, -0.4, 9.1, 1.4)):
+        f.ball("Leaf" if r > 1.9 else "LeafLight", r, dx, dy, dz, segs=14)
+
+
+BUILDERS.update({"t_round": tree_round, "t_pine": tree_pine, "t_candy": tree_candy})
+
+
 def build(bpy, kit, name):
     BUILDERS[name](F(bpy, kit))

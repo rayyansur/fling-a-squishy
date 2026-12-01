@@ -4,6 +4,7 @@
 -- hills and edge mountains are Terrain written at boot (Server/Terrain, Util/Hill).
 local Shared = require("./lib/Shared")
 local Machines = require("./lib/Machines")
+local Line = require("./lib/Line")
 local Config = Shared("Config")
 local M = Config.Map
 local Hill = Shared("Util/Hill")
@@ -14,6 +15,7 @@ return function(B, ctx)
 	local ws = ctx.workspace
 	local CF, V3 = B.CF, B.V3
 	local world = B.folder(ws, "World")
+	Line.setAssets(ctx.Assets)
 	-- real-looking grass: blades on the Terrain grass written at boot (yards and roads sit on
 	-- LeafyGrass, which has none, so nothing pokes through the slabs)
 	local terr = ws:FindFirstChildOfClass("Terrain")
@@ -101,7 +103,7 @@ return function(B, ctx)
 		end
 		for i = 1, M.PlotCount do
 			local lx, lz = M.toLocal(i, x, z)
-			if lz > -14 and math.abs(lx) < M.RoadHalf + 10 then
+			if lz > -24 and math.abs(lx) < M.RoadHalf + 10 then
 				clear = false -- the plot's arch and first street
 			end
 		end
@@ -112,12 +114,12 @@ return function(B, ctx)
 		end
 	end
 
-	-- big stone walls between neighbouring plots, from the avenue's verge up into the
-	-- mountains, following the valley floor: battlements on top, a tower every few segments
+	-- hedges between neighbouring plots (critic: the big wall "swamps the skyline"): a low,
+	-- clipped hedge from the avenue's verge up into the mountains, following the valley floor,
+	-- with a candy-cane post every few segments
 	local walls = B.folder(world, "PlotWalls")
-	local WH, SEG, TH = M.WallHeight, 24, 7
-	-- candy walls (DESIGN "Art direction": a sweet world, not a castle): cream body, striped caps
-	local STONE, STONE_D, CAP, CANDY = "#FCE6D2", "#FF9CC8", "#FFFFFF", "#FF5FA8"
+	local WH, SEG, TH = M.WallHeight, 24, 6
+	local HEDGE, HEDGE_L, POST, CAP = "#3E8F45", "#56B04F", "#FFFFFF", "#FF5FA8"
 	for _, sz in { -1, 1 } do
 		for _, wxa in M.WallX do
 			for _, sx in { -1, 1 } do
@@ -139,18 +141,14 @@ return function(B, ctx)
 					if mid > 170 then
 						break -- into the mountains
 					end
-					local top = math.max(mid + WH, hi + 10)
+					local top = math.max(mid + WH, hi + 5)
 					local bot = lo - 6
-					local cf = CF.new(x, (top + bot) / 2, sz * zc)
-					B.part(wall, { name = "Wall", size = V3.new(TH, top - bot, SEG + 0.1), cf = cf, color = STONE, mat = "SmoothPlastic" })
-					B.part(wall, { name = "WallCap", size = V3.new(TH + 1.4, 1.2, SEG + 0.1), cf = CF.new(x, top + 0.6, sz * zc), color = CAP, mat = "SmoothPlastic" })
-					for j, m in { -SEG / 4, SEG / 4 } do
-						B.part(wall, { name = "Merlon", size = V3.new(TH + 1, 3.4, 5), cf = CF.new(x, top + 2.9, sz * (zc + m)), color = if j == 1 then CANDY else CAP, mat = "SmoothPlastic" })
-					end
-					if n % 4 == 0 then
-						local tt = top + 8
-						B.part(wall, { name = "Tower", size = V3.new(TH + 6, tt - bot, 11), cf = CF.new(x, (tt + bot) / 2, sz * z), color = STONE_D, mat = "SmoothPlastic" })
-						B.part(wall, { name = "TowerCap", size = V3.new(TH + 8, 1.4, 13), cf = CF.new(x, tt + 0.7, sz * z), color = CAP, mat = "SmoothPlastic" })
+					B.part(wall, { name = "Hedge", size = V3.new(TH, top - bot, SEG + 0.1), cf = CF.new(x, (top + bot) / 2, sz * zc), color = HEDGE, mat = "Grass" })
+					B.part(wall, { name = "HedgeTop", size = V3.new(TH + 0.8, 1.6, SEG + 0.1), cf = CF.new(x, top + 0.5, sz * zc), color = HEDGE_L, mat = "Grass" })
+					if n % 3 == 0 then
+						local tt = top + 5
+						B.vcyl(wall, "Post", x, (tt + bot) / 2, sz * z, 3.2, tt - bot, POST, "SmoothPlastic")
+						B.ball(wall, "PostCap", x, tt + 0.8, sz * z, 3.6, CAP, "SmoothPlastic")
 					end
 					n += 1
 					z += SEG

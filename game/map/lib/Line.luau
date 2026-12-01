@@ -134,6 +134,11 @@ local function art(m, name, cf, scale, accent, attrs)
 end
 Line.art = art
 
+-- place a model with Assets:place options (scale, collide, colors) and nothing else
+function Line.place(m, name, cf, opts)
+	return Assets:place(m, name, cf, opts)
+end
+
 -- the top of a model as authored (studs above its origin)
 local function artTop(name)
 	local man = Assets.manifest[name]

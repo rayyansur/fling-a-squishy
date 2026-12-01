@@ -32,7 +32,7 @@ M.RampHalf = 7
 M.RoadHalf = 90 -- streets run x from -90 to +90
 M.WorldHalf = { 540, 1150 } -- invisible edge (x, z); terrain mountains rise just outside
 M.WallX = { 165 } -- |x| of the big stone walls between neighbouring plots (half way between them)
-M.WallHeight = 34
+M.WallHeight = 13 -- a hedge, not a castle wall (it framed every shot)
 
 -- terrace-local layout (x, z); y = 0 is the terrace floor
 M.Field = { x0 = -60, x1 = -24, z0 = 4, z1 = 36 } -- catch field (meadow), left side
@@ -69,7 +69,7 @@ end
 
 -- belt width and the squeezer's footprint (tier 5, the biggest) for a squishy size
 function M.beltWidth(size: number): number
-	return size * 1.15 + 2.6
+	return size * 1.35 + 3.6 -- chunky (critic: machines read small against the yard)
 end
 
 function M.squeezerBase(size: number, tier: number): number
@@ -80,7 +80,7 @@ function M.squeezerBase(size: number, tier: number): number
 			k = i
 		end
 	end
-	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * (1 + 0.04 * (k - 1))
+	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * (1 + 0.04 * (k - 1)) * 1.3
 end
 
 export type Run = { ax: number, az: number, ay: number, bx: number, bz: number, by: number, len: number, s0: number, yaw: number }
