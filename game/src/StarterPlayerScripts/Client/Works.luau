@@ -569,7 +569,7 @@ local function updateHopper(v: StageView)
 				local text = if n >= cap and cap > 0 then "FULL" else n .. "/" .. cap
 				if label.Text ~= text then
 					label.Text = text
-					label.TextColor3 = if n >= cap then Color3.fromHex("#FF5C7A") else Color3.new(1, 1, 1)
+					label.TextColor3 = if n >= cap then Color3.fromHex("#E8365D") else Color3.fromHex("#2B1B4A")
 				end
 			end
 		end

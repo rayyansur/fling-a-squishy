@@ -65,10 +65,10 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	end
 	-- a trail behind the hoop: two attachments across it
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, s * 0.7, 0)
+	a0.Position = Vector3.new(0, s * 0.22, 0)
 	a0.Parent = ring
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -s * 0.7, 0)
+	a1.Position = Vector3.new(0, -s * 0.22, 0)
 	a1.Parent = ring
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a0, a1
@@ -120,16 +120,16 @@ function Fx.shockwave(pos: Vector3, color: Color3, radius: number)
 	ring.Transparency = 0
 	local disc = anchoredPart("Flash", Vector3.new(0.15, 2, 2), CFrame.new(pos - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(1, 1, 1), Enum.PartType.Cylinder)
 	disc.Material = Enum.Material.Neon
-	disc.Transparency = 0.3
+	disc.Transparency = 0.55
 	local d = radius * 2
 	TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, d, d), Transparency = 1 }):Play()
-	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, d * 0.55, d * 0.55), Transparency = 1 }):Play()
+	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, math.min(d * 0.3, 7), math.min(d * 0.3, 7)), Transparency = 1 }):Play()
 	Debris:AddItem(ring, 0.7)
 	Debris:AddItem(disc, 0.5)
 	-- a second, slower ring a beat later so the impact rolls outwards
 	if radius >= 8 then
 		task.delay(0.12, function()
-			local r2 = anchoredPart("Shock", Vector3.new(0.5, 2, 2), CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(1, 1, 1), Enum.PartType.Cylinder)
+			local r2 = anchoredPart("Shock", Vector3.new(0.5, 2, 2), CFrame.new(pos + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), color:Lerp(Color3.new(1, 1, 1), 0.4), Enum.PartType.Cylinder)
 			r2.Material = Enum.Material.Neon
 			TweenService:Create(r2, TweenInfo.new(0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, d * 1.35, d * 1.35), Transparency = 1 }):Play()
 			Debris:AddItem(r2, 0.9)
@@ -156,7 +156,7 @@ function Fx.edgeFlash(color: Color3)
 	local f = Instance.new("Frame")
 	f.Size = UDim2.fromScale(1, 1)
 	f.BackgroundColor3 = color
-	f.BackgroundTransparency = 0.15
+	f.BackgroundTransparency = 0.45
 	f.BorderSizePixel = 0
 	-- clear in the middle, coloured at the edges
 	local g = Instance.new("UIGradient")

@@ -168,6 +168,7 @@ local function endCharge(cancelled: boolean)
 	charging = false
 	if not cancelled then
 		throwsMade += 1
+		Players.LocalPlayer:SetAttribute("HasThrown", true)
 	end
 	local hold = os.clock() - chargeT0
 	local stage = atStage

@@ -277,8 +277,15 @@ function Hud.start()
 	fc.Parent = fill
 	fill.Parent = pill
 	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -24, 1, -10), Position = UDim2.fromOffset(12, 5), ZIndex = 2 })
+	local pillStart = os.clock()
 	task.spawn(function()
 		while gui.Parent do
+			-- one instruction at a time: the throw hint first, the pill after the first throw (or 20 s)
+			if not player:GetAttribute("HasThrown") and os.clock() - pillStart < 20 then
+				pill.Visible = false
+				task.wait(0.25)
+				continue
+			end
 			local guide = Attr.str(player, "GuideTitle")
 			if guide ~= "" then
 				-- something is affordable now: say exactly what to do
