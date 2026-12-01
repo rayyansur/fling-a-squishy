@@ -48,9 +48,9 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local beads: { BasePart } = {}
 	local beadOff: { CFrame } = {}
 	local R = s * 0.75
-	for j = 1, 12 do
-		local a = j * math.pi * 2 / 12
-		local b = anchoredPart("Bead", Vector3.new(1.3, 1.3, 1.3), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
+	for j = 1, 16 do
+		local a = j * math.pi * 2 / 16
+		local b = anchoredPart("Bead", Vector3.new(1.8, 1.8, 1.8), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
 		b.Material = Enum.Material.Neon
 		b.Parent = m
 		table.insert(beads, b)
@@ -65,18 +65,18 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	end
 	-- a trail behind the hoop: two attachments across it
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, s * 0.7, 0)
+	a0.Position = Vector3.new(0, s * 0.22, 0)
 	a0.Parent = ring
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -s * 0.7, 0)
+	a1.Position = Vector3.new(0, -s * 0.22, 0)
 	a1.Parent = ring
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a0, a1
 	trail.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
 	trail.LightEmission = 0.8
-	trail.Lifetime = 0.35
+	trail.Lifetime = 0.6
 	trail.FaceCamera = true
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) })
 	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
 	trail.Parent = ring
 	local dome = anchoredPart("Dome", Vector3.new(s * 0.9, s * 0.9, s * 0.9), CFrame.new(from), Color3.new(1, 1, 1), Enum.PartType.Ball)
@@ -114,18 +114,77 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 end
 
 -- a landing shockwave: a flat neon ring that races outwards and fades, and a soft flash disc
+-- an open ring of neon segments flying outwards from `pos` (a growing Cylinder part is a solid
+-- disc: it flooded the whole bowl with colour)
+local function ringOut(pos: Vector3, color: Color3, r1: number, dur: number, thick: number)
+	local n = 24
+	for j = 1, n do
+		local a = (j / n) * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local seg = anchoredPart("Shock", Vector3.new(thick, thick * 0.5, 0.6), CFrame.lookAt(pos + dir * 0.6, pos + dir * 0.6 + Vector3.new(-dir.Z, 0, dir.X)), color)
+		seg.Material = Enum.Material.Neon
+		local arc = 2 * math.pi * r1 / n * 1.05
+		TweenService:Create(seg, TweenInfo.new(dur, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {
+			CFrame = CFrame.lookAt(pos + dir * r1, pos + dir * r1 + Vector3.new(-dir.Z, 0, dir.X)),
+			Size = Vector3.new(thick, thick * 0.5, arc),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(seg, dur + 0.1)
+	end
+end
+
 function Fx.shockwave(pos: Vector3, color: Color3, radius: number)
-	local ring = anchoredPart("Shock", Vector3.new(0.6, 2, 2), CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.PartType.Cylinder)
-	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0
+	ringOut(pos, color, radius, 0.55, 0.9)
 	local disc = anchoredPart("Flash", Vector3.new(0.15, 2, 2), CFrame.new(pos - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(1, 1, 1), Enum.PartType.Cylinder)
 	disc.Material = Enum.Material.Neon
-	disc.Transparency = 0.3
-	local d = radius * 2
-	TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, d, d), Transparency = 1 }):Play()
-	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, d * 0.55, d * 0.55), Transparency = 1 }):Play()
-	Debris:AddItem(ring, 0.7)
+	disc.Transparency = 0.55
+	local f = math.min(radius * 0.6, 7)
+	TweenService:Create(disc, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.15, f, f), Transparency = 1 }):Play()
 	Debris:AddItem(disc, 0.5)
+	-- a second, slower ring a beat later so the impact rolls outwards
+	if radius >= 8 then
+		task.delay(0.12, function()
+			ringOut(pos + Vector3.new(0, 0.1, 0), color:Lerp(Color3.new(1, 1, 1), 0.5), radius * 1.35, 0.8, 0.6)
+		end)
+	end
+end
+
+-- a quick coloured flash round the screen edges (a PERFECT throw)
+local flashGui: ScreenGui? = nil
+function Fx.edgeFlash(color: Color3)
+	local pg = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then
+		return
+	end
+	if not flashGui or not flashGui.Parent then
+		local g = Instance.new("ScreenGui")
+		g.Name = "EdgeFlash"
+		g.IgnoreGuiInset = true
+		g.ResetOnSpawn = false
+		g.DisplayOrder = 5
+		g.Parent = pg
+		flashGui = g
+	end
+	local f = Instance.new("Frame")
+	f.Size = UDim2.fromScale(1, 1)
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = 0.45
+	f.BorderSizePixel = 0
+	-- clear in the middle, coloured at the edges
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.18, 1), NumberSequenceKeypoint.new(0.82, 1), NumberSequenceKeypoint.new(1, 0) })
+	g.Parent = f
+	local f2 = f:Clone()
+	local g2 = f2:FindFirstChildOfClass("UIGradient")
+	if g2 then
+		g2.Rotation = 90
+	end
+	f.Parent = flashGui
+	f2.Parent = flashGui
+	for _, x in { f, f2 } do
+		TweenService:Create(x, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
+		Debris:AddItem(x, 0.5)
+	end
 end
 
 -- a rising "+$1.2K" label at a world point

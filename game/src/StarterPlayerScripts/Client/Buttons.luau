@@ -280,6 +280,7 @@ function Buttons.start()
 		end
 	end
 
+	local guideStart = os.clock()
 	-- boards + affordable glow, every frame for the player's own buttons
 	RunService.Heartbeat:Connect(function()
 		local cash = Attr.num(player, "cash", 0)
@@ -302,6 +303,10 @@ function Buttons.start()
 			if sign and sign.effect and root then
 				sign.effect.Visible = (tr.rest.Position - root.Position).Magnitude < 16
 			end
+		end
+		-- one instruction at a time: teach the throw first, then point at pads
+		if not player:GetAttribute("HasThrown") and os.clock() - guideStart < 20 then
+			guide = nil
 		end
 		local title = if guide then Attr.str(guide, "Title") else ""
 		if player:GetAttribute("GuideTitle") ~= title then

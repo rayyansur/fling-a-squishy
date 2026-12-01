@@ -67,11 +67,11 @@ function Machines.hopper(B, parent, at, tier, accent, sc)
 	chute.Name = "Chute"
 	-- the stored-count sign faces the walkway (-Z)
 	-- (small: the critic found the old full-width board dominated the yard)
-	local sign = P(B, m, "CountSign", at, 0, legH + h * 0.7, -w / 2 - 0.2, w * 0.46, h * 0.3, 0.15, INK)
+	local sign = P(B, m, "CountSign", at, 0, legH + h * 0.7, -w / 2 - 0.2, w * 0.46, h * 0.3, 0.15, CREAM) -- a light plate: dark-on-dark was unreadable (critic)
 	B.surface(sign, "Front", {
 		name = "Count",
 		ppu = 40,
-		labels = { { name = "Text", text = "0/25", font = "FredokaOne", color = WHITE, pos = { 0.05, 0.1 }, size = { 0.9, 0.8 }, wrap = true } },
+		labels = { { name = "Text", text = "0/25", font = "FredokaOne", color = INK, pos = { 0.05, 0.1 }, size = { 0.9, 0.8 }, wrap = true } },
 	})
 	return m
 end

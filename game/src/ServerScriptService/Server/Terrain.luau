@@ -23,6 +23,8 @@ local COLORS = {
 	[Enum.Material.Grass] = "#7FA85E",
 	[Enum.Material.LeafyGrass] = "#74A056",
 	[Enum.Material.Rock] = "#9C948B",
+	-- cliffs and boulders: warm peach sandstone (critic: Rock read mauve and off-palette)
+	[Enum.Material.Sandstone] = "#D9AE86",
 	[Enum.Material.Snow] = "#F3F7FF",
 	[Enum.Material.Ground] = "#8F7353",
 }
@@ -81,7 +83,7 @@ function Terrain.build(yield: boolean?)
 	local wz0 = -math.ceil(hz / (RES * CHUNK)) * RES * CHUNK
 	local cx = math.ceil(2 * -wx0 / (RES * CHUNK))
 	local cz = math.ceil(2 * -wz0 / (RES * CHUNK))
-	local Air, Grass, Leafy, Rock, Ground = Enum.Material.Air, Enum.Material.Grass, Enum.Material.LeafyGrass, Enum.Material.Rock, Enum.Material.Ground
+	local Air, Grass, Leafy, Rock, Ground = Enum.Material.Air, Enum.Material.Grass, Enum.Material.LeafyGrass, Enum.Material.Sandstone, Enum.Material.Ground
 
 	for ci = 0, cx - 1 do
 		for cj = 0, cz - 1 do
@@ -167,7 +169,7 @@ end
 -- street or road. Terrain, so they cost no parts.
 function Terrain.boulders(yield: boolean?)
 	local terrain = workspace.Terrain
-	local Rock = Enum.Material.Rock
+	local Rock = Enum.Material.Sandstone
 	for i = 1, Map.PlotCount do
 		local pcf = Map.plotCFrame(i)
 		for lx = -150, 150, 26 do
