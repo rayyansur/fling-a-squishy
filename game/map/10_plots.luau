@@ -157,6 +157,37 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 	put(plaza, "d_barrels", spotNear(bx + bh + 3, M.BuildingZ - 6, 1.8), 1.8)
 	put(plaza, "d_cart", spotNear(40, 40, 2.6), 2.6)
 	put(plaza, "d_signpost", spotNear(-20, 15, 1.6), 1.6, 0)
+	-- the entrance: lamps and planters either side of the step up from the street
+	for _, sx in { -1, 1 } do
+		put(plaza, "d_lamp" .. k, spotNear(sx * 8.5, 2.5, 1.0, 6), 1.0, 0)
+		put(plaza, "d_planter", spotNear(sx * 12, 2.5, 1.7, 6), 1.7, 0)
+		put(plaza, "d_flowers", spotNear(sx * 15, 3, 1.1, 8), 1.1)
+	end
+	-- fill: spread the rest over open ground so no stretch of grass sits bare
+	local kinds = { { "d_plant" .. k, 2.6 }, { "d_bush", 1.9 }, { "d_flowers", 1.1 }, { "d_rock", 1.9 }, { "d_bush", 1.9 }, { "d_flowers", 1.1 } }
+	local cands = {}
+	for x = -59, 59, 3 do
+		for z = 3, 61, 3 do
+			table.insert(cands, { x + (rnd() - 0.5) * 2, z + (rnd() - 0.5) * 2 })
+		end
+	end
+	for i = #cands, 2, -1 do
+		local j = 1 + math.floor(rnd() * i)
+		cands[i], cands[j] = cands[j], cands[i]
+	end
+	local placed = 0
+	for _, c in cands do
+		if placed >= 22 then
+			break
+		end
+		local kind = kinds[1 + placed % #kinds]
+		-- keep a little gap round each fill prop
+		if clear(c[1], c[2], kind[2] + 1.2) then
+			take(c[1], c[2], kind[2] + 1.2)
+			put(garden, kind[1], c, kind[2])
+			placed += 1
+		end
+	end
 	-- picket fences along the yard's sides
 	for _, sx in { -1, 1 } do
 		for z = 18, 58, 6.6 do
@@ -268,7 +299,7 @@ return function(B, ctx)
 			field:SetAttribute("CatchField", k)
 			-- the catch mat: a quilted cushion in the stage's colour with a padded rim and pennants
 			local fcx, fcz = (M.Field.x0 + M.Field.x1) / 2, (M.Field.z0 + M.Field.z1) / 2
-			Line.art(yard, "catch_mat", tcf * CF.new(fcx, 0.2, fcz), { (M.Field.x1 - M.Field.x0 + 2) / 38.2, 1, (M.Field.z1 - M.Field.z0 + 2) / 31.64 }, st.color)
+			Line.art(yard, "catch_mat", tcf * CF.new(fcx, 0.2, fcz), { (M.Field.x1 - M.Field.x0 + 2) / 36, 1, (M.Field.z1 - M.Field.z0 + 2) / 32 }, st.color)
 			-- from stage 2 up the machine area is a paved factory floor with safety lines
 			if k >= 2 then
 				box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, 13, W - 2, 0.26, M.TerraceDepth - 2, STEEL_L, "Concrete")

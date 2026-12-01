@@ -109,30 +109,53 @@ def hopper(bpy, kit):
 
 
 def catch_mat(bpy, kit):
-    """The catch field cushion, 36 x 32 (origin = centre on the ground): a quilted mat with
-    tufted buttons, a fat padded rim, and corner posts with pennants."""
+    """The catch field (origin = centre on the ground; the inside is 36 x 32): a bounce pad with a
+    puffy striped inflatable rim, big round tufts, a bullseye in the middle and a banner across the
+    back, so it reads as a target to throw at, not a floor tile."""
     f = F(bpy, kit)
     W, D = 36.0, 32.0
-    f.box("Cream", W - 1.4, D - 1.4, 0.45, 0, 0, 0, bevel=0.2)
-    # quilting: soft diamond pillows
-    nx, ny = 9, 8
-    for i in range(nx):
-        for j in range(ny):
-            x = -W / 2 + 1.6 + (i + 0.5) * (W - 3.2) / nx
-            y = -D / 2 + 1.6 + (j + 0.5) * (D - 3.2) / ny
-            role = "Accent" if (i + j) % 2 == 0 else "Blush"
-            f.ball(role, 1.0, x, y, 0.45, scale=((W - 3.2) / nx / 2.05, (D - 3.2) / ny / 2.05, 0.28), segs=8)
-    # padded rim round the edge
-    hx, hy = W / 2 - 0.7, D / 2 - 0.7
-    pts = [(-hx, -hy, 0.55), (hx, -hy, 0.55), (hx, hy, 0.55), (-hx, hy, 0.55)]
-    f.kit.tube("White", pts, 0.6, f.m("White"), closed=True, smooth=False, res=3)
+    f.box("Cream", W - 1.0, D - 1.0, 0.45, 0, 0, 0, bevel=0.2)
+    # inflatable rim: fat lying tubes in alternating stripes, round balls at the corners
+    R = 0.95
+    hx, hy = W / 2 - 0.3, D / 2 - 0.3
+    for side, (length, fixed, axis) in enumerate(((2 * hx, hy, "x"), (2 * hx, -hy, "x"), (2 * hy, hx, "y"), (2 * hy, -hx, "y"))):
+        n = 6
+        seg = length / n
+        for k in range(n):
+            c = -length / 2 + (k + 0.5) * seg
+            role = "Accent" if k % 2 == 0 else "White"
+            if axis == "x":
+                f.cyl(role, R, seg + 0.02, c, fixed, R, sides=14, axis="x", bevel=0)
+            else:
+                f.cyl(role, R, seg + 0.02, fixed, c, R, sides=14, axis="y", bevel=0)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x, y = sx * (hx + 0.2), sy * (hy + 0.2)
-            f.cyl("Steel", 0.2, 4.2, x, y, 0, sides=12)
-            f.ball("Gold", 0.32, x, y, 4.3)
-            f.poly("Accent", [(x, y, 3.9), (x, y, 2.9), (x + sx * 1.6, y, 3.4)], [(0, 1, 2)])
-            f.poly("Accent", [(x, y, 3.9), (x + sx * 1.6, y, 3.4), (x, y, 2.9)], [(0, 1, 2)])
+            f.ball("Gold", R * 1.15, sx * hx, sy * hy, R - R * 1.15, segs=12)
+    # big round tufts on the floor, leaving the middle for the bullseye
+    nx, ny = 6, 5
+    for i in range(nx):
+        for j in range(ny):
+            x = -W / 2 + 2.6 + (i + 0.5) * (W - 5.2) / nx
+            y = -D / 2 + 2.6 + (j + 0.5) * (D - 5.2) / ny
+            if abs(x) < 7 and abs(y) < 7:
+                continue
+            role = "Blush" if (i + j) % 2 == 0 else "Accent"
+            f.ball(role, 1.0, x, y, 0.45, scale=(1.9, 1.9, 0.35), segs=12)
+    # bullseye
+    for r, role, z in ((6.0, "Accent", 0.45), (4.4, "White", 0.55), (2.8, "Accent", 0.65), (1.3, "Gold", 0.75)):
+        f.cyl(role, r, 0.12, 0, 0, z, sides=32, bevel=0)
+    # a banner across the back on two striped poles
+    for sx in (-1, 1):
+        x = sx * (W / 2 - 4)
+        f.cyl("White", 0.3, 7.5, x, hy + 0.2, 0, sides=12)
+        for z in (1.2, 3.0, 4.8):
+            f.cyl("Accent", 0.32, 0.6, x, hy + 0.2, z, sides=12, bevel=0)
+        f.ball("Gold", 0.5, x, hy + 0.2, 7.6, segs=12)
+    f.box("Accent", W - 8.6, 0.3, 2.2, 0, hy + 0.2, 5.0, bevel=0.1)
+    f.box("Gold", W - 8.6, 0.34, 0.3, 0, hy + 0.2, 4.9, bevel=0)
+    for k in range(7):
+        x = -(W - 9) / 2 + (k + 0.5) * (W - 9) / 7
+        f.ball("White", 0.45, x, hy + 0.2, 4.4, scale=(1, 0.5, 1), segs=8)
 
 
 def thrower_base(bpy, kit):

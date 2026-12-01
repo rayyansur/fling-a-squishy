@@ -279,7 +279,7 @@ function Line.upgrader(B, parent, at, tier, accent, sc, width, lift)
 		h = r * 2 + 0.3
 	end
 	-- the multiplier plaque, on the side facing the street
-	local plaque = P(B, m, "Plaque", at, 0, top + h * 0.5, -(half + 1.4), 2.2, 1.1, 0.12, WHITE, nil, ghost({ rot = B.CF.Angles(0, math.pi, 0) }))
+	local plaque = P(B, m, "Plaque", at, 0, top + h * 0.5, -(half + 1.4), 3.3, 1.65, 0.12, WHITE, nil, ghost({ rot = B.CF.Angles(0, math.pi, 0) }))
 	B.surface(plaque, "Back", {
 		name = "Mult",
 		ppu = 50,
