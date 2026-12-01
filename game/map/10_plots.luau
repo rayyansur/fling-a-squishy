@@ -112,7 +112,9 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 			return
 		end
 		local colors = { Petal = petal or PETALS[1 + math.floor(rnd() * #PETALS)] }
-		local a = ctx_assets:place(parent, name, tcf * CF.new(s[1], 0, s[2]) * CF.Angles(0, math.rad(yaw or rnd() * 360), 0), { collide = r > 1.2, colors = colors })
+		-- natural props (plants, bushes, rocks, flowers) stand 1.4x their modelled size
+		local big = string.find(name, "^d_plant") or name == "d_bush" or name == "d_rock" or name == "d_flowers"
+		local a = ctx_assets:place(parent, name, tcf * CF.new(s[1], 0, s[2]) * CF.Angles(0, math.rad(yaw or rnd() * 360), 0), { collide = r > 1.2, colors = colors, scale = if big then 1.4 else 1 })
 		for _, p in a:GetDescendants() do
 			if p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Accent" then
 				p.Color = B.hex(accent)
@@ -123,19 +125,19 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 	local gx, gz = (M.Field.x0 + M.Field.x1) / 2, M.Field.z1 + 9
 	put(garden, "d_fountain", spotNear(gx, gz, 3.8), 3.8, 0)
 	for j = 1, 6 do
-		put(garden, "d_plant" .. k, spotNear(gx + (j - 3.5) * 9, gz + 6, 2.6), 2.6)
+		put(garden, "d_plant" .. k, spotNear(gx + (j - 3.5) * 9, gz + 6, 3.6), 3.6)
 	end
 	for j = 1, 5 do
-		put(garden, "d_bush", spotNear(gx + (j - 3) * 8, gz - 4, 1.9), 1.9)
+		put(garden, "d_bush", spotNear(gx + (j - 3) * 8, gz - 4, 2.7), 2.7)
 	end
 	for j = 1, 2 do
 		put(garden, "d_flowerbed", spotNear(gx + (j - 1.5) * 12, gz, 3.3), 3.3, if j == 1 then 0 else 180)
 	end
 	for j = 1, 8 do
-		put(garden, "d_flowers", spotNear(gx + (rnd() - 0.5) * 50, gz + (rnd() - 0.5) * 20, 1.1), 1.1)
+		put(garden, "d_flowers", spotNear(gx + (rnd() - 0.5) * 50, gz + (rnd() - 0.5) * 20, 1.5), 1.5)
 	end
 	for j = 1, 4 do
-		put(garden, "d_rock", spotNear(-60 + rnd() * 120, 20 + rnd() * 40, 1.9), 1.9)
+		put(garden, "d_rock", spotNear(-60 + rnd() * 120, 20 + rnd() * 40, 2.7), 2.7)
 	end
 	-- the plaza: themed lamps along the walkway and the yard, benches facing the street, a picnic
 	-- spot, crates and barrels by the building, planters by its door, a cart and a signpost
@@ -161,10 +163,10 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 	for _, sx in { -1, 1 } do
 		put(plaza, "d_lamp" .. k, spotNear(sx * 8.5, 2.5, 1.0, 6), 1.0, 0)
 		put(plaza, "d_planter", spotNear(sx * 12, 2.5, 1.7, 6), 1.7, 0)
-		put(plaza, "d_flowers", spotNear(sx * 15, 3, 1.1, 8), 1.1)
+		put(plaza, "d_flowers", spotNear(sx * 15, 3, 1.5, 8), 1.5)
 	end
 	-- fill: spread the rest over open ground so no stretch of grass sits bare
-	local kinds = { { "d_plant" .. k, 2.6 }, { "d_bush", 1.9 }, { "d_flowers", 1.1 }, { "d_rock", 1.9 }, { "d_bush", 1.9 }, { "d_flowers", 1.1 } }
+	local kinds = { { "d_plant" .. k, 3.6 }, { "d_bush", 2.7 }, { "d_flowers", 1.5 }, { "d_rock", 2.7 }, { "d_bush", 2.7 }, { "d_flowers", 1.5 } }
 	local cands = {}
 	for x = -59, 59, 3 do
 		for z = 3, 61, 3 do
