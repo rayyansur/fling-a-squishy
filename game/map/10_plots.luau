@@ -30,6 +30,8 @@ local function tint(hex, t)
 	return ("#%02X%02X%02X"):format(m(r), m(g), m(b))
 end
 
+local MOWN = "#7DA562" -- the light stripes of the yards' mowed lawn
+
 local ctx_assets = nil
 local decorate
 
@@ -342,6 +344,10 @@ return function(B, ctx)
 				end
 			end
 			Line.art(yard, "path_arrow", tcf * CF.new(M.Field.x1 - 0.4, 0.22, M.ThrowPoint[2]) * CF.Angles(0, math.pi, 0), 1.2, st.color)
+			-- mowed lawn: lighter stripes across the yard's grass (under the floors where it's paved)
+			for sx = -60, 56, 16 do
+				box(yard, "Mown", tcf, sx, -0.3, M.WalkwayZ + 0.5, sx + 8, 0.08, M.TerraceDepth - 0.5, MOWN, "Grass", { cc = false })
+			end
 			-- the machine area is a paved apron tinted the stage's colour, with safety lines
 			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2, -0.4, M.WalkwayZ + 0.5, W - 2, 0.26, M.TerraceDepth - 2, tint(st.color, 0.72), "Concrete")
 			for _, z in { M.WalkwayZ + 0.9, M.TerraceDepth - 2.4 } do

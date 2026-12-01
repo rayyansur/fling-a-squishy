@@ -14,8 +14,8 @@ M.AvenueHalfWidth = 11 -- the main road along world X
 M.PlotSpacing = 330 -- plot centres along the avenue
 M.PlotFront = 80 -- avenue centre line to a plot's front edge (its first street)
 M.TerraceDepth = 64 -- a flat yard (deep enough for the stage's factory building)
-M.StreetDepth = 11 -- the road in front of each yard
-M.BankDepth = 20 -- grass and rock bank between a yard's back and the next street (tight: the yards read as one factory)
+M.StreetDepth = 14 -- the road in front of each yard
+M.BankDepth = 26 -- grass and rock bank between a yard's back and the next street
 M.Stride = M.TerraceDepth + M.BankDepth + M.StreetDepth
 M.TerraceCount = 8
 -- the yards follow the hill (Util/Hill, a rounded hill like a real one): floor heights (multiples
@@ -55,7 +55,7 @@ M.Lines = {
 	{ pts = { { -3, 20, 0 }, { 18, 20, 0 }, { 18, 30, 0 }, { 48, 30, 0 } }, upg = { 9, 40, 50 }, bx = 26 }, -- a hook
 	{ pts = { { -3, 20, 0 }, { 46, 20, 0 }, { 46, 34, 0 }, { 8, 34, 0 } }, upg = { 14, 32, 78 }, bx = 22 }, -- a U-turn
 	{ pts = { { -3, 20, 0 }, { 12, 20, 0 }, { 12, 8, 0 }, { 36, 8, 0 }, { 36, 30, 0 }, { 55, 30, 0 } }, upg = { 7, 39, 62 }, bx = 30 }, -- a zig-zag
-	{ pts = { { -3, 20, 0 }, { 10, 20, 0 }, { 10, 33, 0 }, { 19, 33, 0 }, { 27, 33, 5 }, { 37, 33, 5 }, { 45, 33, 0 }, { 55, 33, 0 } }, upg = { 6, 19.5, 48 }, bx = 24 }, -- a hump bridge
+	{ pts = { { -3, 20, 0 }, { 10, 20, 0 }, { 10, 33, 0 }, { 19, 33, 0 }, { 26, 33, 5 }, { 34, 33, 5 }, { 41, 33, 0 }, { 55, 33, 0 } }, upg = { 6, 19.5, 63 }, bx = 24 }, -- a hump bridge
 	{ pts = { { -3, 20, 0 }, { 4, 20, 0 }, { 4, 8, 0 }, { 52, 8, 0 }, { 52, 34, 0 }, { 19, 34, 0 } }, upg = { 31, 50, 108 }, bx = 30 }, -- a C round the yard
 	{ pts = { { -3, 20, 0 }, { 18, 20, 0 }, { 18, 37, 5 }, { 54, 37, 5 }, { 54, 16, 5 }, { 44, 16, 0 }, { 30, 16, 0 } }, upg = { 9, 56, 85 }, bx = 36 }, -- a raised loop
 	{ pts = { { -3, 20, 0 }, { 8, 20, 0 }, { 8, 36, 0 }, { 28, 36, 0 }, { 28, 12, 0 }, { 54, 12, 0 } }, upg = { 19, 37, 59 }, bx = 26 }, -- an N
