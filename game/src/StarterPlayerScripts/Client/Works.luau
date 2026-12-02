@@ -478,34 +478,80 @@ function Works.netLanded(i: number, k: number, at: Vector3, count: number)
 		local w = v.wild[j]
 		local d = (w.pos - at).Magnitude
 		if not w.gone and d < 22 then
-			w.boost = 4.5 * (1 - d / 22) + 1
+			w.boost = 8 * (1 - d / 22) + 2
 		end
 	end
 end
 
 ------------------------------------------------------------------ throws (auto + manual)
+local throwToken = 0
 function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: number, count: number, mine: boolean)
 	local launch = terracePos(i, k, Map.ThrowPoint[1] - 1.5, 8.5 * math.min(F.Stages[k].scale, 1.6), Map.ThrowPoint[2])
 	local land = terracePos(i, k, aimX, 0.4, aimZ)
 	local color = if tier >= 3 then Color3.fromHex("#FF4FA3") elseif tier == 2 then Color3.fromHex("#FFD23F") else Color3.fromHex("#7CF25A")
 	task.spawn(function()
 		local height = ({ 10, 14, 18 })[math.clamp(tier, 1, 3)] * math.min(F.Stages[k].scale, 1.6)
-		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, 3 + S.Types[k].size)
+		if mine then
+			throwToken += 1
+			local tok = throwToken
+			Players.LocalPlayer:SetAttribute("Throwing", true)
+			task.delay(Config.Game.ThrowFlight + 1.6, function()
+				if tok == throwToken then
+					Players.LocalPlayer:SetAttribute("Throwing", nil)
+				end
+			end)
+			-- your own net: the camera leans to follow it and settles back after it lands (critic: from
+			-- the player's view the net was a small thing far away)
+			local cam = workspace.CurrentCamera
+			local flight = Config.Game.ThrowFlight
+			local t0 = os.clock()
+			local name = "NetFollow" .. tostring(t0)
+			RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 2, function()
+				local el = os.clock() - t0
+				local u = math.min(1, el / flight)
+				local w = if el < flight then 0.6 * math.sin(u * math.pi * 0.5) else 0.6 * math.max(0, 1 - (el - flight) / 0.5)
+				if el > flight + 0.5 or not cam then
+					RunService:UnbindFromRenderStep(name)
+					return
+				end
+				local p = launch:Lerp(land, u) + Vector3.new(0, height * 4 * u * (1 - u), 0)
+				local cf = cam.CFrame
+				cam.CFrame = cf:Lerp(CFrame.lookAt(cf.Position, p), w)
+			end)
+		end
+		-- your own net is bigger than the auto throwers' (it's the hype moment)
+		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, (3 + S.Types[k].size) * (if mine then 1.6 else 1))
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
 		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 12 else 5) + 4 * math.clamp(tier, 1, 3))
 		if mine and tier >= 3 then
 			Fx.edgeFlash(color)
 		end
+		if mine and tier >= 2 then
+			-- the camera punches in on the landing and eases back out
+			local cam = workspace.CurrentCamera
+			local base = cam.FieldOfView
+			local TweenService = game:GetService("TweenService")
+			local inT = TweenService:Create(cam, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base - 4 * tier })
+			inT:Play()
+			inT.Completed:Once(function()
+				TweenService:Create(cam, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = base }):Play()
+			end)
+		end
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
-			Fx.pop(land + Vector3.new(0, 7, 0), ({ "Nice!", "Great!", "PERFECT!" })[math.clamp(tier, 1, 3)] .. " x" .. count, color, 2.2)
+			local word = ({ "Nice!", "Great!", "PERFECT!" })[math.clamp(tier, 1, 3)] .. " x" .. count
+			if tier >= 2 then
+				Fx.banner(word, color)
+			else
+				Fx.pop(land + Vector3.new(0, 7, 0), word, color, 2.2)
+			end
 			-- a strong throw kicks the camera a little (Humanoid.CameraOffset, so it never fights the camera)
 			local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 			if hum and tier >= 2 then
 				task.spawn(function()
-					local amp = if tier >= 3 then 0.45 else 0.25
+					local amp = if tier >= 3 then 0.9 else 0.45
 					for j = 1, 8 do
 						local f = amp * (1 - j / 8)
 						hum.CameraOffset = Vector3.new((math.random() - 0.5) * 2 * f, (math.random() - 0.5) * 2 * f, 0)

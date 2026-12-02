@@ -305,7 +305,7 @@ function Buttons.start()
 			end
 		end
 		-- one instruction at a time: teach the throw first, then point at pads
-		if not player:GetAttribute("HasThrown") and os.clock() - guideStart < 20 then
+		if not player:GetAttribute("HasThrown") and os.clock() - guideStart < 45 then
 			guide = nil
 		end
 		local title = if guide then Attr.str(guide, "Title") else ""

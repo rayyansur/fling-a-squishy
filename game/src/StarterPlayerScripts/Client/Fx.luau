@@ -306,4 +306,48 @@ function Fx.burst(kind: string, pos: Vector3, color: Color3?, count: number?)
 	pe:Emit(count or 10)
 end
 
+-- a big word that punches in at the top-middle of the screen and floats off (your own strong throw:
+-- the in-world pop was small from the throw camera)
+function Fx.banner(text: string, color: Color3)
+	local pg = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then
+		return
+	end
+	if not flashGui or not flashGui.Parent then
+		local g = Instance.new("ScreenGui")
+		g.Name = "EdgeFlash"
+		g.IgnoreGuiInset = true
+		g.ResetOnSpawn = false
+		g.DisplayOrder = 5
+		g.Parent = pg
+		flashGui = g
+	end
+	local t = Instance.new("TextLabel")
+	t.Name = "Banner"
+	t.AnchorPoint = Vector2.new(0.5, 0.5)
+	t.Position = UDim2.fromScale(0.5, 0.28)
+	t.Size = UDim2.fromScale(0.6, 0.12)
+	t.BackgroundTransparency = 1
+	t.Font = Theme.Fonts.header
+	t.Text = text
+	t.TextScaled = true
+	t.TextColor3 = color
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Thickness = 4
+	stroke.Parent = t
+	local sc = Instance.new("UIScale")
+	sc.Scale = 0.3
+	sc.Parent = t
+	t.Rotation = -6
+	t.Parent = flashGui
+	TweenService:Create(sc, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(t, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
+	task.delay(0.75, function()
+		TweenService:Create(t, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 0.2), TextTransparency = 1 }):Play()
+		TweenService:Create(stroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+	end)
+	Debris:AddItem(t, 1.3)
+end
+
 return Fx

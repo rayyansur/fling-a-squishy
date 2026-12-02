@@ -401,6 +401,56 @@ function Throw.start()
 
 	Net.listen("Caught", onCaught)
 
+	-- the throw cam: standing at a slingshot eases the camera up beside it with the bowl framed in
+	-- the middle (the default camera sat behind the fork with the hopper in the way, and the net
+	-- was a small thing far off). It lets go as soon as you walk away.
+	local camBlend = 0
+	local faded: { [BasePart]: boolean } = {}
+	RunService:BindToRenderStep("ThrowCam", Enum.RenderPriority.Camera.Value + 1, function(dt: number)
+		local i, k = myPlot(), atStage
+		local want = if i and k then 1 else 0
+		camBlend += (want - camBlend) * math.min(1, dt * 4)
+		if camBlend < 0.01 or not i or not k then
+			for p in faded do
+				p.LocalTransparencyModifier = 0
+			end
+			table.clear(faded)
+			return
+		end
+		local cam = workspace.CurrentCamera
+		local tcf = Map.terraceCFrame(i, k)
+		local fx = Map.Field
+		local tp = Map.ThrowPoint
+		local me = (tcf * CFrame.new(tp[1], 0, tp[2])).Position
+		local bowl = (tcf * CFrame.new((fx.x0 + fx.x1) / 2, 0, (fx.z0 + fx.z1) / 2)).Position
+		local dir = Vector3.new(bowl.X - me.X, 0, bowl.Z - me.Z).Unit
+		local side = Vector3.new(-dir.Z, 0, dir.X)
+		local eye = me - dir * 9 - side * 11 + Vector3.new(0, 17, 0) -- (the buy pads are on the other side)
+		local look = bowl - dir * 4 + Vector3.new(0, 1, 0)
+		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(eye, look), camBlend)
+		-- fade the zipline pole: it stands right between the throw cam and the bowl
+		local now: { [BasePart]: boolean } = {}
+		local plot = workspace:FindFirstChild("Plots")
+		plot = plot and plot:FindFirstChild("Plot" .. i)
+		local items = plot and plot:FindFirstChild("Items")
+		local st = items and items:FindFirstChild("Stage" .. k)
+		local zip = st and st:FindFirstChild("zipline")
+		local pole = zip and zip:FindFirstChild("Pole")
+		if pole and pole:IsA("BasePart") then
+			now[pole] = true
+		end
+		for p in faded do
+			if not now[p] then
+				p.LocalTransparencyModifier = 0
+				faded[p] = nil
+			end
+		end
+		for p in now do
+			p.LocalTransparencyModifier = 0.8 * camBlend
+			faded[p] = true
+		end
+	end)
+
 	local sinceCheck = 0
 	RunService.Heartbeat:Connect(function(dt)
 		sinceCheck += dt

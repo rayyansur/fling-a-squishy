@@ -119,7 +119,7 @@ return function(B, ctx)
 	-- with a candy-cane post every few segments
 	local walls = B.folder(world, "PlotWalls")
 	local WH, SEG, TH = M.WallHeight, 24, 6
-	local HEDGE, HEDGE_L, POST, CAP = "#5FAE4E", "#86C95E", "#FFFFFF", "#FF5FA8"
+	local HEDGE, HEDGE_L, POST, CAP = "#F4DDBF", "#FF8CC1", "#FFFFFF", "#FF5FA8" -- biscuit wall, pink icing (critics: the grass hedge read as a dark slab)
 	for _, sz in { -1, 1 } do
 		for _, wxa in M.WallX do
 			for _, sx in { -1, 1 } do
@@ -143,8 +143,8 @@ return function(B, ctx)
 					end
 					local top = math.max(mid + WH, hi + 5)
 					local bot = lo - 6
-					B.part(wall, { name = "Hedge", size = V3.new(TH, top - bot, SEG + 0.1), cf = CF.new(x, (top + bot) / 2, sz * zc), color = HEDGE, mat = "Grass" })
-					B.part(wall, { name = "HedgeTop", size = V3.new(TH + 0.8, 1.6, SEG + 0.1), cf = CF.new(x, top + 0.5, sz * zc), color = HEDGE_L, mat = "Grass" })
+					B.part(wall, { name = "Hedge", size = V3.new(TH, top - bot, SEG + 0.1), cf = CF.new(x, (top + bot) / 2, sz * zc), color = HEDGE, mat = "SmoothPlastic" })
+					B.part(wall, { name = "HedgeTop", size = V3.new(TH + 0.8, 1.6, SEG + 0.1), cf = CF.new(x, top + 0.5, sz * zc), color = HEDGE_L, mat = "SmoothPlastic" })
 					if n % 3 == 0 then
 						local tt = top + 5
 						B.vcyl(wall, "Post", x, (tt + bot) / 2, sz * z, 3.2, tt - bot, POST, "SmoothPlastic")

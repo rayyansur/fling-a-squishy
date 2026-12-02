@@ -380,10 +380,10 @@ return function(B, ctx)
 			-- the stage colour only on the border round it
 			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
 			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, mix(FLOOR, st.color, 0.14), "WoodPlanks")
-			-- a retaining wall where the bank rises behind the yard, capped with a hedge in the
+			-- a retaining wall where the bank rises behind the yard, capped with icing in the
 			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
 			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")
-			box(yard, "TerraceHedge", tcf, -W - 0.4, 6, M.TerraceDepth - 0.3, W + 0.4, 7.4, M.TerraceDepth + 2.3, mix(st.color, "#3E9E4A", 0.7), "Grass")
+			box(yard, "TerraceHedge", tcf, -W - 0.4, 6, M.TerraceDepth - 0.3, W + 0.4, 7.4, M.TerraceDepth + 2.3, st.color, "SmoothPlastic") -- an icing cap in the stage colour (the grass hedge read as a dark slab)
 			for _, z in { M.WalkwayZ + 0.9, M.TerraceDepth - 2.4 } do
 				box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.2, z - 0.3, W - 2, 0.3, z + 0.3, "#FFD23F", "SmoothPlastic")
 			end
