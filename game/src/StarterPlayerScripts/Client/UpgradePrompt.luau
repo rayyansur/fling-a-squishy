@@ -173,10 +173,11 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	local lv = Theme.label(badge, "0", { Name = "Level", Size = UDim2.new(1, -12, 0, 32), Position = UDim2.fromOffset(6, 24), ZIndex = 4 })
 
 	-- the card: name, what the next level does, the two buttons
-	local card = Theme.box(root, P.white, 18, { Name = "Card", Size = UDim2.fromOffset(340, 120), Position = UDim2.fromOffset(32, 12) })
+	-- dark panel, white text: reads over bright grass and beams (UI critic)
+	local card = Theme.box(root, P.ink, 18, { Name = "Card", Size = UDim2.fromOffset(340, 120), Position = UDim2.fromOffset(32, 12) })
 	Theme.label(card, if kind == "belt" then "Belt Speed" else st.thrower, { Size = UDim2.new(1, -52, 0, 24), Position = UDim2.fromOffset(42, 4), TextColor3 = color })
-	local l1 = Theme.label(card, "", { Name = "Line1", Size = UDim2.new(1, -52, 0, 21), Position = UDim2.fromOffset(42, 28), TextColor3 = P.ink })
-	local l2 = Theme.label(card, "", { Name = "Line2", Size = UDim2.new(1, -16, 0, 20), Position = UDim2.fromOffset(8, 50), TextColor3 = P.grape })
+	local l1 = Theme.label(card, "", { Name = "Line1", Size = UDim2.new(1, -52, 0, 21), Position = UDim2.fromOffset(42, 28), TextColor3 = P.white })
+	local l2 = Theme.label(card, "", { Name = "Line2", Size = UDim2.new(1, -16, 0, 20), Position = UDim2.fromOffset(8, 50), TextColor3 = P.lemon })
 	for _, l in { l1, l2 } do
 		(l:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
