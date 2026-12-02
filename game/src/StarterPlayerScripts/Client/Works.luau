@@ -210,14 +210,14 @@ local function slam(v: StageView, value: number)
 		local base = Map.squeezerBase(S.Types[k].size, Attr.num(v.folder, "SqueezerTier", 1))
 		local topY = v.sqzTop or (plate.Y + base * 1.05)
 		local top = Vector3.new(plate.X, topY + 1, plate.Z)
-		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 1.7 else 0.7)
+		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 2.4 else 0.7)
 		v.popAcc = 0
 		if mine then
 			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
 			-- the machine's foot and a fountain of gold coins off its top
 			local floor = plate - Vector3.new(0, 2.3 + S.Types[k].size * 0.36 - 0.55, 0)
 			Fx.shockwave(floor, stageColor(k), base * 0.8 + 3)
-			Fx.burst("coins", top - Vector3.new(0, 2, 0), Color3.fromHex("#FFD23F"), 14)
+			Fx.burst("coins", top - Vector3.new(0, 2, 0), Color3.fromHex("#FFD23F"), 22)
 		end
 	end
 end
@@ -523,7 +523,11 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, (3 + S.Types[k].size) * (if mine then 1.6 else 1))
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
-		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 12 else 5) + 4 * math.clamp(tier, 1, 3))
+		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 14 else 5) + 5 * math.clamp(tier, 1, 3))
+		if mine then
+			-- a candy splash off the landing so the hit has a body, not only a ring
+			Fx.burst("goo", land + Vector3.new(0, 1, 0), color, 10 + 6 * math.clamp(tier, 1, 3))
+		end
 		if mine and tier >= 3 then
 			Fx.edgeFlash(color)
 		end

@@ -55,8 +55,8 @@ local function track(b: Instance, animate: boolean)
 		born = os.clock(),
 	}
 	if t.sign and not gate then
-		-- small and above head height, so it never sits on the player standing on the pad
-		t.sign.offset = Vector3.new(0, 2.5, 0)
+		-- small and well above head height, so it never sits on the player or behind the slingshot's fork
+		t.sign.offset = Vector3.new(0, 5, 0)
 	end
 	tracked[b] = t
 	if animate then
@@ -225,11 +225,12 @@ function Buttons.start()
 		local sign = t and t.sign
 		if sign then
 			task.spawn(function()
+				local base = sign.offset
 				for j = 1, 6 do
-					sign.offset = Vector3.new(if j % 2 == 0 then 0.3 else -0.3, 0, 0)
+					sign.offset = base + Vector3.new(if j % 2 == 0 then 0.3 else -0.3, 0, 0)
 					task.wait(0.04)
 				end
-				sign.offset = Vector3.zero
+				sign.offset = base
 			end)
 		end
 	end)
