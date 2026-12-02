@@ -425,8 +425,8 @@ function Throw.start()
 		local bowl = (tcf * CFrame.new((fx.x0 + fx.x1) / 2, 0, (fx.z0 + fx.z1) / 2)).Position
 		local dir = Vector3.new(bowl.X - me.X, 0, bowl.Z - me.Z).Unit
 		local side = Vector3.new(-dir.Z, 0, dir.X)
-		local eye = me - dir * 13 - side * 15 + Vector3.new(0, 23, 0) -- (the buy pads are on the other side)
-		local look = bowl - dir * 9 + Vector3.new(0, 1, 0) -- wide: the bowl, the slingshot and the hopper with its belt
+		local eye = me - dir * 15 - side * 15 + Vector3.new(0, 24, 0) -- (the buy pads are on the other side)
+		local look = bowl - dir * 10 + side * 3 + Vector3.new(0, 1, 0) -- wide, nudged toward the pads so their labels stay on screen: the bowl, the slingshot and the hopper with its belt
 		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(eye, look), camBlend)
 		-- fade the zipline pole: it stands right between the throw cam and the bowl
 		local now: { [BasePart]: boolean } = {}

@@ -50,7 +50,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local R = s * 0.75
 	for j = 1, 16 do
 		local a = j * math.pi * 2 / 16
-		local b = anchoredPart("Bead", Vector3.new(1.8, 1.8, 1.8), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
+		local b = anchoredPart("Bead", Vector3.one * (1.8 + s * 0.08), CFrame.new(from), if j % 2 == 0 then color else Color3.new(1, 1, 1), Enum.PartType.Ball)
 		b.Material = Enum.Material.Neon
 		b.Parent = m
 		table.insert(beads, b)
@@ -134,7 +134,7 @@ local function ringOut(pos: Vector3, color: Color3, r1: number, dur: number, thi
 end
 
 function Fx.shockwave(pos: Vector3, color: Color3, radius: number)
-	ringOut(pos, color, radius, 0.55, 0.9)
+	ringOut(pos, color, radius, 0.55, if radius >= 14 then 1.6 else 0.9)
 	local disc = anchoredPart("Flash", Vector3.new(0.15, 2, 2), CFrame.new(pos - Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(1, 1, 1), Enum.PartType.Cylinder)
 	disc.Material = Enum.Material.Neon
 	disc.Transparency = 0.55

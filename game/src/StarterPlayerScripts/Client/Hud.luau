@@ -233,7 +233,7 @@ function Hud.start()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 330 + math.random(0, 30), 1, -30 - math.random(0, 20)), -- beside the cash card, clear of the buttons
+				Position = UDim2.new(0, 415 + math.random(0, 30), 1, -30 - math.random(0, 20)), -- beside the cash card (clear of it), clear of the buttons
 				Size = UDim2.fromOffset(110, 26),
 				TextColor3 = P.lemon,
 				TextXAlignment = Enum.TextXAlignment.Left,
