@@ -370,7 +370,7 @@ function Throw.start()
 	end)
 
 	-- the hint over the thrower area
-	local standHint = Theme.label(gui, "Hold to throw your net at the bowl!", { Name = "StandHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22), Size = UDim2.fromOffset(420, 30), Visible = false, TextColor3 = P.lemon })
+	local standHint = Theme.label(gui, "Hold to throw your net at the bowl!", { Name = "StandHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(420, 30), Visible = false, TextColor3 = P.lemon })
 
 	-- mouse + Space (Space is sunk only while at a thrower, so jumping works elsewhere)
 	local pressedBy: Enum.UserInputType? = nil

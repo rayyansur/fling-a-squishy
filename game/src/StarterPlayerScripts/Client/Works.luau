@@ -541,7 +541,8 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
-			local word = ({ "Nice!", "Great!", "PERFECT!" })[math.clamp(tier, 1, 3)] .. " x" .. count
+			-- the word for the power tier; the real catch tally ("CATCH x3!") counts up under it
+			local word = ({ "Nice!", "GREAT!", "PERFECT!" })[math.clamp(tier, 1, 3)]
 			if tier >= 2 then
 				Fx.banner(word, color)
 			else

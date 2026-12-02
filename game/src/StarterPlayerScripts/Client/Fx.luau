@@ -343,11 +343,11 @@ function Fx.banner(text: string, color: Color3)
 	t.Parent = flashGui
 	TweenService:Create(sc, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	TweenService:Create(t, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = 0 }):Play()
-	task.delay(0.75, function()
+	task.delay(1.0, function()
 		TweenService:Create(t, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 0.2), TextTransparency = 1 }):Play()
 		TweenService:Create(stroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
 	end)
-	Debris:AddItem(t, 1.3)
+	Debris:AddItem(t, 1.55)
 end
 
 return Fx
