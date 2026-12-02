@@ -11,7 +11,7 @@ return function(t)
 
 	t.test("the first catch pays a one-time bonus that covers the first pad, which says what it does", function()
 		local G = Config.Game
-		t.expect(type(G.FirstCatchBonus) == "number" and G.FirstCatchBonus >= FM.price(1, "auto"), "bonus buys the first pad")
+		t.expect(type(G.FirstCatchBonus) == "number" and Config.Data.defaults.cash + G.FirstCatchBonus >= FM.price(1, "auto") + FM.price(1, "upg1"), "start cash + bonus buys the first two pads")
 		t.expect(FM.itemName(1, "auto"):find("^Auto ") ~= nil, "first pad names itself Auto")
 		t.expect(FM.itemEffect("auto"):find("for you") ~= nil, "first pad says it throws for you")
 	end)

@@ -464,10 +464,13 @@ function Throw.start()
 					endCharge(true)
 				end
 				atStage = k
+				-- pad signs near the slingshot stay quiet while you stand at it (critic: four
+				-- labels stacked over the bowl after the first buys)
+				Players.LocalPlayer:SetAttribute("AtSling", if k then true else nil)
 			end
 			local here = atStage ~= nil
 			throwButton.Visible = here and UserInputService.TouchEnabled
-			standHint.Visible = here and throwsMade < 3 and not charging and os.clock() > cooldownUntil and not UserInputService.TouchEnabled
+			standHint.Visible = here and throwsMade < 1 and not charging and os.clock() > cooldownUntil and not UserInputService.TouchEnabled
 			if here and not spaceBound then
 				spaceBound = true
 				ContextActionService:BindActionAtPriority("PowerThrow", spaceAction, false, 3000, Enum.KeyCode.Space)

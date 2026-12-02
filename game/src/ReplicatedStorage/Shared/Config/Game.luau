@@ -13,7 +13,7 @@ return {
 	ChargeCatchMult = { 1, 1.6, 2.5 }, -- green, gold, rainbow
 	RainbowLuck = 1.5,
 	ThrowFlight = 1.1, -- seconds the net flies
-	FirstCatchBonus = 30, -- a one-time payout on the very first catch, so the first throw is felt and the $20 pad is affordable at once
+	FirstCatchBonus = 60, -- a one-time payout on the very first catch: enough for the $20 auto pad AND the $55 first upgrader, so the factory starts in the first 30 s
 	ThrowCooldown = 2.2, -- from release to the next possible charge (flight + reel back)
 	ThrowRate = 4, -- remote calls per second
 	ManualOverflowSell = 0.5, -- a manual catch that doesn't fit in storage sells at this share
