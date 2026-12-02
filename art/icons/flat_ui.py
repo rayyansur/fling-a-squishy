@@ -277,3 +277,30 @@ def coin_tub(c):
 @flat("squishy")
 def squishy_icon(c):
     squishy(c, 50, 54, 1.25)
+
+
+@flat("set_music")
+def set_music(c):
+    # two beamed eighth notes
+    c.fill(c.thick([(38, 26), (76, 16)], 10), PINK, gloss=False)
+    c.fill(c.thick([(38, 26), (38, 70)], 7), PINK, gloss=False)
+    c.fill(c.thick([(76, 16), (76, 60)], 7), PINK, gloss=False)
+    c.fill(c.ellipse(29, 72, 12, 9.5, rot=-20), PINK)
+    c.fill(c.ellipse(67, 62, 12, 9.5, rot=-20), PINK)
+
+
+@flat("set_sfx")
+def set_sfx(c):
+    # a speaker with sound waves
+    body = c.union(c.rrect(14, 38, 34, 62, 4), c.poly([(30, 40), (56, 18), (56, 82), (30, 60)]))
+    c.fill(body, SKY)
+    c.fill(c.arc(56, 50, 16, -45, 45, 6), LEMON, gloss=False, shade=0)
+    c.fill(c.arc(56, 50, 30, -50, 50, 6), LEMON, gloss=False, shade=0)
+
+
+@flat("set_offers")
+def set_offers(c):
+    # a little offer card with a star
+    c.fill(c.rrect(22, 14, 78, 86, 8, rot=8), ORANGE)
+    c.fill(c.rrect(30, 24, 70, 76, 5, rot=8), CREAM, gloss=False, shade=0.1)
+    c.fill(c.star(50, 50, 16, 7, round_=1.2), LEMON, gloss=False)

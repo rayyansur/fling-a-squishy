@@ -226,7 +226,11 @@ local function dexCard(parent: Instance, stage: number, sub: any, have: boolean,
 	m:PivotTo(CFrame.Angles(0, math.rad(200), 0))
 	m.Parent = vp
 	local cam = Instance.new("Camera")
-	cam.CFrame = CFrame.lookAt(Vector3.new(0, 1.2, -2.9), Vector3.new(0, 0.45, 0))
+	-- frame the model itself (its pivot isn't its middle)
+	local bcf, bsize = m:GetBoundingBox()
+	local c = bcf.Position
+	local r = bsize.Magnitude * 0.5
+	cam.CFrame = CFrame.lookAt(c + Vector3.new(0, r * 0.4, -r * 1.9), c)
 	cam.FieldOfView = 50
 	cam.Parent = vp
 	vp.CurrentCamera = cam
@@ -309,8 +313,8 @@ function Panels.openDex()
 		end)
 		b.Active = open
 		local lbl = b:FindFirstChild("Label") :: TextLabel
-		lbl.Size = UDim2.new(1, -12, 0, 24)
-		lbl.Position = UDim2.new(0, 6, 0.5, 0)
+		lbl.Size = UDim2.new(1, -20, 0, 22)
+		lbl.Position = UDim2.new(0, 10, 0.5, 0)
 		if not open then
 			b.BackgroundTransparency = 0.35
 		end
@@ -376,6 +380,9 @@ end
 
 local function clock(sec: number): string
 	sec = math.max(0, math.floor(sec))
+	if sec >= 86400 then
+		return string.format("%dd %dh", sec // 86400, (sec % 86400) // 3600)
+	end
 	if sec >= 3600 then
 		return string.format("%dh %02dm", sec // 3600, (sec % 3600) // 60)
 	end
@@ -389,7 +396,7 @@ local function dailyTab(body: ScrollingFrame)
 	local day = Attr.num(player, "DailyDay", 1)
 	local head = Theme.label(body, if ready then "Your daily gift is ready!" else "Come back tomorrow for day " .. (day % #R.daily + 1) .. "!", { Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, TextColor3 = P.ink });
 	(head:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-	local g = grid(body, Vector2.new(170, 190), 12, 2)
+	local g = grid(body, Vector2.new(170, 168), 12, 2)
 	for i, reward in R.daily do
 		local isNext = ready and i == day
 		local past = (ready and i < day) or (not ready and i <= day)
@@ -399,8 +406,8 @@ local function dailyTab(body: ScrollingFrame)
 			(c:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 5
 		end
 		Theme.label(c, "DAY " .. i, { Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 6) })
-		picture(c, if i == #R.daily then "coin_tub" elseif i >= 4 then "coin_jar" else "coin_bag", 78, UDim2.new(0.5, 0, 0, 40), Vector2.new(0.5, 0))
-		local amt = Theme.label(c, cashFor(reward), { Size = UDim2.new(1, -16, 0, 30), Position = UDim2.new(0, 8, 1, -66), TextColor3 = P.money })
+		picture(c, if i == #R.daily then "coin_tub" elseif i >= 4 then "coin_jar" else "coin_bag", 62, UDim2.new(0.5, 0, 0, 36), Vector2.new(0.5, 0))
+		local amt = Theme.label(c, cashFor(reward), { Size = UDim2.new(1, -16, 0, 28), Position = UDim2.new(0, 8, 1, -64), TextColor3 = P.money })
 		if past then
 			amt.Text = "CLAIMED"
 			amt.TextColor3 = P.white
@@ -465,11 +472,12 @@ local function questRow(parent: Instance, kind: string, i: number, s: any, order
 	local done = s.progress >= s.goal
 	local c = Theme.box(parent, if s.claimed then Color3.fromHex("#E3F9D9") else P.cream, 16, { Size = UDim2.new(1, -4, 0, 84), LayoutOrder = order })
 	picture(c, if kind == "weekly" then "quests" else "daily", 60, UDim2.new(0, 12, 0.5, 0), Vector2.new(0, 0.5))
-	local t = Theme.label(c, s.text, { Size = UDim2.new(1, -300, 0, 30), Position = UDim2.fromOffset(84, 8), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.ink });
+	local t = Theme.label(c, s.text, { Size = UDim2.new(1, -390, 0, 30), Position = UDim2.fromOffset(84, 8), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.ink });
 	(t:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-	bar(c, s.progress / s.goal, if done then P.lime else P.sky, UDim2.new(1, -300, 0, 30), UDim2.fromOffset(84, 44), Format.abbrev(math.min(s.progress, s.goal)) .. " / " .. Format.abbrev(s.goal))
-	local amt = Theme.label(c, cashFor(s.reward), { Size = UDim2.fromOffset(110, 30), AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -160, 0, 27), TextColor3 = P.money })
-	amt.TextXAlignment = Enum.TextXAlignment.Right
+	-- the reward gets its own column between the bar and CLAIM (critic: it overlapped the bar)
+	bar(c, s.progress / s.goal, if done then P.lime else P.sky, UDim2.new(1, -390, 0, 30), UDim2.fromOffset(84, 44), Format.abbrev(math.min(s.progress, s.goal)) .. " / " .. Format.abbrev(s.goal))
+	local amt = Theme.label(c, cashFor(s.reward), { Size = UDim2.fromOffset(130, 36), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -160, 0.5, 0), TextColor3 = P.money })
+	amt.TextXAlignment = Enum.TextXAlignment.Center
 	claimButton(c, if s.claimed then "DONE" else "CLAIM", done and not s.claimed, Vector2.new(136, 52), UDim2.new(1, -12, 0.5, 0), Vector2.new(1, 0.5), function()
 		Net.send("Kit.ClaimQuest", kind, i)
 	end)
@@ -544,7 +552,7 @@ local function codesTab(body: ScrollingFrame)
 		end
 	end)
 	redeem.Name = "Redeem"
-	local tip = Theme.label(body, "Codes are shared on our group and game page.", { Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 2, TextColor3 = P.steel });
+	local tip = Theme.label(body, "New codes come with every update!", { Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 2, TextColor3 = P.steel });
 	(tip:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 end
 

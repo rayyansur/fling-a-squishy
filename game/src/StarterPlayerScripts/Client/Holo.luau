@@ -126,15 +126,24 @@ local function attach(part: Instance)
 	else
 		-- world titles step aside while your own throw lands, so the catch banner reads on its own
 		local me = game:GetService("Players").LocalPlayer
+		-- your own yards are named by the screen banner as you walk in (the far hologram clipped
+		-- at the screen edge; UI critic): only other players' yards keep theirs
+		local plot = part:FindFirstAncestorWhichIsA("Model")
+		while plot and plot.Parent ~= workspace:FindFirstChild("Plots") do
+			plot = plot.Parent :: any
+		end
 		local function sync()
-			sign.gui.Enabled = me:GetAttribute("Throwing") ~= true and me:GetAttribute("Charging") ~= true
+			local mine = plot ~= nil and plot.Name == "Plot" .. tostring(me:GetAttribute("PlotIndex"))
+			sign.gui.Enabled = not mine and me:GetAttribute("Throwing") ~= true and me:GetAttribute("Charging") ~= true
 		end
 		sync()
 		local c = me:GetAttributeChangedSignal("Throwing"):Connect(sync)
 		local c2 = me:GetAttributeChangedSignal("Charging"):Connect(sync)
+		local c3 = me:GetAttributeChangedSignal("PlotIndex"):Connect(sync)
 		part.Destroying:Connect(function()
 			c:Disconnect()
 			c2:Disconnect()
+			c3:Disconnect()
 		end)
 	end
 end

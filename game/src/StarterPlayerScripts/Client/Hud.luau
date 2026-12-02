@@ -199,7 +199,7 @@ end
 ------------------------------------------------------------------ settings
 local function openSettings()
 	local UI = require(ReplicatedStorage.Kit.UI)
-	local body = UI.modal("Settings", 480, 360)
+	local body = UI.modal("Settings", 600, 384) -- sized to its three rows (critic: half empty)
 	local function num(name: string): number
 		local v = player:GetAttribute(name)
 		return if type(v) == "number" then v else 1
@@ -221,9 +221,15 @@ local function openSettings()
 			Net.send("SettingsSave", state.offers, state.musicVol, state.sfxVol)
 		end)
 	end
+	local pics = { musicVol = "set_music", sfxVol = "set_sfx", offers = "set_offers" }
 	local function card(key: string, text: string): Frame
-		local c = UI.panel(body, UDim2.new(1, -8, 0, 72), nil, { Name = "Row_" .. key })
-		UI.text(c, text, { TextSize = 24, Size = UDim2.new(0, 150, 1, 0) })
+		local c = UI.panel(body, UDim2.new(1, -8, 0, 84), nil, { Name = "Row_" .. key })
+		local x = 0
+		if Icon.has(pics[key]) then
+			Icon.new(pics[key], { Size = UDim2.fromOffset(56, 56), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), BackgroundTransparency = 1, Parent = c })
+			x = 68
+		end
+		UI.text(c, text, { TextSize = 26, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, 170, 1, 0) })
 		return c
 	end
 	-- a volume slider: a track with a lime fill and a round knob, dragged with mouse or touch
@@ -236,8 +242,8 @@ local function openSettings()
 		track.BackgroundColor3 = P.grey
 		track.BorderSizePixel = 0
 		track.AnchorPoint = Vector2.new(1, 0.5)
-		track.Position = UDim2.new(1, -66, 0.5, 0)
-		track.Size = UDim2.new(1, -236, 0, 18)
+		track.Position = UDim2.new(1, -96, 0.5, 0) -- room for the knob at 100% beside the label
+		track.Size = UDim2.new(1, -350, 0, 20)
 		local tc = Instance.new("UICorner")
 		tc.CornerRadius = UDim.new(1, 0)
 		tc.Parent = track
@@ -254,7 +260,7 @@ local function openSettings()
 		fc.Parent = fill
 		fill.Parent = track
 		local knob = Theme.box(track, P.white, 18, { Name = "Knob", Size = UDim2.fromOffset(36, 36), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 2 })
-		local pct = Theme.label(c, "", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(58, 30), TextColor3 = P.ink });
+		local pct = Theme.label(c, "", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(66, 30), TextColor3 = P.ink });
 		(pct:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 		local function show()
 			local v = state[key] :: number
@@ -291,7 +297,7 @@ local function openSettings()
 			c1:Disconnect()
 			c2:Disconnect()
 		end)
-		c.Parent = body
+		track.Parent = c
 	end
 	-- an ON/OFF pill
 	local function toggle(key: string, text: string)
@@ -647,7 +653,9 @@ function Hud.start()
 					best, bestD = k, d.Magnitude
 				end
 			end
-			if best ~= 0 and best ~= last then
+			if best == 0 then
+				last = 0 -- left the yards: walking back in names it again
+			elseif best ~= last then
 				last = best
 				if not player:GetAttribute("TitleCard") and not Hud.isFlying() then
 					local st = F.Stages[best]
