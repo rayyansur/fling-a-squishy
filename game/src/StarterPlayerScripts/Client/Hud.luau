@@ -277,7 +277,9 @@ function Hud.start()
 		if cash.Text ~= text then
 			cash.Text = text
 		end
-		local r = "$" .. Format.abbrev(Attr.num(player, "Income", 0)) .. " / sec"
+		local inc = Attr.num(player, "Income", 0)
+		-- no dead "$0 / sec" before the first machine runs (UI critic)
+		local r = if inc > 0 then "$" .. Format.abbrev(inc) .. " / sec" else "Throw to earn!"
 		if rate.Text ~= r then
 			rate.Text = r
 		end
