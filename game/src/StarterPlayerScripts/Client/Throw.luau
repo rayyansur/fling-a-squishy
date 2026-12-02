@@ -154,7 +154,7 @@ local function setVignette(color: Color3?, u: number)
 			f.ZIndex = 0
 			local grad = Instance.new("UIGradient")
 			grad.Rotation = r * 90
-			grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.16, 1), NumberSequenceKeypoint.new(0.84, 1), NumberSequenceKeypoint.new(1, 0) })
+			grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0) })
 			grad.Parent = f
 			f.Parent = gui
 			table.insert(vignette, f)
@@ -163,7 +163,7 @@ local function setVignette(color: Color3?, u: number)
 	for _, f in vignette do
 		if color then
 			f.BackgroundColor3 = color
-			f.BackgroundTransparency = 1 - 0.55 * u
+			f.BackgroundTransparency = 1 - (0.35 + 0.45 * u) -- clearly there from the first tier (critic: barely visible)
 		else
 			TweenService:Create(f, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
 			game:GetService("Debris"):AddItem(f, 0.3)
@@ -262,7 +262,7 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	local card = Theme.box(gui, P.white, 16, {
 		Name = "RareCard",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 300, 0, 50),
+		Position = UDim2.new(1, 300, 0, 76),
 		Size = UDim2.fromOffset(250, 96),
 	})
 	-- three quarters size: a quick side note, not a takeover
@@ -308,9 +308,9 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 		row(3, "NEW!", P.lime)
 	end
 	Sound.play(if rarity >= 3 then "rare" else "pop", 1, 2, 0.3, 0.6)
-	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -14, 0, 50) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -28, 0, 76) }):Play() -- inside the safe area (critic: it clipped the right edge)
 	task.wait(if rarity >= Config.UI.RevealFrom then 2.0 else 1.1)
-	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(1, 300, 0, 50) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(1, 300, 0, 76) }):Play()
 	task.wait(0.3)
 	card:Destroy()
 end
@@ -390,7 +390,8 @@ function Throw.start()
 	local cs = Instance.new("UIScale")
 	cs.Parent = counter;
 	(counter:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 4
-	hint = Theme.label(gui, "", { Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(460, 40), Visible = false })
+	hint = Theme.label(gui, "", { Name = "Hint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.fromOffset(560, 64), Visible = false })
+	Instance.new("UIScale").Parent = hint
 
 	-- the THROW button (phones), only while standing at a thrower
 	throwButton = Instance.new("TextButton")
@@ -553,6 +554,12 @@ function Throw.start()
 						hint.Text = TIER_NAMES[tier]
 						hint.TextColor3 = TIER_COLORS[tier]
 						hint.Visible = true
+						-- the tier word pops in big and settles (critic: small thin text mid-screen)
+						local hs = hint:FindFirstChildOfClass("UIScale")
+						if hs then
+							hs.Scale = 1.7
+							TweenService:Create(hs, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+						end
 					end
 				else
 					hint.Text = "Too long! Back to gold"
