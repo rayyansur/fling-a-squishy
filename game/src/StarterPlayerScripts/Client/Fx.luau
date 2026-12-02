@@ -13,8 +13,8 @@ local Fx = {}
 -- coins fly from a point in the world into the HUD's cash box, which bumps as they land
 -- (critic: the squeeze paid out with no link to your money)
 local lastCoins = 0
-function Fx.coinsToHud(world: Vector3, count: number)
-	if os.clock() - lastCoins < 1.2 then
+function Fx.coinsToHud(world: Vector3, count: number, force: boolean?)
+	if not force and os.clock() - lastCoins < 1.2 then
 		return
 	end
 	local player = game:GetService("Players").LocalPlayer
@@ -135,14 +135,16 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	trail.Attachment0, trail.Attachment1 = a0, a1
 	trail.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
 	trail.LightEmission = 0.8
-	trail.Lifetime = 0.6
+	trail.Lifetime = 0.9
 	trail.FaceCamera = true
 	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) })
-	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
+	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0.3) })
 	trail.Parent = ring
 	local dome = anchoredPart("Dome", Vector3.new(s * 0.9, s * 0.9, s * 0.9), CFrame.new(from), Color3.new(1, 1, 1), Enum.PartType.Ball)
 	-- the net sack trails the hoop in flight so it reads as a net, not a ring of beads
-	dome.Transparency = 0.15
+	-- solid and tinted in the throw's colour (critic: a pale see-through bubble was easy to miss)
+	dome.Transparency = 0
+	dome.Color = color:Lerp(Color3.new(1, 1, 1), 0.35)
 	dome.Material = Enum.Material.SmoothPlastic
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
