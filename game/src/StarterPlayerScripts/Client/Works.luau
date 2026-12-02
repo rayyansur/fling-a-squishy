@@ -527,6 +527,17 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		if mine and tier >= 3 then
 			Fx.edgeFlash(color)
 		end
+		if mine and tier >= 2 then
+			-- the camera punches in on the landing and eases back out
+			local cam = workspace.CurrentCamera
+			local base = cam.FieldOfView
+			local TweenService = game:GetService("TweenService")
+			local inT = TweenService:Create(cam, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base - 4 * tier })
+			inT:Play()
+			inT.Completed:Once(function()
+				TweenService:Create(cam, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = base }):Play()
+			end)
+		end
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
