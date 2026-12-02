@@ -6,8 +6,69 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local Theme = require(ReplicatedStorage.Shared.Theme)
+local Icon = require(ReplicatedStorage.Kit.Icon)
 
 local Fx = {}
+
+-- coins fly from a point in the world into the HUD's cash box, which bumps as they land
+-- (critic: the squeeze paid out with no link to your money)
+local lastCoins = 0
+function Fx.coinsToHud(world: Vector3, count: number)
+	if os.clock() - lastCoins < 1.2 then
+		return
+	end
+	local player = game:GetService("Players").LocalPlayer
+	local hud = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("Hud")
+	local cash = hud and hud:FindFirstChild("Cash") :: GuiObject?
+	if not hud or not cash then
+		return
+	end
+	local cam = workspace.CurrentCamera
+	local sp, onScreen = cam:WorldToViewportPoint(world)
+	-- only the press you're looking at, not one far up the hill
+	if not onScreen or (world - cam.CFrame.Position).Magnitude > 90 then
+		return
+	end
+	lastCoins = os.clock()
+	local inset = game:GetService("GuiService"):GetGuiInset()
+	local from = Vector2.new(sp.X, sp.Y) - inset
+	local to = cash.AbsolutePosition + Vector2.new(44, cash.AbsoluteSize.Y / 2)
+	for j = 1, count do
+		task.delay(j * 0.045, function()
+			local c: GuiObject
+			if Icon.has("coin") then
+				c = Icon.new("coin", { Size = UDim2.fromOffset(34, 34), BackgroundTransparency = 1 })
+			else
+				local f = Instance.new("Frame")
+				f.Size = UDim2.fromOffset(28, 28)
+				f.BackgroundColor3 = Theme.Palette.lemon
+				local cr = Instance.new("UICorner")
+				cr.CornerRadius = UDim.new(1, 0)
+				cr.Parent = f
+				c = f
+			end
+			c.AnchorPoint = Vector2.new(0.5, 0.5)
+			c.ZIndex = 20
+			local spread = Vector2.new(math.random(-60, 60), math.random(-50, 10))
+			c.Position = UDim2.fromOffset(from.X, from.Y)
+			c.Parent = hud
+			local mid = from + spread
+			local t1 = TweenService:Create(c, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromOffset(mid.X, mid.Y) })
+			t1:Play()
+			t1.Completed:Wait()
+			local t2 = TweenService:Create(c, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(to.X, to.Y), Size = UDim2.fromOffset(20, 20) })
+			t2:Play()
+			t2.Completed:Wait()
+			c:Destroy()
+			if j == count then
+				local sc = cash:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+				sc.Parent = cash
+				sc.Scale = 1.12
+				TweenService:Create(sc, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+			end
+		end)
+	end
+end
 
 local folder = Instance.new("Folder")
 folder.Name = "ClientFx"
@@ -80,10 +141,12 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.2) })
 	trail.Parent = ring
 	local dome = anchoredPart("Dome", Vector3.new(s * 0.9, s * 0.9, s * 0.9), CFrame.new(from), Color3.new(1, 1, 1), Enum.PartType.Ball)
-	dome.Transparency = 1
+	-- the net sack trails the hoop in flight so it reads as a net, not a ring of beads
+	dome.Transparency = 0.15
+	dome.Material = Enum.Material.SmoothPlastic
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Scale = Vector3.new(1, 0.5, 1)
+	mesh.Scale = Vector3.new(0.6, 1.5, 1.5)
 	mesh.Parent = dome
 	dome.Parent = m
 	m.Parent = folder
@@ -99,6 +162,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 		local flat = math.clamp((u - 0.75) / 0.25, 0, 1)
 		ring.CFrame = look * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(u * 14, 0, 0) * CFrame.Angles(0, 0, math.rad(90) * flat)
 		placeBeads()
+		dome.CFrame = ring.CFrame * CFrame.new(-s * 0.3, 0, 0)
 		last = p
 		if u >= 1 then
 			break
@@ -108,6 +172,8 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	trail.Enabled = false
 	ring.CFrame = CFrame.new(to) * CFrame.Angles(0, 0, math.rad(90))
 	placeBeads()
+	mesh.Scale = Vector3.new(1.5, 0.75, 1.5)
+	dome.Material = Enum.Material.SmoothPlastic
 	dome.CFrame = CFrame.new(to + Vector3.new(0, s * 0.12, 0))
 	dome.Transparency = 0.55
 	return m

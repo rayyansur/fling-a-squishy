@@ -354,7 +354,7 @@ function Buttons.start()
 			if tr.sign and own and root then
 				local near = (tr.rest.Position - root.Position).Magnitude < 20 and not player:GetAttribute("AtSling")
 				local busy = player:GetAttribute("Charging") or player:GetAttribute("Throwing")
-				local on = not busy and (b == guide or b:GetAttribute("Gate") == true or near)
+				local on = not busy and ((b == guide and not player:GetAttribute("AtSling")) or b:GetAttribute("Gate") == true or near)
 				if tr.sign.gui.Enabled ~= on then
 					tr.sign.gui.Enabled = on
 				end
