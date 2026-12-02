@@ -150,12 +150,13 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	-- and keep it hidden until the first throw, so a new player sees one thing: throw
 	local isSling = kind == "thrower"
 	local function refresh()
-		bb.Enabled = not player:GetAttribute("Throwing") and not player:GetAttribute("TitleCard") and (not isSling or player:GetAttribute("HasThrown") == true)
+		bb.Enabled = not player:GetAttribute("Throwing") and not player:GetAttribute("Charging") and not player:GetAttribute("TitleCard") and (not isSling or player:GetAttribute("HasThrown") == true)
 	end
 	refresh()
 	player:GetAttributeChangedSignal("Throwing"):Connect(refresh)
 	player:GetAttributeChangedSignal("HasThrown"):Connect(refresh)
 	player:GetAttributeChangedSignal("TitleCard"):Connect(refresh)
+	player:GetAttributeChangedSignal("Charging"):Connect(refresh)
 
 	local root = Instance.new("Frame")
 	root.BackgroundTransparency = 1

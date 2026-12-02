@@ -127,12 +127,14 @@ local function attach(part: Instance)
 		-- world titles step aside while your own throw lands, so the catch banner reads on its own
 		local me = game:GetService("Players").LocalPlayer
 		local function sync()
-			sign.gui.Enabled = me:GetAttribute("Throwing") ~= true
+			sign.gui.Enabled = me:GetAttribute("Throwing") ~= true and me:GetAttribute("Charging") ~= true
 		end
 		sync()
 		local c = me:GetAttributeChangedSignal("Throwing"):Connect(sync)
+		local c2 = me:GetAttributeChangedSignal("Charging"):Connect(sync)
 		part.Destroying:Connect(function()
 			c:Disconnect()
+			c2:Disconnect()
 		end)
 	end
 end

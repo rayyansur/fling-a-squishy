@@ -321,6 +321,8 @@ function Buttons.start()
 			pin.CFrame = CFrame.new(tr.rest.Position + Vector3.new(0, 1, 0))
 			local wob = 0.4 * math.abs(math.sin(t * 3))
 			halo.Width0, halo.Width1 = 3.2 + wob, 2 + wob
+			-- the beacon steps aside while you charge or throw (critic: it read as part of the launch)
+			halo.Enabled = not (player:GetAttribute("Charging") or player:GetAttribute("Throwing"))
 			pin.Parent = workspace
 			if root then
 				local a = root:FindFirstChild("GuideFrom") :: Attachment?
@@ -351,7 +353,8 @@ function Buttons.start()
 			-- holograms crowded the first 30 seconds); the rest show as you walk up
 			if tr.sign and own and root then
 				local near = (tr.rest.Position - root.Position).Magnitude < 20
-				local on = b == guide or b:GetAttribute("Gate") == true or near
+				local busy = player:GetAttribute("Charging") or player:GetAttribute("Throwing")
+				local on = not busy and (b == guide or b:GetAttribute("Gate") == true or near)
 				if tr.sign.gui.Enabled ~= on then
 					tr.sign.gui.Enabled = on
 				end
@@ -373,7 +376,9 @@ function Buttons.start()
 					tr.glow.Transparency = if can then 0 else 0.35
 				end
 				if tr.beam then
-					tr.beam.Transparency = if can then 0.72 + 0.1 * glowT else 0.9
+					-- the light column steps aside during a throw (critic: it read as part of the launch)
+					local busy = player:GetAttribute("Charging") or player:GetAttribute("Throwing")
+					tr.beam.Transparency = if busy then 1 elseif can then 0.72 + 0.1 * glowT else 0.9
 				end
 			end
 		end
