@@ -382,6 +382,33 @@ return function(B, ctx)
 			-- the stage colour only on the border round it
 			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
 			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, if k == #F.Stages then mix("#2B2552", st.color, 0.3) else mix(FLOOR, st.color, 0.26), "WoodPlanks")
+			-- the line's route painted on the floor (critic's 10-list #10 + "show what the first buys
+			-- build toward"): before the belt is bought it's a blueprint lane, after it outlines the
+			-- belt; START marks where squishies enter
+			do
+				local pts = M.Lines[k].pts
+				local laneW = M.beltWidth(Sq.Types[k].size) + 1.4
+				local laneC = mix("#FFFFFF", st.color, 0.45)
+				for j = 1, #pts - 1 do
+					local a0, b0 = pts[j], pts[j + 1]
+					local dx, dz = b0[1] - a0[1], b0[2] - a0[2]
+					local len = math.sqrt(dx * dx + dz * dz)
+					if len > 0.5 then
+						local mid = tcf * CF.new((a0[1] + b0[1]) / 2, 0.31, (a0[2] + b0[2]) / 2)
+						B.part(yard, { name = "LineLane", size = V3.new(laneW, 0.1, len + laneW), cf = mid * CF.Angles(0, math.atan2(dx, dz), 0), color = laneC, mat = "SmoothPlastic", cc = false, cq = false, ct = false })
+					end
+				end
+				local p0, p1 = pts[1], pts[2]
+				local dx, dz = p1[1] - p0[1], p1[2] - p0[2]
+				local len = math.max(0.01, math.sqrt(dx * dx + dz * dz))
+				local side = laneW / 2 + 2.2
+				local start = B.part(yard, { name = "LineStart", size = V3.new(11, 0.12, 3.8), cf = tcf * CF.new(p0[1] + 5.5 - dz / len * side, 0.33, p0[2] + dx / len * side) * CF.Angles(0, math.atan2(dx, dz) - math.pi / 2, 0), color = st.color, mat = "SmoothPlastic", cc = false, cq = false, ct = false })
+				B.surface(start, "Top", {
+					name = "Start",
+					ppu = 10,
+					labels = { { name = "Text", text = "START  >>", font = "FredokaOne", color = "#FFFFFF", wrap = true, pos = { 0.04, 0.08 }, size = { 0.92, 0.84 } } },
+				})
+			end
 			-- a retaining wall where the bank rises behind the yard, capped with icing in the
 			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
 			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")
