@@ -87,7 +87,7 @@ return function(B, ctx)
 	-- trees along the avenue's verges and in front of the hills: off the roads and the walls
 	local rand = B.rng(424242)
 	local trees = B.folder(world, "Trees")
-	local leaves = { GRASS_D, "#4F9A3E", "#6BBE4A", GRASS_D, "#FF9EC7" }
+	local leaves = { GRASS_D, "#6BBE4A", "#FF9EC7", "#8FE3C0", "#FFC2DE" }
 	local placed = 0
 	for _ = 1, 1500 do
 		if placed >= 70 then

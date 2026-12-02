@@ -163,13 +163,13 @@ end
 
 -- A tree (decor, critic: "default-looking lollipops"): one of three Blender species (a chunky
 -- oak, a soft candy pine, a cotton-candy tree), 10 studs tall at scale 1, leaves recoloured.
-local SPECIES = { "t_round", "t_round", "t_pine", "t_candy" }
+local SPECIES = { "t_round", "t_candy", "t_round" } -- candy-shaped trees; no pines (critics: generic Roblox trees broke the shape rules)
 local FRUIT = { "#FF5C7A", "#FFD23F", "#FF9EC7", "#FFFFFF" }
 local treeN = 0
 function Machines.tree(B, parent, at, leaf, h)
 	treeN += 1
-	local pink = leaf == "#FF9EC7"
-	local kind = if pink then "t_candy" else SPECIES[1 + (treeN * 7) % 3]
+	local pink = leaf == "#FF9EC7" or leaf == "#FFC2DE"
+	local kind = if pink then "t_candy" else SPECIES[1 + (treeN * 7) % #SPECIES]
 	local r, g, b = tonumber(string.sub(leaf, 2, 3), 16), tonumber(string.sub(leaf, 4, 5), 16), tonumber(string.sub(leaf, 6, 7), 16)
 	local function up(c)
 		return math.floor(c + (255 - c) * 0.22)
