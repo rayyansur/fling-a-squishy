@@ -25,6 +25,8 @@ local COLORS = {
 	[Enum.Material.Rock] = "#9C948B",
 	-- cliffs and boulders: warm peach sandstone (critic: Rock read mauve and off-palette)
 	[Enum.Material.Sandstone] = "#D9AE86",
+	-- outcrop boulders: pink candy rock (critics: half-buried sandstone balls read as dirt heaps)
+	[Enum.Material.Limestone] = "#EDB8CB",
 	[Enum.Material.Snow] = "#F3F7FF",
 	[Enum.Material.Ground] = "#8F7353",
 }
@@ -83,7 +85,7 @@ function Terrain.build(yield: boolean?)
 	local wz0 = -math.ceil(hz / (RES * CHUNK)) * RES * CHUNK
 	local cx = math.ceil(2 * -wx0 / (RES * CHUNK))
 	local cz = math.ceil(2 * -wz0 / (RES * CHUNK))
-	local Air, Grass, Leafy, Rock, Ground = Enum.Material.Air, Enum.Material.Grass, Enum.Material.LeafyGrass, Enum.Material.Sandstone, Enum.Material.Ground
+	local Air, Grass, Leafy, Rock = Enum.Material.Air, Enum.Material.Grass, Enum.Material.LeafyGrass, Enum.Material.Sandstone
 
 	for ci = 0, cx - 1 do
 		for cj = 0, cz - 1 do
@@ -133,10 +135,10 @@ function Terrain.build(yield: boolean?)
 					local mat = Grass
 					if wk[i + 1][j + 1] > 0.5 then
 						mat = Leafy
-					elseif slope > 2.2 then
-						mat = Rock
+					elseif slope > 2.6 then
+						mat = Rock -- warm peach sandstone only on real cliffs
 					elseif slope > 1.5 then
-						mat = Ground
+						mat = Leafy -- steep banks and bumps stay turfed (bare earth read as unfinished dirt piles)
 					elseif patch > 0.25 then
 						mat = Leafy
 					end
@@ -169,7 +171,7 @@ end
 -- street or road. Terrain, so they cost no parts.
 function Terrain.boulders(yield: boolean?)
 	local terrain = workspace.Terrain
-	local Rock = Enum.Material.Sandstone
+	local Rock = Enum.Material.Limestone
 	for i = 1, Map.PlotCount do
 		local pcf = Map.plotCFrame(i)
 		for lx = -150, 150, 26 do
@@ -183,7 +185,7 @@ function Terrain.boulders(yield: boolean?)
 				end
 				local h = Hill.localHeight(jx, jz)
 				local r = 3 + 9 * math.clamp((n - 0.3) * 2.2, 0, 1)
-				local base = pcf * Vector3.new(jx, h - r * 0.35, jz)
+				local base = pcf * Vector3.new(jx, h - r * 0.2, jz) -- sitting up on the grass, not buried like a heap
 				terrain:FillBall(base, r, Rock)
 				-- a smaller stone leaning on the big one
 				terrain:FillBall(base + Vector3.new(r * 0.7, -r * 0.15, r * 0.4), r * 0.55, Rock)
