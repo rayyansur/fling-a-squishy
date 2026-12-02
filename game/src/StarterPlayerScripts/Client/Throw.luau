@@ -378,7 +378,17 @@ function Throw.start()
 	end)
 
 	-- the hint over the thrower area
-	local standHint = Theme.label(gui, "HOLD SPACE or click to throw at the bowl!", { Name = "StandHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(560, 42), Visible = false, TextColor3 = P.lemon })
+	local standHint = Theme.label(gui, "HOLD SPACE or CLICK to throw!", { Name = "StandHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(520, 40), Visible = false, TextColor3 = P.white })
+	do
+		-- white on a thick ink outline, gently pulsing (critic: yellow on the wooden floor washed out)
+		local st = standHint:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Thickness = 4
+		end
+		local ps = Instance.new("UIScale")
+		ps.Parent = standHint
+		TweenService:Create(ps, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 }):Play()
+	end
 
 	-- mouse + Space (Space is sunk only while at a thrower, so jumping works elsewhere)
 	local pressedBy: Enum.UserInputType? = nil

@@ -313,6 +313,10 @@ function Buttons.start()
 		if player:GetAttribute("GuideTitle") ~= title then
 			player:SetAttribute("GuideTitle", title)
 		end
+		local price = if guide then Attr.num(guide, "Price", 0) else 0
+		if player:GetAttribute("GuidePrice") ~= price then
+			player:SetAttribute("GuidePrice", price)
+		end
 		if guide and arrow then
 			local tr = tracked[guide]
 			local top = tr.rest.Position + Vector3.new(0, 9.2 + math.abs(math.sin(t * 3)) * 1.2, 0)

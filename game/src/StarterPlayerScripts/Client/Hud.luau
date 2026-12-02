@@ -225,6 +225,7 @@ function Hud.start()
 		StoreUI.setIcon(key, pic)
 	end
 	StoreUI.setFeatured("coins_2x", "BEST VALUE")
+	StoreUI.setFeatured("coin_jar", "MOST POPULAR")
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
@@ -347,7 +348,8 @@ function Hud.start()
 				pill.Visible = true
 				fill.Size = UDim2.fromScale(1, 1)
 				fill.BackgroundColor3 = P.lime
-				goalText.Text = "BUY: " .. guide .. " (glowing pad)"
+				local gp = Attr.num(player, "GuidePrice", 0)
+				goalText.Text = "BUY: " .. guide .. (if gp > 0 then "  $" .. Format.abbrev(gp) else "  (glowing pad)")
 				task.wait(0.25)
 				continue
 			end
@@ -405,7 +407,7 @@ function Hud.start()
 		StoreUI.open()
 	end)
 	shop.LayoutOrder = 1
-	local home = menuButton(menu, "Home", "Home", "home", "Home", Theme.Buttons.secondary, function()
+	local home = menuButton(menu, "Home", "Home", "home", "Home", { P.orange, Color3.fromHex("#C9601C") }, function()
 		Net.send("GoHome")
 	end)
 	home.LayoutOrder = 2
