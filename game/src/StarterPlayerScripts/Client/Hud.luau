@@ -593,8 +593,12 @@ function Hud.start()
 	menu.BackgroundTransparency = 1
 	menu.AnchorPoint = Vector2.new(0, 1)
 	menu.Position = UDim2.new(0, 16, 1, -126)
-	menu.Size = UDim2.fromOffset(212, 324)
+	menu.Size = UDim2.fromOffset(212, 212)
 	menu.Parent = gui
+	-- 2x2 at 88% (critic's 10-list #7: the 2x3 grid dominated the left)
+	local menuScale = Instance.new("UIScale")
+	menuScale.Scale = 0.88
+	menuScale.Parent = menu
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(100, 100)
 	grid.CellPadding = UDim2.fromOffset(12, 12)
@@ -613,14 +617,29 @@ function Hud.start()
 	rewards.LayoutOrder = 3
 	local settings = menuButton(menu, "Settings", "Settings", "settings", "Set", Theme.Buttons.grape, openSettings)
 	settings.LayoutOrder = 4
-	local home = menuButton(menu, "Home", "Home", "home", "Home", { P.orange, Color3.fromHex("#C9601C") }, function()
+	-- Home is a slim pill over the grid (it's used rarely); the View button is gone (Rayyan: unimportant)
+	local home = menuButton(gui, "Home", "Home", "home", "Home", { P.orange, Color3.fromHex("#C9601C") }, function()
 		Net.send("GoHome")
 	end)
-	home.LayoutOrder = 5
-	local view = menuButton(menu, "View", "View", "view", "View", Theme.Buttons.success, function()
-		Hud.flyover()
-	end)
-	view.LayoutOrder = 6
+	home.AnchorPoint = Vector2.new(0, 1)
+	home.Position = UDim2.new(0, 16, 1, -126 - 212 * 0.88 - 10)
+	home.Size = UDim2.fromOffset(186, 44)
+	do
+		local face = home:FindFirstChild("Face") :: GuiObject?
+		if face then
+			for _, ch in face:GetChildren() do
+				if ch:IsA("GuiObject") and ch.Name ~= "Label" then
+					ch.Size = UDim2.fromOffset(30, 30)
+					ch.Position = UDim2.new(0, 12, 0.5, -17)
+				end
+			end
+			local lab = face:FindFirstChild("Label") :: GuiObject?
+			if lab then
+				lab.Size = UDim2.new(1, -56, 1, -8)
+				lab.Position = UDim2.new(0, 48, 0, 2)
+			end
+		end
+	end
 	-- "!" when something is waiting: a new squishy in the Dex, a gift/quest to claim
 	local dexBadge, rewardsBadge = badge(dex), badge(rewards)
 	task.spawn(function()

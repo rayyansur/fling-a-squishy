@@ -163,7 +163,7 @@ local function setVignette(color: Color3?, u: number)
 	for _, f in vignette do
 		if color then
 			f.BackgroundColor3 = color
-			f.BackgroundTransparency = 1 - (0.35 + 0.45 * u) -- clearly there from the first tier (critic: barely visible)
+			f.BackgroundTransparency = 1 - (0.12 + 0.18 * u) -- a light edge glow: the band now carries the charge (critic's 10-list #6: a full tint washed the scene out)
 		else
 			TweenService:Create(f, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
 			game:GetService("Debris"):AddItem(f, 0.3)
@@ -172,6 +172,118 @@ local function setVignette(color: Color3?, u: number)
 	if not color then
 		vignette = {}
 	end
+end
+
+-- the band (critic's 10-list #6): two elastic bands from the fork tips to a pouch holding a
+-- squishy, pulled back toward you as the charge builds, snapping forward on release
+type Band = { pouch: BasePart, sq: Model?, rest: Vector3, back: Vector3, holder: Folder }
+local band: Band? = nil
+
+local function makeBand(stage: number): Band?
+	local i = myPlot()
+	local plots = workspace:FindFirstChild("Plots")
+	local node: Instance? = if i and plots then plots:FindFirstChild("Plot" .. i) else nil
+	for _, name in { "Items", "Stage" .. stage, "thrower" } do
+		node = if node then node:FindFirstChild(name) else nil
+	end
+	local tips = if node then node:FindFirstChild("Tips", true) else nil
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not tips or not tips:IsA("BasePart") or not root then
+		return nil
+	end
+	local sz = tips.Size
+	local axis = if sz.X >= sz.Z then tips.CFrame.RightVector * (sz.X / 2 - 0.5) else tips.CFrame.LookVector * (sz.Z / 2 - 0.5)
+	local tipA, tipB = tips.Position + axis, tips.Position - axis
+	local rest = (tipA + tipB) / 2
+	local flat = Vector3.new(root.Position.X - rest.X, 0, root.Position.Z - rest.Z)
+	local back = if flat.Magnitude > 0.1 then flat.Unit else Vector3.new(0, 0, -1)
+	local holder = Instance.new("Folder")
+	holder.Name = "Band"
+	holder.Parent = workspace
+	local pouch = Instance.new("Part")
+	pouch.Name = "Pouch"
+	pouch.Shape = Enum.PartType.Ball
+	pouch.Anchored, pouch.CanCollide, pouch.CanQuery, pouch.CanTouch = true, false, false, false
+	pouch.Size = Vector3.new(1.4, 1.4, 1.4)
+	pouch.Color = Color3.fromHex("#FF4FA3")
+	pouch.Material = Enum.Material.SmoothPlastic
+	pouch.CFrame = CFrame.new(rest)
+	pouch.Parent = holder
+	for _, tip in { tipA, tipB } do
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+		p.Transparency = 1
+		p.Size = Vector3.new(0.2, 0.2, 0.2)
+		p.CFrame = CFrame.new(tip)
+		p.Parent = holder
+		local a0 = Instance.new("Attachment")
+		a0.Parent = p
+		local a1 = Instance.new("Attachment")
+		a1.Parent = pouch
+		local bm = Instance.new("Beam")
+		bm.Attachment0, bm.Attachment1 = a0, a1
+		bm.Width0, bm.Width1 = 0.45, 0.3
+		bm.Color = ColorSequence.new(Color3.fromHex("#FF4FA3"))
+		bm.Transparency = NumberSequence.new(0)
+		bm.LightInfluence = 0.6
+		bm.FaceCamera = true
+		bm.Segments = 1
+		bm.Parent = pouch
+	end
+	local sq: Model? = nil
+	local t = S.Types[stage]
+	if t and t.subs and t.subs[1] then
+		local m = SquishyModel.new(t.subs[1].id, 1.7)
+		m.Parent = holder
+		sq = m
+	end
+	local out: Band = { pouch = pouch :: BasePart, sq = sq, rest = rest, back = back, holder = holder }
+	return out
+end
+
+local function setBand(u: number)
+	local b = band
+	if not b then
+		return
+	end
+	-- pulled back and a little down, with a tremble at full power
+	local shake = if u >= 1 then Vector3.new((math.random() - 0.5) * 0.15, (math.random() - 0.5) * 0.15, 0) else Vector3.zero
+	local p = b.rest + b.back * (1.2 + 4.5 * u) - Vector3.new(0, 1.2 * u, 0) + shake
+	b.pouch.CFrame = CFrame.lookAt(p, b.rest)
+	local sq = b.sq
+	if sq then
+		SquishyModel.place(sq, CFrame.lookAt(p + Vector3.new(0, 0.5, 0), b.rest), 1 - 0.15 * u, 1.7)
+	end
+end
+
+local function releaseBand(fired: boolean)
+	local b = band
+	band = nil
+	if not b then
+		return
+	end
+	if not fired then
+		b.holder:Destroy()
+		return
+	end
+	local sq = b.sq
+	if sq then
+		sq:Destroy() -- the squishy leaves in the net
+	end
+	-- the pouch whips forward past rest and springs back
+	task.spawn(function()
+		local from = b.pouch.Position
+		local over = b.rest - b.back * 2.2
+		local t0 = os.clock()
+		while os.clock() - t0 < 0.35 and b.pouch.Parent do
+			local t = os.clock() - t0
+			local p = if t < 0.06 then from:Lerp(over, t / 0.06) else over:Lerp(b.rest, 1 - math.exp(-(t - 0.06) * 14) * math.cos((t - 0.06) * 30))
+			b.pouch.CFrame = CFrame.new(p)
+			task.wait()
+		end
+		b.holder:Destroy()
+	end)
 end
 
 local function beginCharge()
@@ -183,6 +295,10 @@ local function beginCharge()
 	chargeT0 = os.clock()
 	lastTier = 0
 	Net.send("ThrowBegin", atStage)
+	if band then
+		releaseBand(false)
+	end
+	band = makeBand(atStage :: number)
 	ring = Fx.part("ChargeRing", Vector3.new(0.2, 4, 4), CFrame.new(), P.white, Enum.PartType.Cylinder)
 	local r = ring :: Part
 	r.Material = Enum.Material.Neon
@@ -209,6 +325,7 @@ local function endCharge(cancelled: boolean)
 	local hold = os.clock() - chargeT0
 	local stage = atStage
 	setVignette(nil, 0)
+	releaseBand(not cancelled and stage ~= nil and tierOf(hold) > 0)
 	if ring then
 		ring:Destroy()
 		ring = nil
@@ -542,6 +659,7 @@ function Throw.start()
 			local cs2 = G.ChargeStages
 			local u = math.clamp(hold / cs2[3], 0, 1)
 			setRing(tier, u)
+			setBand(u)
 			if tier >= 1 then
 				local vc = if tier >= 3 then Color3.fromHSV((os.clock() * 1.5) % 1, 0.6, 1) else TIER_COLORS[tier]
 				setVignette(vc, u)
