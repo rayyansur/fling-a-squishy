@@ -496,7 +496,7 @@ function Works.netLanded(i: number, k: number, at: Vector3, count: number)
 		local w = v.wild[j]
 		local d = (w.pos - at).Magnitude
 		if not w.gone and d < 22 then
-			w.boost = 8 * (1 - d / 22) + 2
+			w.boost = 14 * (1 - d / 22) + 4 -- a real jump (critic: the squishies barely reacted)
 		end
 	end
 end
@@ -583,14 +583,14 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, (3 + S.Types[k].size) * (if mine then 1.6 else 1))
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
-		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 14 else 5) + 5 * math.clamp(tier, 1, 3))
+		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 20 else 5) + (if mine then 7 else 5) * math.clamp(tier, 1, 3))
 		if mine then
 			-- a candy splash off the landing so the hit has a body, not only a ring
 			Fx.burst("goo", land + Vector3.new(0, 1, 0), color, 10 + 6 * math.clamp(tier, 1, 3))
 		end
 		if mine then
 			-- a short camera shake sells the impact (critic: the landing had no weight)
-			local amp = 0.25 + 0.15 * math.clamp(tier, 1, 3)
+			local amp = 0.4 + 0.25 * math.clamp(tier, 1, 3)
 			local t0 = os.clock()
 			local name = "LandShake" .. tostring(t0)
 			RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 20, function()
