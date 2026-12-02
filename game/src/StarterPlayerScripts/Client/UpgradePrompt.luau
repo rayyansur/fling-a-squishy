@@ -146,6 +146,11 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	bb.ResetOnSpawn = false
 	bb.Active = true
 	bb.Parent = player:WaitForChild("PlayerGui")
+	-- tuck the card away while your own net is in the air so the landing reads (it sat over it)
+	bb.Enabled = not player:GetAttribute("Throwing")
+	player:GetAttributeChangedSignal("Throwing"):Connect(function()
+		bb.Enabled = not player:GetAttribute("Throwing")
+	end)
 
 	local root = Instance.new("Frame")
 	root.BackgroundTransparency = 1
