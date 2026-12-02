@@ -6064,34 +6064,34 @@
     "color": "#A9BAD6",
     "material": null,
     "name": "SteelLight",
-    "tris": 156
+    "tris": 1704
    },
    {
-    "color": "#D9A066",
-    "material": "Wood",
-    "name": "Wood",
-    "tris": 256
-   },
-   {
-    "color": "#B56F4E",
-    "material": "Wood",
-    "name": "WoodDark",
-    "tris": 1760
+    "color": "#5E6F94",
+    "material": null,
+    "name": "Steel",
+    "tris": 44
    },
    {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 252
+    "tris": 44
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 44
    }
   ],
-  "sha256": "4ca3af99142f54a2eb6366bf992389b64c924b7649d0d9af3dc81b23286d4e54",
+  "sha256": "c894f5d7fd943124bf55853d083be890bab3b2f673fcbfd20026319125ada3ee",
   "size": [
-   5.351,
+   5.431,
    2.925,
-   5.351
+   5.431
   ],
-  "tris": 2424
+  "tris": 1836
  },
  "sqz2_frame": {
   "base": [

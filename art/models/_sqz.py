@@ -131,7 +131,7 @@ def build_base(bpy, kit):
 
 # ------------------------------------------------------------------ families
 def fam1(g, head):
-    """Steam press: fluted columns, a crowned beam with a steam drum; a bamboo steamer head."""
+    """Steam press: fluted columns, a crowned beam with a steam drum; a steel press block head."""
     size, b, h = dims(1)
     col = 1.45
     sp = spec(1)
@@ -148,12 +148,14 @@ def fam1(g, head):
         bolts(g, [-0.9, 0.9], top + 0.9, b / 2 + col + 0.65)
     else:
         g.ycyl("SteelLight", 0, (rest + headH + h + 1.2) / 2, 0, 1.3, h + 1.2 - rest - headH + 0.4, sides=20)
-        # a bamboo steamer: two stacked trays with slat bands, a domed lid and a knob
-        g.lathe("Wood", [(0, rest), (hd / 2 - 0.1, rest), (hd / 2, rest + 0.15), (hd / 2, rest + headH), (0, rest + headH)], 0, 0, 0, steps=32)
-        for y in (rest + 0.35, rest + headH * 0.5, rest + headH - 0.25):
-            g.f.torus("WoodDark", hd / 2 + 0.02, 0.14, 0, 0, y, major=40, minor=6)
-        g.lathe("WoodDark", [(0, rest + headH), (hd / 2 + 0.15, rest + headH), (hd / 2, rest + headH + 0.3), (hd * 0.3, rest + headH + 0.7), (0.4, rest + headH + 0.8), (0, rest + headH + 0.8)], 0, 0, 0, steps=32)
-        g.ycyl("Accent", 0, rest + headH * 0.5, 0, hd + 0.25, 0.4, sides=32)
+        # a steel press block (critic: the old bamboo-steamer head read as a burger): a heavy strike
+        # plate on the bottom, one stage-colour band, bolts and a cap where the ram meets it
+        g.box("Steel", 0, rest + 0.25, 0, hd + 0.4, 0.5, hd + 0.4, bevel=0.15)
+        g.box("SteelLight", 0, rest + 0.5 + (headH - 0.5) / 2, 0, hd, headH - 0.5, hd, bevel=0.35)
+        g.box("Accent", 0, rest + headH * 0.62, 0, hd + 0.2, 0.55, hd + 0.2, bevel=0.18)
+        g.box("SteelDark", 0, rest + headH + 0.2, 0, hd * 0.45, 0.45, hd * 0.45, bevel=0.15)
+        for sz in (-1, 1):
+            bolts(g, [-hd * 0.3, hd * 0.3], rest + headH * 0.3, sz * (hd / 2 + 0.05))
 
 
 def fam2(g, head):

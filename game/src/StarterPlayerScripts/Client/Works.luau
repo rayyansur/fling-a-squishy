@@ -569,12 +569,14 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 			RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 2, function()
 				local el = os.clock() - t0
 				local u = math.min(1, el / flight)
-				local w = if el < flight then 0.6 * math.sin(u * math.pi * 0.5) else 0.6 * math.max(0, 1 - (el - flight) / 0.5)
-				if el > flight + 0.5 or not cam then
+				-- it holds on the bowl for 0.6 s after the landing, then eases back (critic: the camera
+				-- chased the net into empty hills and the impact was over before you saw it)
+				local w = if el < flight then 0.6 * math.sin(u * math.pi * 0.5) elseif el < flight + 0.6 then 0.6 else 0.6 * math.max(0, 1 - (el - flight - 0.6) / 0.45)
+				if el > flight + 1.05 or not cam then
 					RunService:UnbindFromRenderStep(name)
 					return
 				end
-				local p = launch:Lerp(land, u) + Vector3.new(0, height * 4 * u * (1 - u), 0)
+				local p = (launch:Lerp(land, u) + Vector3.new(0, height * 4 * u * (1 - u), 0)):Lerp(land, 0.45)
 				local cf = cam.CFrame
 				cam.CFrame = cf:Lerp(CFrame.lookAt(cf.Position, p), w)
 			end)
