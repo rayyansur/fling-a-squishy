@@ -227,7 +227,7 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	local card = Theme.box(gui, P.white, 16, {
 		Name = "RareCard",
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, 300, 0.5, -60),
+		Position = UDim2.new(1, 300, 0, 50),
 		Size = UDim2.fromOffset(250, 96),
 	})
 	-- three quarters size: a quick side note, not a takeover
@@ -273,9 +273,9 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 		row(3, "NEW!", P.lime)
 	end
 	Sound.play(if rarity >= 3 then "rare" else "pop", 1, 2, 0.3, 0.6)
-	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -14, 0.5, -60) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -14, 0, 50) }):Play()
 	task.wait(if rarity >= Config.UI.RevealFrom then 2.0 else 1.1)
-	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(1, 300, 0.5, -60) }):Play()
+	TweenService:Create(card, TweenInfo.new(0.25), { Position = UDim2.new(1, 300, 0, 50) }):Play()
 	task.wait(0.3)
 	card:Destroy()
 end
