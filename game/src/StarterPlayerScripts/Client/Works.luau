@@ -62,6 +62,7 @@ type StageView = {
 	glows: { [number]: BasePart },
 	popAcc: number,
 	lastPop: number,
+	upgPop: { [number]: number }, -- os.clock() of each upgrader's last "x" pop
 }
 
 local views: { [string]: StageView } = {}
@@ -212,7 +213,7 @@ local function slam(v: StageView, value: number)
 		local base = Map.squeezerBase(S.Types[k].size, Attr.num(v.folder, "SqueezerTier", 1))
 		local topY = v.sqzTop or (plate.Y + base * 1.05)
 		local top = Vector3.new(plate.X, topY + 1, plate.Z)
-		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 2.4 else 0.7)
+		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 3 else 0.7)
 		v.popAcc = 0
 		if mine then
 			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
@@ -220,6 +221,9 @@ local function slam(v: StageView, value: number)
 			local floor = plate - Vector3.new(0, 2.3 + S.Types[k].size * 0.36 - 0.55, 0)
 			Fx.shockwave(floor, stageColor(k), base * 0.8 + 3)
 			Fx.burst("coins", top - Vector3.new(0, 2, 0), Color3.fromHex("#FFD23F"), 22)
+			Fx.burst("goo", plate + Vector3.new(0, 1, 0), stageColor(k), 26)
+			-- from the plate (the press top is often above the top of the screen)
+			Fx.coinsToHud(plate + Vector3.new(0, 2, 0), 8)
 		end
 	end
 end
@@ -329,6 +333,7 @@ local function updateBelt(v: StageView)
 	local due = false -- a squishy is on the plate or about to land: wind up
 	local keep = {}
 	local waiting = 0 -- squishies already sitting on the plate this frame: the next sits beside them
+	local own = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
 	for _, it in v.belt do
 		local age = t - it.t0
 		local pos: Vector3
@@ -358,6 +363,11 @@ local function updateBelt(v: StageView)
 						g.Transparency = 1
 					end)
 					Fx.burst("sparkle", pos + Vector3.new(0, size * 0.4, 0), Color3.fromHex("#FFD23F"), 5)
+					-- what it does, shown as it happens (not a permanent badge: Rayyan's call)
+					if own and os.clock() - (v.upgPop[u2] or 0) > 2.5 then
+						v.upgPop[u2] = os.clock()
+						Fx.pop(pos + Vector3.new(0, size + 3, 0), "x" .. tostring(F.UpgraderMult[u2]), Color3.fromHex("#FFD23F"), 1.1)
+					end
 				end
 			end
 		elseif age < DROP_T + beltT + HOP_T then
@@ -744,7 +754,7 @@ local function refreshViews()
 				views[key] = {
 					plot = i, stage = k, folder = f, belt = {}, lastSpawn = math.huge, wild = {}, lastAuto = -1,
 					cycleT = 0, struck = false, sqz = nil, anim = {}, spinT = 0, sig = -1,
-					chev = {}, glows = {}, popAcc = 0, lastPop = 0,
+					chev = {}, glows = {}, popAcc = 0, lastPop = 0, upgPop = {},
 				}
 				-- start the belt from now (don't replay a belt-full of slams)
 				local flow = math.min(Attr.num(f, "Flow", 0), MAX_VIS_FLOW)

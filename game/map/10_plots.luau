@@ -379,7 +379,7 @@ return function(B, ctx)
 			-- a neutral mid-tone floor (pale glares; the stage colour fights the stage's machines), with
 			-- the stage colour only on the border round it
 			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
-			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, mix(FLOOR, st.color, 0.14), "WoodPlanks")
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, if k == #F.Stages then mix("#2B2552", st.color, 0.3) else mix(FLOOR, st.color, 0.26), "WoodPlanks")
 			-- a retaining wall where the bank rises behind the yard, capped with icing in the
 			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
 			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")

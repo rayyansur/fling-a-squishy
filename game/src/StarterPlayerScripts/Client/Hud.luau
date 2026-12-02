@@ -236,12 +236,12 @@ function Hud.start()
 			gainAcc += c - lastCash
 		end
 		lastCash = c
-		if gainAcc >= 1 and os.clock() - lastFloat > 0.65 then -- (never a "+$0") -- at most two on screen
+		if gainAcc >= 1 and os.clock() - lastFloat > 1.4 then -- (never a "+$0") -- one at a time (critic: two overlapped)
 			lastFloat = os.clock()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 415 + math.random(0, 30), 1, -30 - math.random(0, 20)), -- beside the cash card (clear of it), clear of the buttons
+				Position = UDim2.new(0, 415, 1, -30), -- beside the cash card (clear of it), clear of the buttons
 				Size = UDim2.fromOffset(110, 26),
 				TextColor3 = P.lemon,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -269,11 +269,12 @@ function Hud.start()
 	end)
 
 	-- goal pill, top-centre
-	local pill = Theme.box(gui, P.white, 22, {
+	local pill = Theme.box(gui, P.white, 29, {
 		Name = "Goal",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(440, 44),
+		-- bigger, with shorter text (critic: the guidance read at ~11 px)
+		Size = UDim2.fromOffset(560, 58),
 	})
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
@@ -281,10 +282,10 @@ function Hud.start()
 	fill.BorderSizePixel = 0
 	fill.Size = UDim2.fromScale(0, 1)
 	local fc = Instance.new("UICorner")
-	fc.CornerRadius = UDim.new(0, 22)
+	fc.CornerRadius = UDim.new(0, 29)
 	fc.Parent = fill
 	fill.Parent = pill
-	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -24, 1, -10), Position = UDim2.fromOffset(12, 5), ZIndex = 2 })
+	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -28, 1, -12), Position = UDim2.fromOffset(14, 6), ZIndex = 2 })
 	local pillStart = os.clock()
 	task.spawn(function()
 		while gui.Parent do
@@ -300,7 +301,7 @@ function Hud.start()
 				pill.Visible = true
 				fill.Size = UDim2.fromScale(1, 1)
 				fill.BackgroundColor3 = P.lime
-				goalText.Text = "Step on the glowing pad: " .. guide .. "!"
+				goalText.Text = "Glowing pad: " .. guide
 				task.wait(0.25)
 				continue
 			end
@@ -311,7 +312,7 @@ function Hud.start()
 				local u = math.clamp(c / price, 0, 1)
 				fill.Size = UDim2.fromScale(math.max(u, 0.08), 1)
 				fill.BackgroundColor3 = if u >= 1 then P.lime else P.lemon
-				goalText.Text = "Next: " .. title .. "  $" .. Format.abbrev(math.min(c, price)) .. " / $" .. Format.abbrev(price)
+				goalText.Text = title .. "  $" .. Format.abbrev(math.min(c, price)) .. " / $" .. Format.abbrev(price)
 			else
 				pill.Visible = false
 			end
