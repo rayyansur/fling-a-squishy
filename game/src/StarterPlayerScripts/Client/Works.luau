@@ -11,6 +11,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local CHEV_ANG = math.rad(40)
+local CHEV_SIN, CHEV_COS = math.sin(CHEV_ANG), math.cos(CHEV_ANG)
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Attr = require(ReplicatedStorage.Shared.Util.Attr)
@@ -56,7 +58,7 @@ type StageView = {
 	anim: { Anim },
 	spinT: number, -- accumulated turning time (runs faster while the line works)
 	sig: number, -- what's built, so a purchase re-collects the moving parts
-	chev: { { part: BasePart, s: number } },
+	chev: { { part: BasePart, s: number, side: number } },
 	glows: { [number]: BasePart },
 	popAcc: number,
 	lastPop: number,
@@ -152,7 +154,7 @@ local function collectAnim(v: StageView)
 	if belt then
 		for _, d in belt:GetChildren() do
 			if d:IsA("BasePart") and d.Name == "Chevron" then
-				table.insert(v.chev, { part = d, s = (d:GetAttribute("S") :: number?) or 0 })
+				table.insert(v.chev, { part = d, s = (d:GetAttribute("S") :: number?) or 0, side = (d:GetAttribute("Side") :: number?) or 0 })
 			end
 		end
 	end
@@ -300,7 +302,13 @@ local function updateBelt(v: StageView)
 		for _, c in v.chev do
 			local d = 1 + (c.s - 1 + shift) % runLen
 			local x, l, z, yaw = Map.lineAt(k, d)
-			c.part.CFrame = CFrame.new(terracePos(i, k, x, Map.BeltTop + l + 0.04, z)) * rot * CFrame.Angles(0, -yaw, 0)
+			local cf = CFrame.new(terracePos(i, k, x, Map.BeltTop + l + 0.04, z)) * rot * CFrame.Angles(0, -yaw, 0)
+			if c.side ~= 0 then
+				-- one arm of a V pointing down the belt
+				local a = c.part.Size.Z
+				cf = cf * CFrame.new(-a / 2 * CHEV_SIN, 0, c.side * a / 2 * CHEV_COS) * CFrame.Angles(0, -c.side * CHEV_ANG, 0)
+			end
+			c.part.CFrame = cf
 		end
 	end
 
@@ -567,6 +575,22 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		if mine then
 			-- a candy splash off the landing so the hit has a body, not only a ring
 			Fx.burst("goo", land + Vector3.new(0, 1, 0), color, 10 + 6 * math.clamp(tier, 1, 3))
+		end
+		if mine then
+			-- a short camera shake sells the impact (critic: the landing had no weight)
+			local amp = 0.25 + 0.15 * math.clamp(tier, 1, 3)
+			local t0 = os.clock()
+			local name = "LandShake" .. tostring(t0)
+			RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 20, function()
+				local t = os.clock() - t0
+				if t > 0.22 then
+					RunService:UnbindFromRenderStep(name)
+					return
+				end
+				local a = amp * (1 - t / 0.22)
+				local c = workspace.CurrentCamera
+				c.CFrame = c.CFrame * CFrame.new(math.noise(t * 40, 1) * a, math.noise(t * 40, 2) * a, 0)
+			end)
 		end
 		if mine and tier >= 3 then
 			Fx.edgeFlash(color)

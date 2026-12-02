@@ -229,8 +229,11 @@ function Line.belt(B, parent, tcf, line, tier, accent)
 			end
 		end
 		if cfAt then
-			local c = P(B, m, "Chevron", cfAt, 0, BELT_TOP + 0.04, 0, 0.7, 0.06, w * 0.55, accent, "Neon", ghost())
-			mark(c, { S = d })
+			-- a bold V (two arms) so the flow direction reads from across the yard
+			for _, side in { -1, 1 } do
+				local c = P(B, m, "Chevron", cfAt, 0, BELT_TOP + 0.04, 0, 0.55, 0.08, w * 0.42, LEMON, "Neon", ghost())
+				mark(c, { S = d, Side = side })
+			end
 		end
 		d += gap
 	end
