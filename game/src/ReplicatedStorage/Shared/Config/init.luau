@@ -10,6 +10,7 @@ Config.Squishies = require(script.Squishies)
 Config.Monetization = require(script.Monetization)
 Config.Audio = require(script.Audio)
 Config.UI = require(script.UI)
+Config.Rewards = require(script.Rewards) -- read by Kit.Rewards
 
 -- Kit.Data: the save. v2 (factory) uses a new store: v1 was never public, nothing carries over.
 Config.Data = {
@@ -23,7 +24,7 @@ Config.Data = {
 		stages = {} :: { any }, -- { o = { [key] = true }, L = level, n = stored count, v = stored value }
 		dex = {} :: { [string]: number }, -- subtype id -> times caught
 		stats = { throws = 0, caught = 0, squeezed = 0, playSeconds = 0 },
-		settings = { music = true, sfx = true, offers = true },
+		settings = { music = true, sfx = true, offers = true, musicVol = 1, sfxVol = 1 },
 		offerShown = false,
 	},
 	mirror = { "cash" },

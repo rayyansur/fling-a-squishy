@@ -144,12 +144,16 @@ end
 
 function Sound.start()
 	local player = Players.LocalPlayer
-	local function apply()
-		music.Volume = if player:GetAttribute("SetMusic") == false then 0 else A.MusicVolume
-		sfx.Volume = if player:GetAttribute("SetSfx") == false then 0 else A.SfxVolume
+	local function vol(name: string): number
+		local v = player:GetAttribute(name)
+		return if type(v) == "number" then math.clamp(v, 0, 1) else 1
 	end
-	player:GetAttributeChangedSignal("SetMusic"):Connect(apply)
-	player:GetAttributeChangedSignal("SetSfx"):Connect(apply)
+	local function apply()
+		music.Volume = A.MusicVolume * vol("SetMusicVol")
+		sfx.Volume = A.SfxVolume * vol("SetSfxVol")
+	end
+	player:GetAttributeChangedSignal("SetMusicVol"):Connect(apply)
+	player:GetAttributeChangedSignal("SetSfxVol"):Connect(apply)
 	apply()
 	Sound.music("main_theme")
 end

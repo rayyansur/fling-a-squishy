@@ -1,6 +1,7 @@
 --!strict
 -- The HUD (DESIGN "UI"): cash (huge) and $/s bottom-left, one goal pill top-centre, a 2-column
--- menu on the left (Shop, Home, Settings), toasts, and the stage-unlock title card. Friendly and
+-- menu on the left (Dex, Shop, Rewards, Settings, Home, View; "!" when something waits), toasts,
+-- the area banner and the stage-unlock title card. Friendly and
 -- sparse: the factory is the show.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -16,6 +17,7 @@ local Icon = require(ReplicatedStorage.Kit.Icon)
 local StoreUI = require(ReplicatedStorage.Kit.StoreUI)
 local Sound = require(script.Parent.Sound)
 local Fx = require(script.Parent.Fx)
+local Panels = require(script.Parent.Panels)
 
 local P = Theme.Palette
 local F = Config.Factory
@@ -53,8 +55,13 @@ local function menuButton(parent: Instance, name: string, label: string, iconNam
 	s.Parent = b
 	local face = Theme.box(b, colors[1], Theme.Corner.medium, { Size = UDim2.new(1, 0, 1, -5), Name = "Face" });
 	(face:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-	icon(face, iconName, 58, UDim2.new(0.5, -29, 0, 5), fallback)
-	Theme.label(face, label, { Size = UDim2.new(1, -8, 0, 28), Position = UDim2.new(0, 4, 1, -32), Name = "Label" })
+	if Icon.has(iconName) then
+		icon(face, iconName, 58, UDim2.new(0.5, -29, 0, 5), fallback)
+		Theme.label(face, label, { Size = UDim2.new(1, -8, 0, 28), Position = UDim2.new(0, 4, 1, -32), Name = "Label" })
+	else
+		-- no picture yet (not uploaded): just the word, big
+		Theme.label(face, label, { Size = UDim2.new(1, -10, 0, 40), Position = UDim2.new(0, 5, 0.5, -20), Name = "Label" })
+	end
 	b.Parent = parent
 	b.MouseButton1Down:Connect(function()
 		face.Position = UDim2.fromOffset(0, 4)
@@ -72,18 +79,55 @@ local function menuButton(parent: Instance, name: string, label: string, iconNam
 	return b
 end
 
+-- a red "!" on a menu button's corner, bobbing while `on`
+local function badge(b: GuiObject): (boolean) -> ()
+	local d = Theme.box(b, P.coral, 17, { Name = "Badge", Size = UDim2.fromOffset(34, 34), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Visible = false, ZIndex = 5 });
+	(d:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = P.white
+	Theme.label(d, "!", { Size = UDim2.new(1, 0, 1, -4), Position = UDim2.fromOffset(0, 2), ZIndex = 6 })
+	local ui = Instance.new("UIScale")
+	ui.Parent = d
+	task.spawn(function()
+		while d.Parent do
+			if d.Visible then
+				ui.Scale = 1 + 0.12 * math.abs(math.sin(os.clock() * 4))
+			end
+			task.wait(0.05)
+		end
+	end)
+	return function(on: boolean)
+		d.Visible = on
+	end
+end
+
 ------------------------------------------------------------------ toasts
 function Hud.toast(text: string, color: Color3?, seconds: number?)
-	local f = Theme.box(toastList, color or P.white, Theme.Corner.medium, { Size = UDim2.fromOffset(420, 46), BackgroundTransparency = 0 })
-	local label = Theme.label(f, text, { Size = UDim2.new(1, -20, 1, -10), Position = UDim2.fromOffset(10, 5) })
+	-- big and glowing (UI critic: the rarity toast read small and flat)
+	local f = Theme.box(toastList, color or P.white, Theme.Corner.large, { Size = UDim2.fromOffset(460, 58), BackgroundTransparency = 0 })
+	local label = Theme.label(f, text, { Size = UDim2.new(1, -24, 1, -14), Position = UDim2.fromOffset(12, 7) })
 	if not color or color == P.white then
 		label.TextColor3 = P.ink;
 		(label:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+	else
+		(f:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 4
+		-- a soft glow in the toast's colour behind it
+		local glow = Instance.new("ImageLabel")
+		glow.Name = "Glow"
+		glow.BackgroundTransparency = 1
+		glow.Image = "rbxasset://textures/ui/Controls/DropShadow.png"
+		glow.ScaleType = Enum.ScaleType.Slice
+		glow.SliceCenter = Rect.new(12, 12, 13, 13)
+		glow.ImageColor3 = color :: Color3
+		glow.ImageTransparency = 0.25
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		glow.Position = UDim2.fromScale(0.5, 0.5)
+		glow.Size = UDim2.new(1, 34, 1, 34)
+		glow.ZIndex = 0
+		glow.Parent = f
 	end
 	local ui = Instance.new("UIScale")
 	ui.Scale = 0.6
 	ui.Parent = f
-	TweenService:Create(ui, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(ui, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	task.delay(seconds or Config.UI.ToastSeconds, function()
 		TweenService:Create(ui, TweenInfo.new(0.15), { Scale = 0 }):Play()
 		task.wait(0.16)
@@ -155,16 +199,109 @@ end
 ------------------------------------------------------------------ settings
 local function openSettings()
 	local UI = require(ReplicatedStorage.Kit.UI)
-	local body = UI.modal("Settings", 440, 320)
-	local state = {
-		music = player:GetAttribute("SetMusic") ~= false,
-		sfx = player:GetAttribute("SetSfx") ~= false,
+	local body = UI.modal("Settings", 600, 384) -- sized to its three rows (critic: half empty)
+	local function num(name: string): number
+		local v = player:GetAttribute(name)
+		return if type(v) == "number" then v else 1
+	end
+	local state: { [string]: any } = {
 		offers = player:GetAttribute("SetOffers") ~= false,
+		musicVol = num("SetMusicVol"),
+		sfxVol = num("SetSfxVol"),
 	}
-	-- a row per setting: the name on the left, a sliding ON/OFF pill on the right
-	local function row(key: string, text: string)
-		local card = UI.panel(body, UDim2.new(1, -8, 0, 64), nil, { Name = "Row_" .. key })
-		UI.text(card, text, { TextSize = 24, Size = UDim2.new(1, -110, 1, 0) })
+	local pending = false
+	local function save()
+		-- sliders move every frame: send at most ~4 a second
+		if pending then
+			return
+		end
+		pending = true
+		task.delay(0.25, function()
+			pending = false
+			Net.send("SettingsSave", state.offers, state.musicVol, state.sfxVol)
+		end)
+	end
+	local pics = { musicVol = "set_music", sfxVol = "set_sfx", offers = "set_offers" }
+	local function card(key: string, text: string): Frame
+		local c = UI.panel(body, UDim2.new(1, -8, 0, 84), nil, { Name = "Row_" .. key })
+		local x = 0
+		if Icon.has(pics[key]) then
+			Icon.new(pics[key], { Size = UDim2.fromOffset(56, 56), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 0.5, 0), BackgroundTransparency = 1, Parent = c })
+			x = 68
+		end
+		UI.text(c, text, { TextSize = 26, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(0, 170, 1, 0) })
+		return c
+	end
+	-- a volume slider: a track with a lime fill and a round knob, dragged with mouse or touch
+	local function slider(key: string, text: string)
+		local c = card(key, text)
+		local track = Instance.new("TextButton")
+		track.Name = "Slider_" .. key
+		track.Text = ""
+		track.AutoButtonColor = false
+		track.BackgroundColor3 = P.grey
+		track.BorderSizePixel = 0
+		track.AnchorPoint = Vector2.new(1, 0.5)
+		track.Position = UDim2.new(1, -96, 0.5, 0) -- room for the knob at 100% beside the label
+		track.Size = UDim2.new(1, -350, 0, 20)
+		local tc = Instance.new("UICorner")
+		tc.CornerRadius = UDim.new(1, 0)
+		tc.Parent = track
+		local ts = Instance.new("UIStroke")
+		ts.Color = P.ink
+		ts.Thickness = 2
+		ts.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		ts.Parent = track
+		local fill = Instance.new("Frame")
+		fill.BackgroundColor3 = P.lime
+		fill.BorderSizePixel = 0
+		local fc = Instance.new("UICorner")
+		fc.CornerRadius = UDim.new(1, 0)
+		fc.Parent = fill
+		fill.Parent = track
+		local knob = Theme.box(track, P.white, 18, { Name = "Knob", Size = UDim2.fromOffset(36, 36), AnchorPoint = Vector2.new(0.5, 0.5), ZIndex = 2 })
+		local pct = Theme.label(c, "", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.fromOffset(66, 30), TextColor3 = P.ink });
+		(pct:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
+		local function show()
+			local v = state[key] :: number
+			fill.Size = UDim2.fromScale(v, 1)
+			knob.Position = UDim2.fromScale(v, 0.5)
+			pct.Text = if v <= 0 then "OFF" else math.floor(v * 100 + 0.5) .. "%"
+		end
+		show()
+		local dragging = false
+		local function at(x: number)
+			local u = math.clamp((x - track.AbsolutePosition.X) / math.max(1, track.AbsoluteSize.X), 0, 1)
+			state[key] = math.round(u * 20) / 20
+			show()
+			save()
+		end
+		track.InputBegan:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				at(input.Position.X)
+			end
+		end)
+		local UIS = game:GetService("UserInputService")
+		local c1 = UIS.InputChanged:Connect(function(input: InputObject)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				at(input.Position.X)
+			end
+		end)
+		local c2 = UIS.InputEnded:Connect(function(input: InputObject)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = false
+			end
+		end)
+		track.Destroying:Connect(function()
+			c1:Disconnect()
+			c2:Disconnect()
+		end)
+		track.Parent = c
+	end
+	-- an ON/OFF pill
+	local function toggle(key: string, text: string)
+		local c = card(key, text)
 		local pill = Instance.new("TextButton")
 		pill.Name = "Toggle_" .. key
 		pill.Text = ""
@@ -204,23 +341,68 @@ local function openSettings()
 			end
 		end
 		show(false)
-		pill.Parent = card
+		pill.Parent = c
 		pill.Activated:Connect(function()
 			state[key] = not state[key]
 			Sound.play("click", 1, 4, 0.2)
 			show(true)
-			Net.send("SettingsSave", state.music, state.sfx, state.offers)
+			save()
 		end)
 	end
-	row("music", "Music")
-	row("sfx", "Sound effects")
-	row("offers", "Offer cards")
+	slider("musicVol", "Music")
+	slider("sfxVol", "Sound effects")
+	toggle("offers", "Offer cards")
+end
+
+-- a modal (Store, Dex, Rewards, Settings) is open: the goal pill and world cards step aside
+local function panelOpen(): boolean
+	local pg = player:FindFirstChildOfClass("PlayerGui")
+	if not pg then
+		return false
+	end
+	for _, g in pg:GetChildren() do
+		if string.sub(g.Name, 1, 9) == "KitModal_" then
+			return true
+		end
+	end
+	return false
+end
+
+-- the area banner: a big name in the middle of the screen as you walk into a yard
+local function areaBanner(name: string, color: Color3)
+	local card = Instance.new("Frame")
+	card.Name = "AreaBanner"
+	card.BackgroundTransparency = 1
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.22)
+	card.Size = UDim2.fromOffset(620, 110)
+	card.Parent = gui
+	local ribbon = Theme.box(card, Color3.fromHex("#2A1F45"), 26, { Size = UDim2.new(1, 0, 0, 84), BackgroundTransparency = 0.1 })
+	local st = ribbon:FindFirstChildOfClass("UIStroke") :: UIStroke
+	st.Color = color
+	st.Thickness = 5
+	local t = Theme.label(ribbon, string.upper(name), { Size = UDim2.new(1, -40, 1, -16), Position = UDim2.fromOffset(20, 8), TextColor3 = color })
+	local ts = t:FindFirstChildOfClass("UIStroke") :: UIStroke
+	ts.Thickness = 4
+	local ui = Instance.new("UIScale")
+	ui.Scale = 0.5
+	ui.Parent = card
+	TweenService:Create(ui, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(2.2, function()
+		local fade = TweenInfo.new(0.6)
+		TweenService:Create(ribbon, fade, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(st, fade, { Transparency = 1 }):Play()
+		TweenService:Create(t, fade, { TextTransparency = 1 }):Play()
+		TweenService:Create(ts, fade, { Transparency = 1 }):Play()
+		task.wait(0.65)
+		card:Destroy()
+	end)
 end
 
 ------------------------------------------------------------------ build
 function Hud.start()
 	-- every store row gets its picture; the best seller is featured
-	local pics: { [string]: string } = { coins_2x = "pass_coins", auto_fling = "pass_fling", auto_squeeze = "pass_squeeze", rainbow_trail = "pass_rainbow", coin_bag = "coin", coin_jar = "coin", coin_tub = "coin", squish_party = "party" }
+	local pics: { [string]: string } = { coins_2x = "pass_coins", auto_fling = "pass_fling", auto_squeeze = "pass_squeeze", rainbow_trail = "pass_rainbow", coin_bag = "coin_bag", coin_jar = "coin_jar", coin_tub = "coin_tub", squish_party = "party" }
 	for key, pic in pics do
 		StoreUI.setIcon(key, pic)
 	end
@@ -325,28 +507,35 @@ function Hud.start()
 	end)
 
 	-- goal pill, top-centre
-	local pill = Theme.box(gui, P.white, 29, {
+	-- dark with a gold rim like the cash card, the words on top and a progress bar under them
+	-- (UI critic: the white pill was the one flat element left on the HUD)
+	local pill = Theme.box(gui, Color3.fromHex("#2A1F45"), 22, {
 		Name = "Goal",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 10),
-		-- bigger, with shorter text (critic: the guidance read at ~11 px)
-		Size = UDim2.fromOffset(560, 58),
+		Size = UDim2.fromOffset(560, 74),
 	})
+	do
+		local st = pill:FindFirstChildOfClass("UIStroke") :: UIStroke
+		st.Color = P.lemon
+		st.Thickness = 4
+	end
+	local track = Theme.box(pill, Color3.fromHex("#45386B"), 9, { Name = "Track", Size = UDim2.new(1, -28, 0, 18), Position = UDim2.new(0, 14, 1, -26) })
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.BackgroundColor3 = P.lime
 	fill.BorderSizePixel = 0
 	fill.Size = UDim2.fromScale(0, 1)
 	local fc = Instance.new("UICorner")
-	fc.CornerRadius = UDim.new(0, 29)
+	fc.CornerRadius = UDim.new(0, 9)
 	fc.Parent = fill
-	fill.Parent = pill
-	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -28, 1, -12), Position = UDim2.fromOffset(14, 6), ZIndex = 2 })
+	fill.Parent = track
+	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -28, 0, 36), Position = UDim2.fromOffset(14, 6), ZIndex = 2 })
 	local pillStart = os.clock()
 	task.spawn(function()
 		while gui.Parent do
 			-- one instruction at a time: the throw hint first, the pill after the first throw (or 45 s), and never over a throw in flight
-			if (not player:GetAttribute("HasThrown") and os.clock() - pillStart < 45) or player:GetAttribute("Throwing") or player:GetAttribute("TitleCard") then
+			if (not player:GetAttribute("HasThrown") and os.clock() - pillStart < 45) or player:GetAttribute("Throwing") or player:GetAttribute("TitleCard") or panelOpen() then
 				pill.Visible = false
 				task.wait(0.25)
 				continue
@@ -404,7 +593,7 @@ function Hud.start()
 	menu.BackgroundTransparency = 1
 	menu.AnchorPoint = Vector2.new(0, 1)
 	menu.Position = UDim2.new(0, 16, 1, -126)
-	menu.Size = UDim2.fromOffset(212, 212)
+	menu.Size = UDim2.fromOffset(212, 324)
 	menu.Parent = gui
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(100, 100)
@@ -412,20 +601,69 @@ function Hud.start()
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	grid.Parent = menu
+	local dex = menuButton(menu, "Dex", "Dex", "dex", "Dex", Theme.Buttons.secondary, Panels.openDex)
+	dex.LayoutOrder = 1
 	local shop = menuButton(menu, "Shop", "Shop", "shop", "Shop", Theme.Buttons.coral, function()
 		StoreUI.open()
 	end)
-	shop.LayoutOrder = 1
+	shop.LayoutOrder = 2
+	local rewards = menuButton(menu, "Rewards", "Rewards", "rewards", "Gift", Theme.Buttons.lemon, function()
+		Panels.openRewards()
+	end)
+	rewards.LayoutOrder = 3
+	local settings = menuButton(menu, "Settings", "Settings", "settings", "Set", Theme.Buttons.grape, openSettings)
+	settings.LayoutOrder = 4
 	local home = menuButton(menu, "Home", "Home", "home", "Home", { P.orange, Color3.fromHex("#C9601C") }, function()
 		Net.send("GoHome")
 	end)
-	home.LayoutOrder = 2
-	local settings = menuButton(menu, "Settings", "Settings", "settings", "Set", Theme.Buttons.grape, openSettings)
-	settings.LayoutOrder = 3
+	home.LayoutOrder = 5
 	local view = menuButton(menu, "View", "View", "view", "View", Theme.Buttons.success, function()
 		Hud.flyover()
 	end)
-	view.LayoutOrder = 4
+	view.LayoutOrder = 6
+	-- "!" when something is waiting: a new squishy in the Dex, a gift/quest to claim
+	local dexBadge, rewardsBadge = badge(dex), badge(rewards)
+	task.spawn(function()
+		while gui.Parent do
+			dexBadge(Panels.dexNew())
+			local w = Panels.rewardsWaiting()
+			rewardsBadge(w.daily or w.gifts or w.quests)
+			task.wait(0.5)
+		end
+	end)
+
+	-- the area banner as you walk into a yard (the hologram titles are far off and clip at the
+	-- screen edge; UI critic)
+	task.spawn(function()
+		local Map = Config.Map
+		local last = 0
+		while gui.Parent do
+			task.wait(0.5)
+			local i = player:GetAttribute("PlotIndex")
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if typeof(i) ~= "number" or not root then
+				continue
+			end
+			local best, bestD = 0, 70
+			for k = 1, math.max(1, Attr.num(player, "Stages", 1)) do
+				local tcf = Map.plotCFrame(i) * Map.terraceLocal(k) * CFrame.new(0, 0, Map.TerraceDepth / 2)
+				local d = (tcf.Position - root.Position) * Vector3.new(1, 0.5, 1)
+				if d.Magnitude < bestD then
+					best, bestD = k, d.Magnitude
+				end
+			end
+			if best == 0 then
+				last = 0 -- left the yards: walking back in names it again
+			elseif best ~= last then
+				last = best
+				if not player:GetAttribute("TitleCard") and not Hud.isFlying() then
+					local st = F.Stages[best]
+					areaBanner(st.name, Color3.fromHex(st.color))
+				end
+			end
+		end
+	end)
 
 	-- toasts, under the goal pill
 	toastList = Instance.new("Frame")
@@ -514,6 +752,10 @@ function Hud.flyover()
 	end
 	cam.CameraType = if old == Enum.CameraType.Scriptable then Enum.CameraType.Custom else old
 	flying = false
+end
+
+function Hud.isFlying(): boolean
+	return flying
 end
 
 return Hud

@@ -12,7 +12,19 @@ style instead of an emoji. Each art/icons/<group>.py registers icons with the `i
         kit.cylinder("Coin", 1, 0.25, 0, mat=gold, bevel=0.06)
 
 Builders use the same `kit` as art/models (tools/art_build.py Kit). Scale doesn't matter: the
-camera frames whatever was built. Outputs:
+camera frames whatever was built.
+
+Flat icons are drawn in 2D instead (tools/icon_flat.py: ink outline on every part, cel shading,
+a candy shine). Prefer them for menu buttons, store tiles and reward tabs: at 40-60 px a drawn
+sticker reads better than a soft render, and it looks designed rather than generated.
+
+    from icon_kit import flat
+
+    @flat("shop")
+    def shop(c):                         # 0..100 canvas, see tools/icon_flat.py
+        c.fill(c.rrect(22, 30, 78, 90, 8), "#FF4FA3")
+
+Outputs:
   out/icons/<name>.png              one icon (256 px, outlined, transparent)
   out/icons/_contact.png            every icon on one sheet, to look at
   art/images/<name>.png             one image per icon (committed; CI uploads each changed one and
@@ -23,7 +35,8 @@ camera frames whatever was built. Outputs:
 usage: <blender python> tools/icon_build.py [names...] [--pack-only] [--samples N]
        <blender python> tools/icon_build.py names... --size 512   big single icons in out/icons/512/
                                                                  (game pass art), no sheets
-Style knobs (pipeline.json → "icons"): outline (hex), outlineWidth (px at 256), size (px, 256).
+Style knobs (pipeline.json → "icons"): outline (hex), outlineWidth (px at 256), size (px, 256),
+flatInk (hex, the flat icons' line colour; defaults to outline).
 """
 import importlib.util, json, math, os, sys
 
@@ -41,6 +54,7 @@ from mathutils import Vector  # noqa: E402
 from PIL import Image, ImageChops, ImageFilter  # noqa: E402
 
 import art_build as art  # noqa: E402
+import icon_flat  # noqa: E402
 
 REGISTRY = {}
 
@@ -55,6 +69,15 @@ class _IconKit:
             return fn
         return wrap
 
+    @staticmethod
+    def flat(name, line=3.0):
+        def wrap(fn):
+            if name in REGISTRY:
+                raise SystemExit(f"icon {name} is registered twice")
+            REGISTRY[name] = {"fn": fn, "flat": True, "line": line, "file": fn.__module__}
+            return fn
+        return wrap
+
 
 sys.modules["icon_kit"] = _IconKit
 
@@ -66,6 +89,7 @@ def style():
         "outline": tuple(int(hexc[i:i + 2], 16) for i in (1, 3, 5)),
         "width": int(cfg.get("outlineWidth", 9)),
         "size": int(cfg.get("size", 256)),
+        "flatInk": cfg.get("flatInk", hexc),
     }
 
 
@@ -181,6 +205,12 @@ def render(names, samples, st):
     os.makedirs(OUT, exist_ok=True)
     for name in names:
         entry = REGISTRY[name]
+        if entry.get("flat"):
+            path = os.path.join(OUT, name + ".png")
+            im = icon_flat.render(entry["fn"], RENDER * 4, ink=st["flatInk"], line=entry["line"])
+            icon_flat.finish(im, RENDER).save(path)
+            print(f"icon {name} (flat) -> {os.path.relpath(path, ROOT)}")
+            continue
         art.reset()
         setup_render(samples)
         kit = art.Kit(bpy)

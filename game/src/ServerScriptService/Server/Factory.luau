@@ -16,6 +16,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Data = require(ServerScriptService.Kit.Data)
 local Net = require(ReplicatedStorage.Kit.Net)
 local Shop = require(ServerScriptService.Kit.Shop)
+local Rewards = require(ServerScriptService.Kit.Rewards)
 local State = require(script.Parent.State)
 local Plots = require(script.Parent.Plots)
 local Analytics = require(script.Parent.Analytics)
@@ -215,6 +216,42 @@ local function pay(player: Player, d: any, amount: number)
 	d.earned += amount
 end
 
+-- the subtypes this player has found, for the Squishdex ("dumpling_plain,butter_honey,...")
+function Factory.publishDex(player: Player, d: any)
+	local ids = {}
+	for id, n in d.dex do
+		if n > 0 then
+			table.insert(ids, id)
+		end
+	end
+	table.sort(ids)
+	player:SetAttribute("DexFound", table.concat(ids, ","))
+end
+
+-- quest progress is counted in bulk every few seconds (each count is a save update)
+local pendingStats: { [Player]: { [string]: number } } = {}
+local function count(player: Player, stat: string, n: number)
+	if n <= 0 then
+		return
+	end
+	local p = pendingStats[player]
+	if not p then
+		p = {}
+		pendingStats[player] = p
+	end
+	p[stat] = (p[stat] or 0) + n
+end
+local function flushStats()
+	for player, p in pendingStats do
+		pendingStats[player] = nil
+		if player.Parent then
+			for stat, n in p do
+				Rewards.add(player, stat, n)
+			end
+		end
+	end
+end
+
 ------------------------------------------------------------------ the simulation step
 local function step(player: Player, dt: number)
 	local d = Data.get(player)
@@ -272,6 +309,7 @@ local function step(player: Player, dt: number)
 				local whole = math.floor(run.carry)
 				run.carry -= whole
 				data.stats.squeezed += whole
+				count(player, "Squeezed", whole)
 			end
 			-- what the belt shows
 			local feed = if st.owned.auto then FM.catch(rec.L) / autoPeriod(player, rec) else 0
@@ -287,6 +325,14 @@ local function step(player: Player, dt: number)
 	end
 	if #caughtNew > 0 then
 		Net.fire(player, "Caught", Factory.packCatches(caughtNew), false)
+		local found = 0
+		for _, c in caughtNew do
+			found += if c.new then 1 else 0
+		end
+		if found > 0 then
+			Factory.publishDex(player, d)
+			count(player, "NewSquishies", found)
+		end
 	end
 end
 
@@ -343,6 +389,7 @@ function Factory.buy(player: Player, id: string): (boolean, string)
 	if opened then
 		Net.fire(player, "StageUnlocked", stage + 1)
 		Analytics.custom(player, "StageUnlocked", stage + 1)
+		count(player, "Stages", 1)
 	else
 		Net.fire(player, "Bought", id)
 	end
@@ -418,6 +465,7 @@ function Factory.levelUp(player: Player, stage: number, kind: string?, times: nu
 	writeStage(player, d, stage)
 	local milestone = not belt and FM.milestoneCount(before + n) > FM.milestoneCount(before)
 	Net.fire(player, "LevelUp", stage, before + n, milestone, if belt then "belt" else "thrower")
+	count(player, "Levels", n)
 	return true
 end
 
@@ -536,6 +584,15 @@ function Factory.throwRelease(player: Player, stage: number, claimed: number, ai
 			data.stats.caught += #catches
 		end)
 		Net.fire(player, "Caught", Factory.packCatches(catches), true)
+		count(player, "Throws", 1)
+		local found = 0
+		for _, c in catches do
+			found += if c.new then 1 else 0
+		end
+		if found > 0 then
+			Factory.publishDex(player, d)
+			count(player, "NewSquishies", found)
+		end
 		if bonus > 0 then
 			Net.fire(player, "FirstCatch", bonus)
 		end
@@ -555,6 +612,7 @@ local function onLoaded(player: Player, _d: any)
 		return
 	end
 	Factory.render(player)
+	Factory.publishDex(player, _d)
 	Analytics.funnel(player, 1)
 	local function home()
 		task.wait(0.2)
@@ -591,7 +649,14 @@ function Factory.start()
 		end
 		Data.onLoaded(onLoaded)
 	end)
+	task.spawn(function()
+		while true do
+			task.wait(5)
+			flushStats()
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(p)
+		pendingStats[p] = nil
 		touching[p] = nil
 		Factory.forceRarity[p] = nil
 	end)

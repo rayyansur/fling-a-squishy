@@ -8,7 +8,8 @@
 --   StoreUI.setOdds("mystery_egg", Config.EggWeights, function(key) return Config.Pets[key].name end)
 --   StoreUI.setIcon("coins_2x", "cash")     -- a Kit.Icon picture on that item's row
 --   StoreUI.setFeatured("coins_2x", "BEST VALUE")  -- a ribbon + highlighted row
---   StoreUI.open()
+--   StoreUI.open()                         -- Passes tab (a featured pass is a big banner on top)
+--   StoreUI.open("products")               -- the Cash tab
 local Players = game:GetService("Players")
 
 local Kit = script.Parent
@@ -141,13 +142,83 @@ local function row(body: Instance, key: string, item: { name: string, descriptio
 	return card
 end
 
-function StoreUI.open()
-	local body = UI.modal("Store")
-	local order = 0
-	local function section(title: string)
-		order += 1
-		UI.text(body, title, { TextSize = 22, TextColor3 = UI.theme().accent, LayoutOrder = order })
+-- the featured pass as a big banner at the top of the Passes tab
+local function hero(body: Instance, key: string, item: { name: string, description: string?, price: number }): Frame
+	local t = UI.theme()
+	local player = Players.LocalPlayer
+	local card = UI.make("Frame", {
+		Name = "Hero",
+		BackgroundColor3 = t.header,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, -8, 0, 170),
+		Parent = body,
+	})
+	UI.make("UICorner", { CornerRadius = UDim.new(0, math.min(t.corner, 22)), Parent = card })
+	UI.make("UIStroke", { Color = t.accent, Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = card })
+	UI.make("UIGradient", {
+		Rotation = 90,
+		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(200, 200, 200)),
+		Parent = card,
+	})
+	local iconName = icons[key]
+	if iconName and Icon.has(iconName) then
+		Icon.new(iconName, { Size = UDim2.fromOffset(140, 140), Position = UDim2.fromOffset(14, 15), BackgroundTransparency = 1, Parent = card })
 	end
+	local tag = UI.text(card, featured[key] or "FEATURED", {
+		Name = "Ribbon",
+		TextSize = 18,
+		TextColor3 = t.accentText,
+		BackgroundColor3 = t.accent,
+		BackgroundTransparency = 0,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(0, 28),
+		Position = UDim2.fromOffset(170, 14),
+	})
+	UI.make("UICorner", { CornerRadius = UDim.new(1, 0), Parent = tag })
+	UI.make("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = tag })
+	UI.text(card, item.name, { TextSize = 34, TextColor3 = t.headerText, Position = UDim2.fromOffset(170, 46), Size = UDim2.new(1, -184, 0, 40) })
+	if item.description and item.description ~= "" then
+		UI.text(card, item.description, {
+			TextSize = 18,
+			TextColor3 = t.headerText,
+			Position = UDim2.fromOffset(170, 88),
+			Size = UDim2.new(1, -350, 0, 70),
+			TextWrapped = true,
+			TextYAlignment = Enum.TextYAlignment.Top,
+		})
+	end
+	local button = UI.button(card, ROBUX .. " " .. item.price, function()
+		Net.send("Kit.Buy", key)
+	end, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(160, 62), TextSize = 28 })
+	local attr = Products.passAttribute(key)
+	local function refresh()
+		local has = player:GetAttribute(attr) == true
+		button.Text = if has then "Owned" else ROBUX .. " " .. item.price
+		button.Active = not has
+		button.BackgroundColor3 = if has then t.good else t.accent
+		button.TextColor3 = if has then Color3.new(1, 1, 1) else t.accentText
+	end
+	player:GetAttributeChangedSignal(attr):Connect(refresh)
+	refresh()
+	return card
+end
+
+-- StoreUI.open()            the Passes tab (or Cash when a game sells no passes)
+-- StoreUI.open("products")  straight to the Cash tab
+function StoreUI.open(tab: string?)
+	local body = UI.modal("Store", 780, 640)
+	local box = body.Parent :: Frame
+	local head = box:FindFirstChild("Header") :: Frame?
+	local top = (if head then head.Size.Y.Offset else 64) + 8
+	-- tabs between the header band and the list
+	local bar = UI.make("Frame", { Name = "Tabs", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, top), Size = UDim2.new(1, -24, 0, 48), Parent = box })
+	UI.list(bar, 10, true)
+	body.Position = UDim2.fromOffset(4, top + 56)
+	body.Size = UDim2.new(1, -8, 1, -(top + 60))
+	-- room above the first card so its ribbon isn't clipped
+	UI.make("UIPadding", { PaddingTop = UDim.new(0, 16), PaddingBottom = UDim.new(0, 8), Parent = body })
+
 	local passes, products = Products.list("passes"), Products.list("products")
 	-- featured rows first, so their ribbon is in view when the store opens
 	for _, l in { passes, products } do
@@ -162,23 +233,52 @@ function StoreUI.open()
 			return x.key < y.key
 		end)
 	end
+	local tabs: { { id: string, label: string, list: { any } } } = {}
 	if #passes > 0 then
-		section("Passes: yours forever")
-		for _, e in passes do
-			order += 1
-			row(body, e.key, e.item, true).LayoutOrder = order
-		end
+		table.insert(tabs, { id = "passes", label = "Passes", list = passes })
 	end
 	if #products > 0 then
-		section("Boosts")
-		for _, e in products do
-			order += 1
-			row(body, e.key, e.item, false).LayoutOrder = order
+		table.insert(tabs, { id = "products", label = "Cash", list = products })
+	end
+	if #tabs == 0 then
+		UI.text(body, "Nothing for sale yet.")
+		return
+	end
+	local buttons: { [string]: TextButton } = {}
+	local function show(id: string)
+		local t = UI.theme()
+		for _, c in body:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		for tid, b in buttons do
+			b.BackgroundColor3 = if tid == id then t.accent else t.panel
+			b.TextColor3 = if tid == id then t.accentText else t.text
+		end
+		body.CanvasPosition = Vector2.zero
+		local order = 0
+		for _, tb in tabs do
+			if tb.id ~= id then
+				continue
+			end
+			for i, e in tb.list do
+				order += 1
+				local card = if tb.id == "passes" and i == 1 and featured[e.key] then hero(body, e.key, e.item) else row(body, e.key, e.item, tb.id == "passes")
+				card.LayoutOrder = order
+			end
 		end
 	end
-	if #passes + #products == 0 then
-		UI.text(body, "Nothing for sale yet.")
+	for _, tb in tabs do
+		buttons[tb.id] = UI.button(bar, tb.label, function()
+			show(tb.id)
+		end, { Name = "Tab_" .. tb.id, Size = UDim2.fromOffset(150, 46), TextSize = 22 })
 	end
+	local first = tabs[1].id
+	if tab and buttons[tab] then
+		first = tab
+	end
+	show(first)
 end
 
 type StartOptions = { hudButton: boolean?, toast: boolean? }

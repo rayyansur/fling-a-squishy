@@ -258,7 +258,7 @@ function Fx.pop(pos: Vector3, text: string, color: Color3, scale: number?)
 	local a = anchoredPart("PopAnchor", Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos), color)
 	a.Transparency = 1
 	local bb = Instance.new("BillboardGui")
-	local sc = scale or 1
+	local sc = (scale or 1) * 1.3 -- bigger (UI critic: the pops read small)
 	bb.Size = UDim2.fromScale(7 * sc, 2.2 * sc)
 	bb.AlwaysOnTop = false -- AlwaysOnTop billboards never showed in Studio captures (HANDBOOK)
 	bb.LightInfluence = 0
@@ -275,13 +275,18 @@ function Fx.pop(pos: Vector3, text: string, color: Color3, scale: number?)
 	t.TextStrokeTransparency = 1
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Theme.Palette.ink
-	stroke.Thickness = 4 -- reads on pale paths too
+	stroke.Thickness = 6 -- a strong outline reads on pale paths and bright sky
 	stroke.Parent = t
 	t.Parent = bb
+	-- bouncy: overshoot to 1.25, settle to 1
 	local ui = Instance.new("UIScale")
-	ui.Scale = 0.3
+	ui.Scale = 0.2
 	ui.Parent = t
-	TweenService:Create(ui, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	local up = TweenService:Create(ui, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = 1.25 })
+	up.Completed:Once(function()
+		TweenService:Create(ui, TweenInfo.new(0.3, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end)
+	up:Play()
 	TweenService:Create(a, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.new(pos + Vector3.new(0, 5, 0)) }):Play()
 	task.delay(0.8, function()
 		TweenService:Create(t, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
