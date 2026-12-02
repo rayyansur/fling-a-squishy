@@ -305,7 +305,7 @@ function M.itemEffect(key: string): string
 		return ""
 	end
 	if it.kind == "auto" then
-		return "Throws by itself"
+		return "Throws for you, nonstop"
 	elseif it.kind == "upgrader" then
 		return "x" .. F.UpgraderMult[it.tier] .. " value"
 	elseif it.kind == "squeezer" then
