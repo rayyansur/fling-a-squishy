@@ -449,8 +449,8 @@ return function(B, ctx)
 		-- roads, on gentle ground, inside the plot's walls
 		local trees = B.folder(land, "Trees")
 		local placed, tries = 0, 0
-		local leafy = { GRASS_D, "#4F9A3E", "#6BBE4A", GRASS_D, "#4F9A3E", "#FF9EC7" }
-		while placed < 130 and tries < 6000 do
+		local leafy = { GRASS_D, "#6BBE4A", "#FF9EC7", "#8FE3C0", "#4F9A3E", "#FF9EC7", "#FFC2DE" } -- candy greens, pinks, mint
+		while placed < 120 and tries < 8000 do
 			tries += 1
 			local x = (rand() * 2 - 1) * 155
 			local z = -20 + rand() * (M.yardZ(M.TerraceCount) + 260)
