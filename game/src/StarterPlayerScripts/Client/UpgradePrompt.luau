@@ -141,7 +141,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.Size = UDim2.fromOffset(372, 132)
-	bb.StudsOffset = Vector3.new(4.5, 4.5, 0) -- to the side, clear of the bowl (critic)
+	bb.StudsOffset = Vector3.new(4.5, 6.5, 0) -- to the side, clear of the bowl (critic)
 	bb.Adornee = anchor
 	bb.ResetOnSpawn = false
 	bb.Active = true
@@ -168,22 +168,22 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
 	-- the badge: stage colour with the level
-	local badge = Theme.box(root, color, 48, { Name = "Badge", Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(0, 20) })
-	Theme.label(badge, if kind == "belt" then "BELT" else "LV", { Size = UDim2.new(1, 0, 0, 20), Position = UDim2.fromOffset(0, 12) })
-	local lv = Theme.label(badge, "0", { Name = "Level", Size = UDim2.new(1, -12, 0, 44), Position = UDim2.fromOffset(6, 34) })
+	local badge = Theme.box(root, color, 48, { Name = "Badge", Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(0, 0), ZIndex = 3 })
+	Theme.label(badge, if kind == "belt" then "BELT" else "LV", { Size = UDim2.new(1, 0, 0, 16), Position = UDim2.fromOffset(0, 7), ZIndex = 4 })
+	local lv = Theme.label(badge, "0", { Name = "Level", Size = UDim2.new(1, -12, 0, 32), Position = UDim2.fromOffset(6, 24), ZIndex = 4 })
 
 	-- the card: name, what the next level does, the two buttons
-	local card = Theme.box(root, P.white, 18, { Name = "Card", Size = UDim2.fromOffset(272, 132), Position = UDim2.fromOffset(100, 0) })
-	Theme.label(card, if kind == "belt" then "Belt Speed" else st.thrower, { Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(8, 4), TextColor3 = color })
-	local l1 = Theme.label(card, "", { Name = "Line1", Size = UDim2.new(1, -16, 0, 21), Position = UDim2.fromOffset(8, 28), TextColor3 = P.ink })
-	local l2 = Theme.label(card, "", { Name = "Line2", Size = UDim2.new(1, -16, 0, 21), Position = UDim2.fromOffset(8, 50), TextColor3 = P.grape })
+	local card = Theme.box(root, P.white, 18, { Name = "Card", Size = UDim2.fromOffset(340, 120), Position = UDim2.fromOffset(32, 12) })
+	Theme.label(card, if kind == "belt" then "Belt Speed" else st.thrower, { Size = UDim2.new(1, -52, 0, 24), Position = UDim2.fromOffset(42, 4), TextColor3 = color })
+	local l1 = Theme.label(card, "", { Name = "Line1", Size = UDim2.new(1, -52, 0, 21), Position = UDim2.fromOffset(42, 28), TextColor3 = P.ink })
+	local l2 = Theme.label(card, "", { Name = "Line2", Size = UDim2.new(1, -16, 0, 20), Position = UDim2.fromOffset(8, 50), TextColor3 = P.grape })
 	for _, l in { l1, l2 } do
 		(l:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end
 	-- buttons work by key, click or tap; the key chip shows the key (hidden on touch)
 	local pad = inputType == Enum.ProximityPromptInputType.Gamepad
-	local one, oneFill, oneLabel, oneKey = holdButton(card, prompt, if pad then "X" else "E", { Name = "One", Size = UDim2.new(0.5, -12, 0, 46), Position = UDim2.fromOffset(8, 76) })
-	local tenBtn, tenFill, tenLabel, tenKey = holdButton(card, ten, if pad then "Y" else "R", { Name = "Ten", Size = UDim2.new(0.5, -12, 0, 46), Position = UDim2.new(0.5, 4, 0, 76), BackgroundColor3 = P.sky })
+	local one, oneFill, oneLabel, oneKey = holdButton(card, prompt, if pad then "X" else "E", { Name = "One", Size = UDim2.new(0.5, -12, 0, 42), Position = UDim2.fromOffset(8, 72) })
+	local tenBtn, tenFill, tenLabel, tenKey = holdButton(card, ten, if pad then "Y" else "R", { Name = "Ten", Size = UDim2.new(0.5, -12, 0, 42), Position = UDim2.new(0.5, 4, 0, 72), BackgroundColor3 = P.sky })
 	if touch then
 		for _, k in { oneKey, tenKey } do
 			(k.Parent :: GuiObject).Visible = false
@@ -209,9 +209,9 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 		end))
 		table.insert(conns, pp.Triggered:Connect(function()
 			holds[pp] = nil
-			badge.Size = UDim2.fromOffset(106, 106)
-			badge.Position = UDim2.fromOffset(-7, 13)
-			TweenService:Create(badge, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(92, 92), Position = UDim2.fromOffset(0, 20) }):Play()
+			badge.Size = UDim2.fromOffset(80, 80)
+			badge.Position = UDim2.fromOffset(-7, -7)
+			TweenService:Create(badge, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(66, 66), Position = UDim2.fromOffset(0, 0) }):Play()
 			Fx.burst("confetti", anchor.Position, nil, if pp == ten then 30 else 10)
 		end))
 	end
