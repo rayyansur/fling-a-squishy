@@ -362,13 +362,15 @@ return function(B, ctx)
 				end
 				Line.art(yard, "path_stone", tcf * CF.new(x, 0.23, z) * CF.Angles(0, (x * 37 + z * 11) % 6.28, 0), 0.9, st.color)
 			end
+			-- one continuous stage-colour strip per leg, not a row of stones (critic's 10-list #8: the
+			-- dot rows were clutter, ~11 parts a yard)
+			local _ = stone
 			for j = 1, #PATH_PTS - 1 do
 				local a, b = PATH_PTS[j], PATH_PTS[j + 1]
-				local len = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
-				local n = math.max(1, math.floor(len / 3.2 + 0.5))
-				for i = (if j == 1 then 0 else 1), n do
-					stone(a[1] + (b[1] - a[1]) * i / n, a[2] + (b[2] - a[2]) * i / n)
-				end
+				local dx, dz = b[1] - a[1], b[2] - a[2]
+				local len = math.sqrt(dx * dx + dz * dz)
+				local mid = tcf * CF.new((a[1] + b[1]) / 2, 0.22, (a[2] + b[2]) / 2)
+				B.part(yard, { name = "PathStrip", size = V3.new(1.6, 0.12, len + 1.6), cf = mid * CF.Angles(0, math.atan2(dx, dz), 0), color = st.color, mat = "SmoothPlastic", cc = false, cq = false, ct = false })
 			end
 			Line.art(yard, "path_arrow", tcf * CF.new(M.Field.x1 - 0.4, 0.22, M.ThrowPoint[2]) * CF.Angles(0, math.pi, 0), 1.2, st.color)
 			-- mowed lawn: lighter stripes across the yard's grass (under the floors where it's paved)
@@ -384,6 +386,18 @@ return function(B, ctx)
 			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
 			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")
 			box(yard, "TerraceHedge", tcf, -W - 0.4, 6, M.TerraceDepth - 0.3, W + 0.4, 7.4, M.TerraceDepth + 2.3, st.color, "SmoothPlastic") -- an icing cap in the stage colour (the grass hedge read as a dark slab)
+			-- the stage's number, big, on its retaining wall: from below the hill reads as a ladder
+			-- 1..8 (critic's 10-list #8)
+			-- a billboard standing on the wall's cap, so it reads from the hill's foot
+			for _, px in { -35, -25 } do
+				B.part(yard, { name = "NumberPost", size = V3.new(0.8, 9, 0.8), cf = tcf * CF.new(px, 11, M.TerraceDepth + 1), color = "#FFFFFF", mat = "SmoothPlastic", cc = false, cq = false, ct = false })
+			end
+			local numSign = B.part(yard, { name = "StageNumber", size = V3.new(13, 10, 0.6), cf = tcf * CF.new(-30, 16, M.TerraceDepth + 0.6), color = st.color, mat = "SmoothPlastic", cc = false, cq = false, ct = false })
+			B.surface(numSign, "Front", {
+				name = "Number",
+				ppu = 9, -- (scaled text stops at 100 px: a low density lets the digit fill the board)
+				labels = { { name = "Text", text = tostring(k), font = "FredokaOne", color = "#FFFFFF", wrap = true, pos = { 0.1, 0.04 }, size = { 0.8, 0.92 } } },
+			})
 			for _, z in { M.WalkwayZ + 0.9, M.TerraceDepth - 2.4 } do
 				box(yard, "SafetyLine", tcf, M.Field.x1 + 2, 0.2, z - 0.3, W - 2, 0.3, z + 0.3, "#FFD23F", "SmoothPlastic")
 			end
