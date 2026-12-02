@@ -479,7 +479,7 @@ function Hud.start()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new(0, 415, 1, -30), -- beside the cash card (clear of it), clear of the buttons
+				Position = UDim2.new(0, 410, 1, -44), -- beside the cash card (clear of it), clear of the buttons
 				Size = UDim2.fromOffset(110, 26),
 				TextColor3 = P.lemon,
 				TextXAlignment = Enum.TextXAlignment.Left,
@@ -490,7 +490,7 @@ function Hud.start()
 				st.Thickness = 3.5
 			end
 			-- punch in, hold so it can be read, then rise and fade
-			TweenService:Create(f, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(240, 54) }):Play()
+			TweenService:Create(f, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(170, 36) }):Play() -- (critic: a big "+$" floated mid-screen)
 			task.delay(0.55, function()
 				if not f.Parent then
 					return

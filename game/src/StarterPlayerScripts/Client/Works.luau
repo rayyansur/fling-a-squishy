@@ -213,7 +213,7 @@ local function slam(v: StageView, value: number)
 		local base = Map.squeezerBase(S.Types[k].size, Attr.num(v.folder, "SqueezerTier", 1))
 		local topY = v.sqzTop or (plate.Y + base * 1.05)
 		local top = Vector3.new(plate.X, topY + 1, plate.Z)
-		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 3 else 0.7)
+		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 2.2 else 0.7)
 		v.popAcc = 0
 		if mine then
 			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
