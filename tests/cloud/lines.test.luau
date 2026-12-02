@@ -122,13 +122,13 @@ return function(t)
 		local yard = workspace.Plots.Plot1.Land:FindFirstChild("Terrace1")
 		local stones, bowl = 0, false
 		for _, c in yard:GetChildren() do
-			if c.Name == "path_stone" then
+			if c.Name == "PathStrip" then -- one strip per path leg (round 35: no more stone rows)
 				stones += 1
 			elseif c.Name == "catch_mat" then
 				bowl = true
 			end
 		end
-		t.expect(stones >= 8, ("yard 1 has %d path stones"):format(stones))
+		t.expect(stones >= 3, ("yard 1 has %d path strips"):format(stones))
 		t.expect(bowl, "yard 1 has no catch bowl")
 	end)
 end
