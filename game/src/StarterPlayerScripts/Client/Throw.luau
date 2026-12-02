@@ -140,6 +140,40 @@ local function setRing(tier: number, u: number)
 	end
 end
 
+-- the charge vignette: the screen edges glow in the power tier's colour, stronger as you hold
+-- (critic: a 2.3 s charge only showed a word and a small ring under the feet)
+local vignette: { Frame } = {}
+local function setVignette(color: Color3?, u: number)
+	if #vignette == 0 and color then
+		for r = 0, 1 do
+			local f = Instance.new("Frame")
+			f.Name = "Vignette"
+			f.Size = UDim2.new(1, 0, 1, 80)
+			f.Position = UDim2.fromOffset(0, -40)
+			f.BorderSizePixel = 0
+			f.ZIndex = 0
+			local grad = Instance.new("UIGradient")
+			grad.Rotation = r * 90
+			grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.16, 1), NumberSequenceKeypoint.new(0.84, 1), NumberSequenceKeypoint.new(1, 0) })
+			grad.Parent = f
+			f.Parent = gui
+			table.insert(vignette, f)
+		end
+	end
+	for _, f in vignette do
+		if color then
+			f.BackgroundColor3 = color
+			f.BackgroundTransparency = 1 - 0.55 * u
+		else
+			TweenService:Create(f, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
+			game:GetService("Debris"):AddItem(f, 0.3)
+		end
+	end
+	if not color then
+		vignette = {}
+	end
+end
+
 local function beginCharge()
 	if charging or not atStage or os.clock() < cooldownUntil then
 		return
@@ -174,6 +208,7 @@ local function endCharge(cancelled: boolean)
 	end
 	local hold = os.clock() - chargeT0
 	local stage = atStage
+	setVignette(nil, 0)
 	if ring then
 		ring:Destroy()
 		ring = nil
@@ -506,6 +541,10 @@ function Throw.start()
 			local cs2 = G.ChargeStages
 			local u = math.clamp(hold / cs2[3], 0, 1)
 			setRing(tier, u)
+			if tier >= 1 then
+				local vc = if tier >= 3 then Color3.fromHSV((os.clock() * 1.5) % 1, 0.6, 1) else TIER_COLORS[tier]
+				setVignette(vc, u)
+			end
 			updateAim()
 			if tier ~= lastTier then
 				if tier > lastTier then

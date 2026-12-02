@@ -450,7 +450,7 @@ return function(B, ctx)
 		local trees = B.folder(land, "Trees")
 		local placed, tries = 0, 0
 		local leafy = { GRASS_D, "#6BBE4A", "#FF9EC7", "#8FE3C0", "#4F9A3E", "#FF9EC7", "#FFC2DE" } -- candy greens, pinks, mint
-		while placed < 120 and tries < 8000 do
+		while placed < 78 and tries < 8000 do -- (fewer than before: the meadow clusters share the part budget)
 			tries += 1
 			local x = (rand() * 2 - 1) * 155
 			local z = -20 + rand() * (M.yardZ(M.TerraceCount) + 260)
@@ -466,6 +466,31 @@ return function(B, ctx)
 				if h > 1.5 and slope < 0.75 then
 					Machines.tree(B, trees, pcf * CF.new(x, h - 0.8, z), B.pick(rand, leafy), 10 + rand() * 9)
 					placed += 1
+				end
+			end
+		end
+
+		-- the open meadow between the woods (critic: "long dead stretches of mowed grass"): flower
+		-- patches, gumdrop bushes, rocks and a few lollipops, in small clusters
+		local meadow = B.folder(land, "Meadow")
+		local props = { "d_flowers", "d_flowers", "d_flowers", "d_bush", "d_bush", "d_rock" } -- 2-4 parts each (the place is at its part budget)
+		local clusters, ctries = 0, 0
+		while clusters < 12 and ctries < 12000 do
+			ctries += 1
+			local cx = (rand() * 2 - 1) * 150
+			local cz = -10 + rand() * (M.yardZ(3) + 40) -- the lower hill, where players look (spread over the whole hill they vanished)
+			local wood = Hill.fbm(cx + 900, cz, 90, 2, 6.6)
+			if wood <= -0.08 and not Hill.isWorked(cx, cz, 12) then
+				clusters += 1
+				for _ = 1, 2 + math.floor(rand() * 3) do
+					local x, z = cx + (rand() - 0.5) * 16, cz + (rand() - 0.5) * 16
+					if not Hill.isWorked(x, z, 6) then
+						local w = pcf * CF.new(x, 0, z)
+						local h = Hill.height(w.X, w.Z)
+						local kind = B.pick(rand, props)
+						local scale = 3.2 + rand() * 1.6 -- big enough to read from the yards (scale costs no parts)
+						ctx.Assets:place(meadow, kind, pcf * CF.new(x, h - 0.3, z) * CF.Angles(0, rand() * math.pi * 2, 0), { scale = scale, collide = false })
+					end
 				end
 			end
 		end
