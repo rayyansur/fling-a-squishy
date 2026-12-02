@@ -518,8 +518,13 @@ function Factory.throwRelease(player: Player, stage: number, claimed: number, ai
 		end
 		local catches: { Catch } = {}
 		local soldValue = 0
+		local bonus = 0
 		Data.update(player, function(data)
 			local r = stages(data)[stage]
+			if data.stats.throws == 0 then
+				bonus = G.FirstCatchBonus
+				pay(player, data, bonus)
+			end
 			catches = roll(player, data, stage, n, luck)
 			local lost, lostValue = store(r, catches)
 			if lost > 0 then
@@ -531,6 +536,9 @@ function Factory.throwRelease(player: Player, stage: number, claimed: number, ai
 			data.stats.caught += #catches
 		end)
 		Net.fire(player, "Caught", Factory.packCatches(catches), true)
+		if bonus > 0 then
+			Net.fire(player, "FirstCatch", bonus)
+		end
 		if soldValue > 0 then
 			notify(player, "info", "Storage full! Extra squishies sold for $" .. Format.abbrev(soldValue))
 		end
@@ -561,7 +569,7 @@ local function onLoaded(player: Player, _d: any)
 end
 
 function Factory.start()
-	Net.declare({ "Notify", "Caught", "Thrown", "Bought", "CantAfford", "LevelUp", "StageUnlocked" })
+	Net.declare({ "Notify", "Caught", "Thrown", "Bought", "CantAfford", "LevelUp", "StageUnlocked", "FirstCatch" })
 	Net.on("ThrowBegin", { args = { "int" }, rate = G.ThrowRate }, function(player, stage)
 		if stage >= 1 and stage <= #F.Stages then
 			Factory.throwBegin(player, stage)

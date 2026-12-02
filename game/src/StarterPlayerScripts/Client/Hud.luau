@@ -92,7 +92,12 @@ function Hud.toast(text: string, color: Color3?, seconds: number?)
 end
 
 -- a big title card in the middle ("BUTTER BLUFFS UNLOCKED")
+local cardToken = 0
 function Hud.titleCard(title: string, sub: string, color: Color3)
+	-- world cards (the slingshot's upgrade card) step aside while a title card is up
+	cardToken += 1
+	local mine = cardToken
+	player:SetAttribute("TitleCard", true)
 	local card = Instance.new("Frame")
 	card.Name = "TitleCard"
 	card.BackgroundTransparency = 1
@@ -112,6 +117,9 @@ function Hud.titleCard(title: string, sub: string, color: Color3)
 		TweenService:Create(ui, TweenInfo.new(0.25), { Scale = 0 }):Play()
 		task.wait(0.3)
 		card:Destroy()
+		if cardToken == mine then
+			player:SetAttribute("TitleCard", nil)
+		end
 	end)
 end
 
@@ -378,6 +386,13 @@ function Hud.start()
 	Net.listen("Notify", function(kind: string, text: string)
 		local color = if kind == "money" then P.lime elseif kind == "party" then P.pink elseif kind == "bad" then P.coral else P.white
 		Hud.toast(text, color)
+	end)
+	Net.listen("FirstCatch", function(bonus: number)
+		-- after the catch banner has had its moment
+		task.delay(1.3, function()
+			Sound.sting("unlock_sting")
+			Hud.titleCard("FIRST CATCH! +$" .. Format.abbrev(bonus), "Step on the glowing pad: it throws for you!", P.lime)
+		end)
 	end)
 	Net.listen("StageUnlocked", function(stage: number)
 		local st = F.Stages[stage]
