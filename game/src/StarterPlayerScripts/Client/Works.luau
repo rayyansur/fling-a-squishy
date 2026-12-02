@@ -485,9 +485,49 @@ end
 
 ------------------------------------------------------------------ throws (auto + manual)
 local throwToken = 0
+-- the slingshot snaps: a quick pull back away from the bowl, then a springy release past rest
+-- (critics: the frame never moved, so the throw had no physical snap)
+local recoiling: { [Model]: boolean } = {}
+local function recoil(i: number, k: number, toward: Vector3, tier: number)
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild("Plot" .. i)
+	local items = plot and plot:FindFirstChild("Items")
+	local stage = items and items:FindFirstChild("Stage" .. k)
+	local model = stage and stage:FindFirstChild("thrower")
+	if not model or not model:IsA("Model") or recoiling[model] then
+		return
+	end
+	recoiling[model] = true
+	local rest = model:GetPivot()
+	local flat = Vector3.new(toward.X - rest.Position.X, 0, toward.Z - rest.Position.Z)
+	if flat.Magnitude < 0.01 then
+		recoiling[model] = nil
+		return
+	end
+	local axis = flat.Unit:Cross(Vector3.yAxis)
+	local amp = math.rad(8 + 4 * math.clamp(tier, 1, 3))
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		-- back fast (0.08 s), then a damped spring through rest
+		local a = if t < 0.08 then -amp * (t / 0.08) else -amp * math.exp(-(t - 0.08) * 7) * math.cos((t - 0.08) * 22)
+		if t > 0.8 or not model.Parent then
+			conn:Disconnect()
+			if model.Parent then
+				model:PivotTo(rest)
+			end
+			recoiling[model] = nil
+			return
+		end
+		model:PivotTo(CFrame.new(rest.Position) * CFrame.fromAxisAngle(axis, -a) * rest.Rotation)
+	end)
+end
+
 function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: number, count: number, mine: boolean)
 	local launch = terracePos(i, k, Map.ThrowPoint[1] - 1.5, 8.5 * math.min(F.Stages[k].scale, 1.6), Map.ThrowPoint[2])
 	local land = terracePos(i, k, aimX, 0.4, aimZ)
+	recoil(i, k, land, tier)
 	local color = if tier >= 3 then Color3.fromHex("#FF4FA3") elseif tier == 2 then Color3.fromHex("#FFD23F") else Color3.fromHex("#7CF25A")
 	task.spawn(function()
 		local height = ({ 10, 14, 18 })[math.clamp(tier, 1, 3)] * math.min(F.Stages[k].scale, 1.6)

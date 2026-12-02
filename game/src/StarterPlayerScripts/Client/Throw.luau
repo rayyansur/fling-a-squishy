@@ -288,6 +288,12 @@ local function pumpCards()
 	task.spawn(function()
 		while #cardQueue > 0 do
 			local c = table.remove(cardQueue, 1) :: { string }
+			-- one thing at a time: reveal cards wait for the catch banner and any title card
+			local me = Players.LocalPlayer
+			local waited = 0
+			while (me:GetAttribute("Throwing") or me:GetAttribute("TitleCard")) and waited < 8 do
+				waited += task.wait(0.1)
+			end
 			showCard(c[1], tonumber(c[2]) or 1, c[3] == "1", c[4] == "1")
 		end
 		cardBusy = false

@@ -289,7 +289,7 @@ function Hud.start()
 	task.spawn(function()
 		while gui.Parent do
 			-- one instruction at a time: the throw hint first, the pill after the first throw (or 45 s), and never over a throw in flight
-			if (not player:GetAttribute("HasThrown") and os.clock() - pillStart < 45) or player:GetAttribute("Throwing") then
+			if (not player:GetAttribute("HasThrown") and os.clock() - pillStart < 45) or player:GetAttribute("Throwing") or player:GetAttribute("TitleCard") then
 				pill.Visible = false
 				task.wait(0.25)
 				continue
