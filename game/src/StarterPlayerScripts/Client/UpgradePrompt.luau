@@ -141,7 +141,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	bb.AlwaysOnTop = false
 	bb.LightInfluence = 0
 	bb.Size = UDim2.fromOffset(372, 132)
-	bb.StudsOffset = Vector3.new(0, 5.5, 0)
+	bb.StudsOffset = Vector3.new(4.5, 4.5, 0) -- to the side, clear of the bowl (critic)
 	bb.Adornee = anchor
 	bb.ResetOnSpawn = false
 	bb.Active = true
@@ -175,7 +175,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	-- the card: name, what the next level does, the two buttons
 	local card = Theme.box(root, P.white, 18, { Name = "Card", Size = UDim2.fromOffset(272, 132), Position = UDim2.fromOffset(100, 0) })
 	Theme.label(card, if kind == "belt" then "Belt Speed" else st.thrower, { Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(8, 4), TextColor3 = color })
-	local l1 = Theme.label(card, "", { Name = "Line1", Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 30), TextColor3 = P.ink })
+	local l1 = Theme.label(card, "", { Name = "Line1", Size = UDim2.new(1, -16, 0, 21), Position = UDim2.fromOffset(8, 28), TextColor3 = P.ink })
 	local l2 = Theme.label(card, "", { Name = "Line2", Size = UDim2.new(1, -16, 0, 21), Position = UDim2.fromOffset(8, 50), TextColor3 = P.grape })
 	for _, l in { l1, l2 } do
 		(l:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false

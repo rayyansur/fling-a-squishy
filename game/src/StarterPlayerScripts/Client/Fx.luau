@@ -275,7 +275,7 @@ function Fx.pop(pos: Vector3, text: string, color: Color3, scale: number?)
 	t.TextStrokeTransparency = 1
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Theme.Palette.ink
-	stroke.Thickness = 2.5
+	stroke.Thickness = 4 -- reads on pale paths too
 	stroke.Parent = t
 	t.Parent = bb
 	local ui = Instance.new("UIScale")
