@@ -340,7 +340,7 @@ function Throw.start()
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	counter = Theme.label(gui, "", { Name = "Counter", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromOffset(420, 80), TextColor3 = P.lemon, Visible = false })
+	counter = Theme.label(gui, "", { Name = "Counter", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromOffset(420, 80), TextColor3 = P.lemon, Visible = false })
 	local cs = Instance.new("UIScale")
 	cs.Parent = counter;
 	(counter:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 4
