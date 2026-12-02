@@ -388,8 +388,9 @@ function Hud.start()
 		Hud.toast(text, color)
 	end)
 	Net.listen("FirstCatch", function(bonus: number)
-		-- after the catch banner has had its moment
-		task.delay(1.3, function()
+		-- after the catch banner has had its moment; the screen is held clear for it meanwhile
+		player:SetAttribute("TitleCard", true)
+		task.delay(2.4, function()
 			Sound.sting("unlock_sting")
 			Hud.titleCard("FIRST CATCH! +$" .. Format.abbrev(bonus), "Step on the glowing pad: it throws for you!", P.lime)
 		end)

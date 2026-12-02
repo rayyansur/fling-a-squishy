@@ -20,8 +20,8 @@ local MARGIN = 160 -- terrain past the invisible edge (the mountains)
 -- natural, softly muted greens and earth (DESIGN "Map": a real-looking hill that lets the
 -- stage colours and machines stand out)
 local COLORS = {
-	[Enum.Material.Grass] = "#7FA85E",
-	[Enum.Material.LeafyGrass] = "#74A056",
+	[Enum.Material.Grass] = "#84AE5F",
+	[Enum.Material.LeafyGrass] = "#6C9B4F",
 	[Enum.Material.Rock] = "#9C948B",
 	-- cliffs and boulders: warm peach sandstone (critic: Rock read mauve and off-palette)
 	[Enum.Material.Sandstone] = "#D9AE86",
@@ -139,7 +139,11 @@ function Terrain.build(yield: boolean?)
 						mat = Rock -- warm peach sandstone only on real cliffs
 					elseif slope > 1.5 then
 						mat = Leafy -- steep banks and bumps stay turfed (bare earth read as unfinished dirt piles)
-					elseif patch > 0.25 then
+					elseif patch > 0.55 then
+						mat = Leafy
+					elseif math.floor((wx + wz) / 26) % 2 == 0 then
+						-- wide mowed two-tone bands across the open hill, like the yards (DESIGN "Map";
+						-- critics: the slopes read as one flat default green)
 						mat = Leafy
 					end
 					for y = 1, ny do

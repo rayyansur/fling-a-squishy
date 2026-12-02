@@ -325,7 +325,7 @@ function Fx.banner(text: string, color: Color3)
 	local t = Instance.new("TextLabel")
 	t.Name = "Banner"
 	t.AnchorPoint = Vector2.new(0.5, 0.5)
-	t.Position = UDim2.fromScale(0.5, 0.28)
+	t.Position = UDim2.fromScale(0.5, 0.12) -- above the bowl, never over the catch
 	t.Size = UDim2.fromScale(0.6, 0.12)
 	t.BackgroundTransparency = 1
 	t.Font = Theme.Fonts.header
