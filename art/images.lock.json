@@ -144,6 +144,21 @@
   "imageId": "85171022118400",
   "sha256": "de985dc8627153fc64ab50cf790ba5dae543f23a33ce21594718c39c2b1caff3"
  },
+ "set_music": {
+  "assetId": "80327340287090",
+  "imageId": "80327340287090",
+  "sha256": "e3f9fb4cf04efcf1b8abe219f10714187ef388371786b307cae795d8b30693ca"
+ },
+ "set_offers": {
+  "assetId": "88470128219495",
+  "imageId": "88470128219495",
+  "sha256": "794a52ae9972bd3e4b807ebc504e00fbb62613d1875bcbd0c2b6665f72fd14d6"
+ },
+ "set_sfx": {
+  "assetId": "80690402068564",
+  "imageId": "80690402068564",
+  "sha256": "1accf1195d30acec5d4f04d39de02fb8e0bb3d31fbdc7e4d26f8d8d446584bbb"
+ },
  "settings": {
   "assetId": "122805237471195",
   "imageId": "122805237471195",
