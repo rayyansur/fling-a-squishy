@@ -245,7 +245,8 @@ function Hud.start()
 
 	-- cash, bottom-left
 	-- a saturated card (DESIGN "UI": bright fills, never a plain white slab for the money)
-	local cashBox = Theme.box(gui, P.grape, Theme.Corner.large, {
+	-- dark with a gold rim so the money stands apart from the coloured menu buttons (UI critic)
+	local cashBox = Theme.box(gui, Color3.fromHex("#2A1F45"), Theme.Corner.large, {
 		Name = "Cash",
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.new(0, 16, 1, -16),
@@ -253,7 +254,13 @@ function Hud.start()
 	})
 	icon(cashBox, "coin", 64, UDim2.fromOffset(10, 16), "$")
 	local cash = Theme.label(cashBox, "$0", { Name = "Amount", Size = UDim2.new(1, -90, 0, 54), Position = UDim2.fromOffset(82, 6), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.money })
-	local rate = Theme.label(cashBox, "$0/s", { Name = "Rate", Size = UDim2.new(1, -90, 0, 28), Position = UDim2.fromOffset(84, 60), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.lemon })
+	do
+		local st = cashBox:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+		st.Color = P.lemon
+		st.Thickness = 4
+		st.Parent = cashBox
+	end
+	local rate = Theme.label(cashBox, "$0/s", { Name = "Rate", Size = UDim2.new(1, -90, 0, 28), Position = UDim2.fromOffset(84, 60), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.white })
 	local shown = 0
 	local function cashNow(): number
 		return Attr.num(player, "cash", 0)
