@@ -19,7 +19,7 @@ entry scripts start it. `kit/tests/*.test.luau` run in the cloud crash test with
 | `Kit.Odds` | both | `roll(weights)` on the server, `percentages`/`format` to show odds |
 | `Kit.Products` | both | catalog lookups: `list(kind)`, `get`, `id`, `passAttribute(key)` |
 | `Kit.UI` | client | themed builders: `screen`, `panel`, `text`, `button`, `list`, `scroll` (inset so outlines never clip), `modal`, `toast`, `hudButton`, `bindAttribute`. Theme: `Config.Theme` |
-| `Kit.StoreUI` | client | the store screen + purchase toasts; `setOdds(key, weights, label)` for random items |
+| `Kit.StoreUI` | client | the store screen + purchase toasts; `setOdds(key, weights, label)` for random items, `setIcon(key, iconName)` for a row picture, `setFeatured(key, ribbon?)` for a highlighted row |
 | `Kit.Catalog` | both | **generated** from `game/monetization.json` + `game/monetization.lock.json` |
 | `Kit.Icon` | client | the game's own images in GUIs: `set(label, name)`, `new(name, props)`, `has`, `content` |
 | `Kit.Images` | both | **generated** from `art/images/*.png` (+ optional `.json` sprite rects, avoid them) + `art/images.lock.json` |
@@ -76,6 +76,9 @@ Shop.passivePrompt(player, "vip")  -- the one unprompted offer per session; refu
   every purchase path can be playtested. Outside Studio they can't be bought until synced.
 - Paid random items: roll with `Odds.roll(weights)` and show the same weights in the store with
   `StoreUI.setOdds(key, weights, label)`.
+- Give every store row a picture (`StoreUI.setIcon`) and feature the best seller
+  (`StoreUI.setFeatured`): a text-only white list reads as unfinished. Modals take a title band in
+  `Config.Theme.header` / `headerText` (defaults to the theme's accent).
 - A game with its own store screen calls `StoreUI.start({ hudButton = false, toast = false })`,
   lists items with `Products.list(kind)`, buys with `Net.send("Kit.Buy", key)`, reads ownership
   from the `Pass_<key>` player attribute and listens to `Kit.Purchased` for its own toast.

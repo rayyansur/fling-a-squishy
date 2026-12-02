@@ -232,7 +232,7 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	})
 	-- three quarters size: a quick side note, not a takeover
 	local cs = Instance.new("UIScale")
-	cs.Scale = 0.75
+	cs.Scale = 0.95
 	cs.Parent = card
 	local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color = color

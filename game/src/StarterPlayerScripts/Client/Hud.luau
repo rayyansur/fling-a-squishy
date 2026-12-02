@@ -41,7 +41,7 @@ local function menuButton(parent: Instance, name: string, label: string, iconNam
 	b.Text = ""
 	b.AutoButtonColor = false
 	b.BackgroundColor3 = colors[2]
-	b.Size = UDim2.fromOffset(84, 84)
+	b.Size = UDim2.fromOffset(100, 100)
 	b.BorderSizePixel = 0
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, Theme.Corner.medium)
@@ -53,8 +53,8 @@ local function menuButton(parent: Instance, name: string, label: string, iconNam
 	s.Parent = b
 	local face = Theme.box(b, colors[1], Theme.Corner.medium, { Size = UDim2.new(1, 0, 1, -5), Name = "Face" });
 	(face:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
-	icon(face, iconName, 46, UDim2.new(0.5, -23, 0, 5), fallback)
-	Theme.label(face, label, { Size = UDim2.new(1, -8, 0, 22), Position = UDim2.new(0, 4, 1, -26), Name = "Label" })
+	icon(face, iconName, 58, UDim2.new(0.5, -29, 0, 5), fallback)
+	Theme.label(face, label, { Size = UDim2.new(1, -8, 0, 28), Position = UDim2.new(0, 4, 1, -32), Name = "Label" })
 	b.Parent = parent
 	b.MouseButton1Down:Connect(function()
 		face.Position = UDim2.fromOffset(0, 4)
@@ -155,22 +155,62 @@ end
 ------------------------------------------------------------------ settings
 local function openSettings()
 	local UI = require(ReplicatedStorage.Kit.UI)
-	local body = UI.modal("Settings", 420, 330)
+	local body = UI.modal("Settings", 440, 320)
 	local state = {
 		music = player:GetAttribute("SetMusic") ~= false,
 		sfx = player:GetAttribute("SetSfx") ~= false,
 		offers = player:GetAttribute("SetOffers") ~= false,
 	}
+	-- a row per setting: the name on the left, a sliding ON/OFF pill on the right
 	local function row(key: string, text: string)
-		local b: TextButton
-		local function label(): string
-			return text .. ": " .. (if state[key] then "ON" else "OFF")
+		local card = UI.panel(body, UDim2.new(1, -8, 0, 64), nil, { Name = "Row_" .. key })
+		UI.text(card, text, { TextSize = 24, Size = UDim2.new(1, -110, 1, 0) })
+		local pill = Instance.new("TextButton")
+		pill.Name = "Toggle_" .. key
+		pill.Text = ""
+		pill.AutoButtonColor = false
+		pill.AnchorPoint = Vector2.new(1, 0.5)
+		pill.Position = UDim2.new(1, 0, 0.5, 0)
+		pill.Size = UDim2.fromOffset(92, 44)
+		pill.BorderSizePixel = 0
+		local pc = Instance.new("UICorner")
+		pc.CornerRadius = UDim.new(1, 0)
+		pc.Parent = pill
+		local ps = Instance.new("UIStroke")
+		ps.Color = P.ink
+		ps.Thickness = 2
+		ps.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		ps.Parent = pill
+		local knob = Instance.new("Frame")
+		knob.Size = UDim2.fromOffset(36, 36)
+		knob.AnchorPoint = Vector2.new(0, 0.5)
+		knob.BackgroundColor3 = P.white
+		knob.BorderSizePixel = 0
+		local kc = Instance.new("UICorner")
+		kc.CornerRadius = UDim.new(1, 0)
+		kc.Parent = knob
+		knob.Parent = pill
+		local word = Theme.label(pill, "", { Size = UDim2.new(0, 44, 0, 26), AnchorPoint = Vector2.new(0, 0.5) })
+		local function show(anim: boolean)
+			local on = state[key]
+			pill.BackgroundColor3 = if on then P.lime else P.grey
+			word.Text = if on then "ON" else "OFF"
+			word.Position = if on then UDim2.new(0, 8, 0.5, 0) else UDim2.new(0, 42, 0.5, 0)
+			local to = if on then UDim2.new(1, -40, 0.5, 0) else UDim2.new(0, 4, 0.5, 0)
+			if anim then
+				TweenService:Create(knob, TweenInfo.new(0.15, Enum.EasingStyle.Quad), { Position = to }):Play()
+			else
+				knob.Position = to
+			end
 		end
-		b = UI.button(body, label(), function()
+		show(false)
+		pill.Parent = card
+		pill.Activated:Connect(function()
 			state[key] = not state[key]
-			b.Text = label()
+			Sound.play("click", 1, 4, 0.2)
+			show(true)
 			Net.send("SettingsSave", state.music, state.sfx, state.offers)
-		end, { Size = UDim2.new(1, -8, 0, 56), Name = "Toggle_" .. key })
+		end)
 	end
 	row("music", "Music")
 	row("sfx", "Sound effects")
@@ -179,6 +219,12 @@ end
 
 ------------------------------------------------------------------ build
 function Hud.start()
+	-- every store row gets its picture; the best seller is featured
+	local pics: { [string]: string } = { coins_2x = "pass_coins", auto_fling = "pass_fling", auto_squeeze = "pass_squeeze", rainbow_trail = "pass_rainbow", coin_bag = "coin", coin_jar = "coin", coin_tub = "coin", squish_party = "party" }
+	for key, pic in pics do
+		StoreUI.setIcon(key, pic)
+	end
+	StoreUI.setFeatured("coins_2x", "BEST VALUE")
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Hud"
 	gui.ResetOnSpawn = false
@@ -223,7 +269,7 @@ function Hud.start()
 		if cash.Text ~= text then
 			cash.Text = text
 		end
-		local r = "$" .. Format.abbrev(Attr.num(player, "Income", 0)) .. "/s"
+		local r = "$" .. Format.abbrev(Attr.num(player, "Income", 0)) .. " / sec"
 		if rate.Text ~= r then
 			rate.Text = r
 		end
@@ -301,7 +347,7 @@ function Hud.start()
 				pill.Visible = true
 				fill.Size = UDim2.fromScale(1, 1)
 				fill.BackgroundColor3 = P.lime
-				goalText.Text = "Glowing pad: " .. guide
+				goalText.Text = "BUY: " .. guide .. " (glowing pad)"
 				task.wait(0.25)
 				continue
 			end
@@ -312,7 +358,7 @@ function Hud.start()
 				local u = math.clamp(c / price, 0, 1)
 				fill.Size = UDim2.fromScale(math.max(u, 0.08), 1)
 				fill.BackgroundColor3 = if u >= 1 then P.lime else P.lemon
-				goalText.Text = title .. "  $" .. Format.abbrev(math.min(c, price)) .. " / $" .. Format.abbrev(price)
+				goalText.Text = "NEXT: " .. title .. "  $" .. Format.abbrev(math.min(c, price)) .. " / $" .. Format.abbrev(price)
 			else
 				pill.Visible = false
 			end
@@ -347,10 +393,10 @@ function Hud.start()
 	menu.BackgroundTransparency = 1
 	menu.AnchorPoint = Vector2.new(0, 1)
 	menu.Position = UDim2.new(0, 16, 1, -126)
-	menu.Size = UDim2.fromOffset(184, 184)
+	menu.Size = UDim2.fromOffset(212, 212)
 	menu.Parent = gui
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(84, 84)
+	grid.CellSize = UDim2.fromOffset(100, 100)
 	grid.CellPadding = UDim2.fromOffset(12, 12)
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
 	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
@@ -365,7 +411,7 @@ function Hud.start()
 	home.LayoutOrder = 2
 	local settings = menuButton(menu, "Settings", "Settings", "settings", "Set", Theme.Buttons.grape, openSettings)
 	settings.LayoutOrder = 3
-	local view = menuButton(menu, "View", "View", "view", "View", Theme.Buttons.secondary, function()
+	local view = menuButton(menu, "View", "View", "view", "View", Theme.Buttons.success, function()
 		Hud.flyover()
 	end)
 	view.LayoutOrder = 4

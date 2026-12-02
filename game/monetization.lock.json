@@ -2,37 +2,37 @@
  "10778038428": {
   "passes": {
    "auto_fling": {
-    "hash": "9faec60db4a900bf",
+    "hash": "549b419f7186e135",
     "id": 2097088713
    },
    "auto_squeeze": {
-    "hash": "1f525db6cb70cde1",
+    "hash": "e0c3d15346d28715",
     "id": 2093008931
    },
    "coins_2x": {
-    "hash": "6745a170017e0110",
+    "hash": "c9f95cc45896c01d",
     "id": 2093549007
    },
    "rainbow_trail": {
-    "hash": "236815860b2618c0",
+    "hash": "d31a0f1d2e3976c5",
     "id": 2094562904
    }
   },
   "products": {
    "coin_bag": {
-    "hash": "c150836ea251609d",
+    "hash": "54b4870705d9d1d2",
     "id": 3734016653
    },
    "coin_jar": {
-    "hash": "b7398d7c442566fa",
+    "hash": "3db225a032fd08c9",
     "id": 3734016656
    },
    "coin_tub": {
-    "hash": "720412b5478da5d7",
+    "hash": "c2f2c0e12958c544",
     "id": 3734016659
    },
    "squish_party": {
-    "hash": "2c0d53949f734017",
+    "hash": "131dfe704aec1a14",
     "id": 3734016660
    }
   }

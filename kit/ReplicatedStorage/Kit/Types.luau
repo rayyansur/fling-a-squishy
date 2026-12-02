@@ -38,6 +38,8 @@ export type Theme = {
 	good: Color3?,
 	bad: Color3?,
 	corner: number?,
+	header: Color3?, -- modal title band (defaults to accent)
+	headerText: Color3?, -- modal title text (defaults to accentText)
 }
 
 -- Net.on spec: argument types (typeof names, "int" for whole numbers), rate limit per player

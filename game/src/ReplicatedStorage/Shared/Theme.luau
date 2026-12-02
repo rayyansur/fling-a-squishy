@@ -72,6 +72,8 @@ Theme.Kit = {
 	good = hex("#7CF25A"),
 	bad = hex("#FF5A5A"),
 	corner = 22,
+	header = hex("#9B5CFF"), -- grape title bands on the Store and Settings
+	headerText = hex("#FFFFFF"),
 }
 
 -- an outlined white text label (UIStroke in ink)
