@@ -228,7 +228,7 @@ function Hud.start()
 			gainAcc += c - lastCash
 		end
 		lastCash = c
-		if gainAcc > 0 and os.clock() - lastFloat > 0.65 then -- at most two on screen
+		if gainAcc >= 1 and os.clock() - lastFloat > 0.65 then -- (never a "+$0") -- at most two on screen
 			lastFloat = os.clock()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
@@ -280,8 +280,8 @@ function Hud.start()
 	local pillStart = os.clock()
 	task.spawn(function()
 		while gui.Parent do
-			-- one instruction at a time: the throw hint first, the pill after the first throw (or 20 s)
-			if not player:GetAttribute("HasThrown") and os.clock() - pillStart < 45 then
+			-- one instruction at a time: the throw hint first, the pill after the first throw (or 45 s), and never over a throw in flight
+			if (not player:GetAttribute("HasThrown") and os.clock() - pillStart < 45) or player:GetAttribute("Throwing") then
 				pill.Visible = false
 				task.wait(0.25)
 				continue
