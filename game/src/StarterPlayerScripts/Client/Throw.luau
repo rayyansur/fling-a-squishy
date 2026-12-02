@@ -309,14 +309,19 @@ local function onCaught(packed: string, manual: boolean)
 		end
 	end
 	if manual then
-		-- "CATCH x7!" ticking up one squishy at a time
+		-- one line over the bowl: the power word and the catch ticking up ("PERFECT! x7"); small for
+		-- a small catch, bigger as it grows (critic: "CATCH x1!" as a big headline felt like a punishment)
+		local tier = math.clamp(tonumber(player:GetAttribute("ThrowTier")) or 1, 1, 3)
+		local word = ({ "Nice!", "GREAT!", "PERFECT!" })[tier]
+		counter.TextColor3 = ({ P.lime, P.lemon, P.pink })[tier]
 		task.spawn(function()
 			counter.Visible = true
 			local ui = counter:FindFirstChildOfClass("UIScale") :: UIScale
 			for n = 1, #list do
-				counter.Text = "CATCH x" .. n .. "!"
-				ui.Scale = 1.25
-				TweenService:Create(ui, TweenInfo.new(0.12), { Scale = 1 }):Play()
+				counter.Text = word .. "  x" .. n
+				local size = 0.7 + math.min(n, 8) * 0.05
+				ui.Scale = size * 1.25
+				TweenService:Create(ui, TweenInfo.new(0.12), { Scale = size }):Play()
 				Sound.play("chime", 1 + math.min(n, 12) * 0.05, 8, 0.1, 0.4)
 				task.wait(math.max(0.05, 0.4 / #list))
 			end
@@ -328,7 +333,7 @@ local function onCaught(packed: string, manual: boolean)
 		local rarity = tonumber(c[2]) or 1
 		if rarity >= Config.UI.RareCardFrom or c[4] == "1" then
 			-- auto catches only card the top tiers and first finds
-			if manual or c[4] == "1" or rarity >= Config.UI.RevealFrom then
+			if manual or c[4] == "1" or rarity >= Config.UI.AutoCardFrom then
 				table.insert(cardQueue, c)
 			end
 		end
@@ -346,7 +351,7 @@ function Throw.start()
 	gui.ResetOnSpawn = false
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	counter = Theme.label(gui, "", { Name = "Counter", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromOffset(420, 80), TextColor3 = P.lemon, Visible = false })
+	counter = Theme.label(gui, "", { Name = "Counter", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.17), Size = UDim2.fromOffset(460, 72), TextColor3 = P.lemon, Visible = false })
 	local cs = Instance.new("UIScale")
 	cs.Parent = counter;
 	(counter:FindFirstChildOfClass("UIStroke") :: UIStroke).Thickness = 4

@@ -550,6 +550,8 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 	task.spawn(function()
 		local height = ({ 10, 14, 18 })[math.clamp(tier, 1, 3)] * math.min(F.Stages[k].scale, 1.6)
 		if mine then
+			-- the catch tally reads this to say "PERFECT! x5" in one line
+			Players.LocalPlayer:SetAttribute("ThrowTier", math.clamp(tier, 1, 3))
 			throwToken += 1
 			local tok = throwToken
 			Players.LocalPlayer:SetAttribute("Throwing", true)
@@ -619,13 +621,11 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		if mine then
 			-- your own throw lands with a cheer: confetti and a word for the power tier
 			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
-			-- the word for the power tier; the real catch tally ("CATCH x3!") counts up under it
-			local word = ({ "Nice!", "GREAT!", "PERFECT!" })[math.clamp(tier, 1, 3)]
-			if tier >= 2 then
-				Fx.banner(word, color)
-			else
-				Fx.pop(land + Vector3.new(0, 7, 0), word, color, 2.2)
-			end
+			-- the power word and the catch count are one line from the tally (Throw.onCaught; the
+			-- critic found two stacked headlines covering the screen). The catch flies to the cash box
+			-- as coins, more for a bigger catch, and the bowl sparkles.
+			Fx.coinsToHud(land + Vector3.new(0, 2, 0), math.clamp(3 + count * 2, 5, 18), true)
+			Fx.burst("sparkle", land + Vector3.new(0, 3, 0), color, 14 * math.clamp(tier, 1, 3))
 			-- a strong throw kicks the camera a little (Humanoid.CameraOffset, so it never fights the camera)
 			local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 			if hum and tier >= 2 then
