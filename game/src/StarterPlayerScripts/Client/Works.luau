@@ -204,9 +204,9 @@ local function slam(v: StageView, value: number)
 	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
 	-- the stage's own signature puff: sparkles in its colour
 	Fx.burst("sparkle", plate + Vector3.new(0, 2 + S.Types[k].size * 0.5, 0), stageColor(k), 6)
-	-- pops: at most ~2 per second per squeezer, adding up what's in between
+	-- pops: at most ~1 per second per squeezer, adding up what's in between
 	v.popAcc += value
-	if os.clock() - v.lastPop > 0.45 then
+	if os.clock() - v.lastPop > 0.9 then -- merged: one bigger number, not a stream (UI critic)
 		v.lastPop = os.clock()
 		local mine = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
 		-- over the machine's top, not under its head (where the press hides it)
