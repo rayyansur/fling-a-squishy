@@ -141,6 +141,7 @@ local function buyCut(model: Instance, dur: number)
 		return
 	end
 	lastCut = os.clock()
+	player:SetAttribute("BuyCut", true) -- the goal pill steps aside for the banner
 	local stage = tonumber(string.match(model.Parent and model.Parent.Name or "", "%d+")) or 1
 	local title = titles["s" .. stage .. "_" .. model.Name] or ""
 	local st = F.Stages[stage]
@@ -162,12 +163,14 @@ local function buyCut(model: Instance, dur: number)
 	TweenService:Create(cam, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(eye, centre), FieldOfView = 55 }):Play()
 	task.delay(0.4 + math.clamp(dur, 1.2, 2.2), function()
 		if cam.CameraType ~= Enum.CameraType.Scriptable then
+			player:SetAttribute("BuyCut", nil)
 			return
 		end
 		local back = TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { CFrame = start, FieldOfView = fov0 })
 		back:Play()
 		back.Completed:Wait()
 		cam.CameraType = Enum.CameraType.Custom
+		player:SetAttribute("BuyCut", nil)
 	end)
 end
 

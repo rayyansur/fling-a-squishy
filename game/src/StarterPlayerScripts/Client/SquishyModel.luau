@@ -63,7 +63,7 @@ local function template(typeId: string): Model?
 end
 
 type Rest = { part: BasePart, size: Vector3, off: CFrame }
-type Data = { rest: { Rest }, root: BasePart, last: number, d: number }
+type Data = { rest: { Rest }, root: BasePart, last: number, d: number, g: number? }
 local data: { [Model]: Data } = setmetatable({}, { __mode = "k" }) :: any
 
 local function remember(m: Model, root: BasePart, d: number)
@@ -79,18 +79,22 @@ end
 
 -- put a squishy at `cf` (its centre), squashed by `squash` (1 = round, < 1 flattened, > 1
 -- stretched; the base stays on the ground)
-function SquishyModel.place(m: Model, cf: CFrame, squash: number, _size: number?)
+-- grow: a uniform scale on top of the squash (an upgraded squishy on the belt is bigger)
+function SquishyModel.place(m: Model, cf: CFrame, squash: number, _size: number?, grow: number?)
 	local dd = data[m]
 	if not dd then
 		m:PivotTo(cf)
 		return
 	end
-	if math.abs(squash - 1) < 0.004 and math.abs(dd.last - 1) < 0.004 then
+	local g = grow or 1
+	if math.abs(squash - 1) < 0.004 and math.abs(dd.last - 1) < 0.004 and math.abs(g - (dd.g or 1)) < 0.004 then
 		m:PivotTo(cf)
 		return
 	end
 	dd.last = squash
-	local k = 1 / math.sqrt(math.max(squash, 0.05))
+	dd.g = g
+	local k = g / math.sqrt(math.max(squash, 0.05))
+	squash *= g
 	local yb = -0.36 * dd.d
 	dd.root.CFrame = cf
 	for _, r in dd.rest do

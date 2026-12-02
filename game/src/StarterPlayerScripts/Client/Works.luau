@@ -39,7 +39,7 @@ local DRAW_DIST = 170 -- camera to terrace centre
 local MAX_VIS_FLOW = 4 -- squishies/s drawn per belt (faster flows pop bigger numbers)
 local DROP_T, HOP_T = 0.35, 0.4
 
-type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number }
+type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number, punch: number? }
 type Wild = { model: Model, pos: Vector3, target: Vector3, hopT: number, nextSqueak: number, gone: number?, boost: number? }
 type Anim = { part: BasePart, rest: CFrame, move: boolean, spin: number, orbit: number, jaw: number }
 type StageView = {
@@ -356,6 +356,7 @@ local function updateBelt(v: StageView)
 					break
 				end
 				it.passed = u2
+				it.punch = os.clock() -- it swells as the upgrader hits it, and stays bigger
 				local g = v.glows[u2]
 				if g then
 					g.Transparency = 0.25
@@ -405,7 +406,14 @@ local function updateBelt(v: StageView)
 		end
 		local flat = if heading then Vector3.new(heading.X, 0, heading.Z) else Vector3.zero
 		local look = if flat.Magnitude > 0.01 then CFrame.lookAt(pos, pos + flat) else CFrame.new(pos)
-		SquishyModel.place(it.model, look, squash, size)
+		-- each upgrader passed leaves it ~8% bigger, with a quick swell as it's hit (critic's 10-list
+		-- #5: squishies went through upgraders without visibly changing)
+		local grow = 1 + 0.08 * (it.passed or 0)
+		local pt = if it.punch then os.clock() - it.punch else 1
+		if pt < 0.25 then
+			grow += 0.22 * math.sin(pt / 0.25 * math.pi)
+		end
+		SquishyModel.place(it.model, look, squash, size, grow)
 		table.insert(keep, it)
 	end
 	v.belt = keep
@@ -582,7 +590,7 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 			end)
 		end
 		-- your own net is bigger than the auto throwers' (it's the hype moment)
-		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, (3 + S.Types[k].size) * (if mine then 1.6 else 1))
+		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, (3 + S.Types[k].size) * (if mine then 1.2 else 1)) -- (critic: a bigger one hid the bowl)
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
 		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 20 else 5) + (if mine then 7 else 5) * math.clamp(tier, 1, 3))
