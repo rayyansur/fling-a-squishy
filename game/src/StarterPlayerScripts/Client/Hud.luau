@@ -624,10 +624,14 @@ function Hud.start()
 	-- "!" when something is waiting: a new squishy in the Dex, a gift/quest to claim
 	local dexBadge, rewardsBadge = badge(dex), badge(rewards)
 	task.spawn(function()
+		local joined = os.clock()
 		while gui.Parent do
-			dexBadge(Panels.dexNew())
+			-- nothing competes with the first throw (critic: four prompts on the first screen);
+			-- a returning player who doesn't throw still sees them after 45 s
+			local thrown = player:GetAttribute("HasThrown") == true or os.clock() - joined > 45
+			dexBadge(thrown and Panels.dexNew())
 			local w = Panels.rewardsWaiting()
-			rewardsBadge(w.daily or w.gifts or w.quests)
+			rewardsBadge(thrown and (w.daily or w.gifts or w.quests))
 			task.wait(0.5)
 		end
 	end)

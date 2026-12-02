@@ -32,10 +32,13 @@ local function myPlot(): Instance?
 	return plots and i and plots:FindFirstChild("Plot" .. i)
 end
 
+local titles: { [string]: string } = {} -- pad id -> what it builds (for the "NEW!" banner)
+
 local function track(b: Instance, animate: boolean)
 	if not b:IsA("Model") or tracked[b] then
 		return
 	end
+	titles[b.Name] = Attr.str(b, "Title")
 	local pad = b:WaitForChild("Pad", 5) :: BasePart?
 	if not pad then
 		return
@@ -122,6 +125,52 @@ local function assembleSteps(model: Instance, steps: { Instance })
 	end)
 end
 
+-- a buy is an event (critic's 10-list #1): the camera cuts to the new machine while it drops in,
+-- a "NEW!" banner names it, then the view returns. Never during a throw, the fly-over or a
+-- burst of buys (Buy All).
+local lastCut = 0
+local function buyCut(model: Instance, dur: number)
+	if not model:IsA("Model") or os.clock() - lastCut < 2.5 then
+		return
+	end
+	if player:GetAttribute("Charging") or player:GetAttribute("Throwing") then
+		return
+	end
+	local cam = workspace.CurrentCamera
+	if not cam or cam.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	lastCut = os.clock()
+	local stage = tonumber(string.match(model.Parent and model.Parent.Name or "", "%d+")) or 1
+	local title = titles["s" .. stage .. "_" .. model.Name] or ""
+	local st = F.Stages[stage]
+	local color = if st then Color3.fromHex(st.color) else P.lemon
+	if title ~= "" then
+		Fx.banner("NEW!  " .. title, color)
+	end
+	local bcf, size = model:GetBoundingBox()
+	local r = math.min(math.max(size.X, size.Y, size.Z), 40)
+	local centre = bcf.Position
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local from = if root then root.Position else cam.CFrame.Position
+	local flat = Vector3.new(from.X - centre.X, 0, from.Z - centre.Z)
+	local dir = if flat.Magnitude > 1 then flat.Unit else Vector3.new(0, 0, -1)
+	local eye = centre + dir * (r * 1.1 + 12) + Vector3.new(0, r * 0.55 + 7, 0)
+	local start, fov0 = cam.CFrame, cam.FieldOfView
+	cam.CameraType = Enum.CameraType.Scriptable
+	TweenService:Create(cam, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = CFrame.lookAt(eye, centre), FieldOfView = 55 }):Play()
+	task.delay(0.4 + math.clamp(dur, 1.2, 2.2), function()
+		if cam.CameraType ~= Enum.CameraType.Scriptable then
+			return
+		end
+		local back = TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { CFrame = start, FieldOfView = fov0 })
+		back:Play()
+		back.Completed:Wait()
+		cam.CameraType = Enum.CameraType.Custom
+	end)
+end
+
 local function assemble(model: Instance)
 	local steps = {}
 	for _, c in model:GetChildren() do
@@ -129,6 +178,7 @@ local function assemble(model: Instance)
 			table.insert(steps, c)
 		end
 	end
+	buyCut(model, if #steps > 0 then #steps * 0.8 + 0.4 else 1.2)
 	if #steps > 0 then
 		assembleSteps(model, steps)
 		return
