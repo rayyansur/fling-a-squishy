@@ -176,7 +176,7 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	local card = Theme.box(root, P.white, 18, { Name = "Card", Size = UDim2.fromOffset(272, 132), Position = UDim2.fromOffset(100, 0) })
 	Theme.label(card, if kind == "belt" then "Belt Speed" else st.thrower, { Size = UDim2.new(1, -16, 0, 24), Position = UDim2.fromOffset(8, 4), TextColor3 = color })
 	local l1 = Theme.label(card, "", { Name = "Line1", Size = UDim2.new(1, -16, 0, 18), Position = UDim2.fromOffset(8, 30), TextColor3 = P.ink })
-	local l2 = Theme.label(card, "", { Name = "Line2", Size = UDim2.new(1, -16, 0, 16), Position = UDim2.fromOffset(8, 50), TextColor3 = P.orange })
+	local l2 = Theme.label(card, "", { Name = "Line2", Size = UDim2.new(1, -16, 0, 21), Position = UDim2.fromOffset(8, 50), TextColor3 = P.grape })
 	for _, l in { l1, l2 } do
 		(l:FindFirstChildOfClass("UIStroke") :: UIStroke).Enabled = false
 	end

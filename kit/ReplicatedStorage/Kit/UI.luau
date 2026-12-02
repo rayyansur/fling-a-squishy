@@ -27,20 +27,27 @@ local DEFAULT: Types.Theme = {
 	good = Color3.fromRGB(88, 214, 141),
 	bad = Color3.fromRGB(240, 96, 96),
 	corner = 12,
+	header = Color3.fromRGB(255, 196, 46),
+	headerText = Color3.fromRGB(30, 24, 8),
 }
 
 local resolved: { [string]: any }? = nil
 function UI.theme(): { [string]: any }
 	if not resolved then
-		local custom = {}
+		local custom: { [string]: any } = {}
 		local shared = ReplicatedStorage:FindFirstChild("Shared")
 		local cfg = shared and shared:FindFirstChild("Config")
 		if cfg and cfg:IsA("ModuleScript") then
 			custom = (require(cfg) :: any).Theme or {}
 		end
-		local t = {}
+		local t: { [string]: any } = {}
 		for k, v in DEFAULT :: any do
 			t[k] = if custom[k] ~= nil then custom[k] else v
+		end
+		-- a game that sets its accent but no header gets a header in its accent
+		if custom.header == nil and custom.accent ~= nil then
+			t.header = custom.accent
+			t.headerText = if custom.headerText ~= nil then custom.headerText else t.accentText
 		end
 		resolved = t
 	end
@@ -274,13 +281,44 @@ function UI.modal(title: string, width: number?, height: number?): (ScrollingFra
 	local box = UI.panel(gui, UDim2.fromOffset(width or 520, height or 460), UDim2.fromScale(0.5, 0.5), { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = t.bg })
 	UI.make("UISizeConstraint", { MaxSize = Vector2.new(width or 520, height or 460), Parent = box })
 	box.Size = UDim2.new(0.92, 0, 0.8, 0)
-	UI.text(box, title, { TextSize = 28, Size = UDim2.new(1, -56, 0, 40) })
+	local pad = box:FindFirstChildOfClass("UIPadding")
+	if pad then
+		pad:Destroy() -- the header band runs edge to edge; the body pads itself
+	end
+	-- a coloured title band (a plain title on a white sheet read as unfinished)
+	local HEAD = 64
+	local band = UI.make("Frame", { Name = "Header", BackgroundColor3 = t.header, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, HEAD), Parent = box })
+	round(band)
+	-- square off the band's lower corners
+	UI.make("Frame", { BackgroundColor3 = t.header, BorderSizePixel = 0, Position = UDim2.new(0, 0, 1, -t.corner), Size = UDim2.new(1, 0, 0, t.corner), Parent = band })
+	UI.text(band, title, {
+		Name = "Title",
+		TextSize = 32,
+		TextColor3 = t.headerText,
+		Position = UDim2.fromOffset(20, 0),
+		Size = UDim2.new(1, -90, 1, 0),
+		ZIndex = 2,
+	})
 	local function close()
 		gui:Destroy()
 	end
-	UI.button(box, "X", close, { Size = UDim2.fromOffset(44, 44), Position = UDim2.new(1, -44, 0, -2), TextSize = 22 })
+	local x = UI.button(band, "X", close, {
+		Name = "Close",
+		Size = UDim2.fromOffset(48, 48),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		TextSize = 24,
+		BackgroundColor3 = t.bad,
+		TextColor3 = Color3.new(1, 1, 1),
+		ZIndex = 3,
+	})
+	local xc = x:FindFirstChildOfClass("UICorner")
+	if xc then
+		xc.CornerRadius = UDim.new(1, 0)
+	end
+	UI.make("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = x })
 	shade.Activated:Connect(close)
-	local body = UI.scroll(box, { Position = UDim2.fromOffset(0, 50), Size = UDim2.new(1, 0, 1, -50) })
+	local body = UI.scroll(box, { Position = UDim2.fromOffset(4, HEAD + 4), Size = UDim2.new(1, -8, 1, -HEAD - 8), ScrollBarImageColor3 = t.header })
 	UI.list(body, 10)
 	return body, close
 end
