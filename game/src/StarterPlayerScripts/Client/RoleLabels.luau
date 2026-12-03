@@ -9,15 +9,45 @@ local RunService = game:GetService("RunService")
 
 local Map = (require(ReplicatedStorage.Shared.Config) :: any).Map
 
-local Holo = require(script.Parent.Holo)
+local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local RoleLabels = {}
 
 local player = Players.LocalPlayer
 
--- every live label: hidden up close (the hopper stands beside the slingshot) and while throwing
-local signs: { [BasePart]: BillboardGui } = {}
+-- every live label: hidden up close (the hopper stands beside the slingshot) and while throwing.
+-- Drawn in screen space, projected from the anchor each frame: a billboard got cut off by the
+-- machine parts in front of it, and an always-on-top one doesn't show in Studio captures.
+local signs: { [BasePart]: TextLabel } = {}
 local NEAR = 28
+local FAR = 130
+local screen: ScreenGui
+
+local function makeLabel(text: string, c: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Name = "RoleLabel"
+	l.AnchorPoint = Vector2.new(0.5, 1)
+	l.BackgroundTransparency = 1
+	l.Font = Theme.Fonts.header
+	l.TextScaled = true
+	l.Text = text
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.Visible = false
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c:Lerp(Color3.new(1, 1, 1), 0.55)),
+		ColorSequenceKeypoint.new(0.5, c),
+		ColorSequenceKeypoint.new(1, c:Lerp(Color3.new(1, 1, 1), 0.3)),
+	})
+	g.Rotation = 90
+	g.Parent = l
+	local s = Instance.new("UIStroke")
+	s.Color = c:Lerp(Theme.Palette.ink, 0.75)
+	s.Thickness = 3.5
+	s.Parent = l
+	l.Parent = screen
+	return l
+end
 
 -- family prefix -> label and colour, in travel order
 local ROLES = {
@@ -78,10 +108,11 @@ local function watchStage(stage: Instance, plotIndex: number)
 				p.Transparency = 1
 				p.Size = Vector3.new(0.2, 0.2, 0.2)
 				p.Parent = stage
-				local sign = Holo.make(p, ROLES[i].text, ROLES[i].color, 0.75, false, 130)
-				signs[p] = sign.gui
+				local label = makeLabel(ROLES[i].text, ROLES[i].color)
+				signs[p] = label
 				p.Destroying:Connect(function()
 					signs[p] = nil
+					label:Destroy()
 				end)
 				anchors[i] = p
 				a = p
@@ -117,15 +148,30 @@ local function watchStage(stage: Instance, plotIndex: number)
 end
 
 function RoleLabels.start()
-	RunService.Heartbeat:Connect(function()
+	screen = Instance.new("ScreenGui")
+	screen.Name = "RoleLabels"
+	screen.ResetOnSpawn = false
+	screen.IgnoreGuiInset = true -- WorldToViewportPoint counts from the very top
+	screen.DisplayOrder = -1 -- under the HUD and panels
+	screen.Parent = player:WaitForChild("PlayerGui")
+	RunService:BindToRenderStep("RoleLabels", Enum.RenderPriority.Camera.Value + 5, function()
 		local cam = workspace.CurrentCamera
 		if not cam then
 			return
 		end
 		local busy = player:GetAttribute("Charging") == true or player:GetAttribute("Throwing") == true
 		local at = cam.CFrame.Position
-		for p, gui in signs do
-			gui.Enabled = not busy and (p.Position - at).Magnitude > NEAR
+		for p, label in signs do
+			local d = (p.Position - at).Magnitude
+			local v, onScreen = cam:WorldToViewportPoint(p.Position)
+			local show = not busy and onScreen and d > NEAR and d < FAR
+			label.Visible = show
+			if show then
+				-- about a sign's size in the world, never a speck far off nor huge up close
+				local h = math.clamp(1500 / d, 24, 52)
+				label.Size = UDim2.fromOffset(h * 7, h)
+				label.Position = UDim2.fromOffset(v.X, v.Y)
+			end
 		end
 	end)
 	local idx = player:GetAttribute("PlotIndex")
