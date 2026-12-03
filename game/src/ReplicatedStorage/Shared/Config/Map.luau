@@ -193,7 +193,7 @@ local function buttonSpots(k: number): { [string]: { number } }
 			return false
 		end
 		for _, o in out do
-			if (o[1] - x) ^ 2 + (o[2] - z) ^ 2 < 7 ^ 2 then
+			if (o[1] - x) ^ 2 + (o[2] - z) ^ 2 < 8 ^ 2 then -- pads are 6.4 across
 				return false
 			end
 		end
