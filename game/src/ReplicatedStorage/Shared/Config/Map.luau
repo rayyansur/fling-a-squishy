@@ -80,7 +80,11 @@ function M.squeezerBase(size: number, tier: number): number
 			k = i
 		end
 	end
-	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * (1 + 0.04 * (k - 1)) * 1.3
+	-- the stage bonus stops at stage 4 and late stages taper (critic: the stage 8 press grew to
+	-- 56 x 68 studs, half the yard, and the line read as one blue blob); the plate still holds the
+	-- biggest squishy with room to spare
+	local bonus = (1 + 0.04 * (math.min(k, 4) - 1)) * (1 - math.max(0, k - 4) * 0.0625)
+	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * bonus * 1.3
 end
 
 export type Run = { ax: number, az: number, ay: number, bx: number, bz: number, by: number, len: number, s0: number, yaw: number }
