@@ -140,15 +140,46 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) })
 	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0.3) })
 	trail.Parent = ring
+	-- the bag (10-list #2, "a mesh-bag net"): white strings from every other bead through a middle
+	-- ring to a tip behind the hoop, and cross strings round the middle, over a see-through sack
+	local function att(pos: Vector3): Attachment
+		local a = Instance.new("Attachment")
+		a.Position = pos
+		a.Parent = ring
+		return a
+	end
+	local function rope(a: Attachment, b: Attachment)
+		local bm = Instance.new("Beam")
+		bm.Attachment0, bm.Attachment1 = a, b
+		bm.Width0, bm.Width1 = 0.16 + s * 0.02, 0.16 + s * 0.02
+		bm.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		bm.LightEmission = 0.25
+		bm.FaceCamera = true
+		bm.Segments = 1
+		bm.Parent = ring
+	end
+	local tip = att(Vector3.new(-s * 1.05, 0, 0))
+	local mids: { Attachment } = {}
+	for j = 1, 8 do
+		local a = j * math.pi * 2 / 8
+		local rim = att(Vector3.new(0, math.cos(a) * R, math.sin(a) * R))
+		local mid = att(Vector3.new(-s * 0.5, math.cos(a) * R * 0.85, math.sin(a) * R * 0.85))
+		rope(rim, mid)
+		rope(mid, tip)
+		table.insert(mids, mid)
+	end
+	for j = 1, 8 do
+		rope(mids[j], mids[j % 8 + 1])
+	end
 	local dome = anchoredPart("Dome", Vector3.new(s * 0.9, s * 0.9, s * 0.9), CFrame.new(from), Color3.new(1, 1, 1), Enum.PartType.Ball)
 	-- the net sack trails the hoop in flight so it reads as a net, not a ring of beads
 	-- solid and tinted in the throw's colour (critic: a pale see-through bubble was easy to miss)
-	dome.Transparency = 0
+	dome.Transparency = 0.5 -- the strings read as netting over a tinted sack
 	dome.Color = color:Lerp(Color3.new(1, 1, 1), 0.35)
 	dome.Material = Enum.Material.SmoothPlastic
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
-	mesh.Scale = Vector3.new(0.6, 1.5, 1.5)
+	mesh.Scale = Vector3.new(1.15, 1.35, 1.35)
 	mesh.Parent = dome
 	dome.Parent = m
 	m.Parent = folder
@@ -162,9 +193,9 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 		local look = if dir.Magnitude > 0.01 then CFrame.lookAt(p, p + dir) else CFrame.new(p)
 		-- the hoop faces along its flight and spins about it; it lies flat as it lands
 		local flat = math.clamp((u - 0.75) / 0.25, 0, 1)
-		ring.CFrame = look * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(u * 14, 0, 0) * CFrame.Angles(0, 0, math.rad(90) * flat)
+		ring.CFrame = look * CFrame.Angles(0, math.rad(90), 0) * CFrame.Angles(u * 14, 0, 0) * CFrame.Angles(0, 0, math.rad(-90) * flat)
 		placeBeads()
-		dome.CFrame = ring.CFrame * CFrame.new(-s * 0.3, 0, 0)
+		dome.CFrame = ring.CFrame * CFrame.new(-s * 0.5, 0, 0)
 		last = p
 		if u >= 1 then
 			break
@@ -172,11 +203,11 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 		task.wait()
 	end
 	trail.Enabled = false
-	ring.CFrame = CFrame.new(to) * CFrame.Angles(0, 0, math.rad(90))
+	-- landed: the hoop lies flat with the bag standing up over the catch
+	ring.CFrame = CFrame.new(to) * CFrame.Angles(0, 0, math.rad(-90))
 	placeBeads()
-	mesh.Scale = Vector3.new(1.5, 0.75, 1.5)
 	dome.Material = Enum.Material.SmoothPlastic
-	dome.CFrame = CFrame.new(to + Vector3.new(0, s * 0.12, 0))
+	dome.CFrame = ring.CFrame * CFrame.new(-s * 0.5, 0, 0)
 	dome.Transparency = 0.55
 	return m
 end
