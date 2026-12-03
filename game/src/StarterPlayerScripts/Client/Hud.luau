@@ -484,6 +484,11 @@ function Hud.start()
 				TextColor3 = P.lemon,
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
+			-- the money amount itself pops (critic: the cash pill never reacted to a payout)
+			local amtScale = cash:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+			amtScale.Parent = cash
+			amtScale.Scale = 1.18
+			TweenService:Create(amtScale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 			gainAcc = 0
 			local st = f:FindFirstChildOfClass("UIStroke")
 			if st then
