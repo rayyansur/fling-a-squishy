@@ -658,7 +658,7 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		while net.PrimaryPart do
 			local u = math.min(1, (os.clock() - t0) / 0.6)
 			local p = land:Lerp(hop, u) + Vector3.new(0, 6 * u * (1 - u), 0)
-			net:PivotTo(CFrame.new(p) * CFrame.Angles(0, 0, math.rad(90)))
+			net:PivotTo(CFrame.new(p) * CFrame.Angles(0, 0, math.rad(-90))) -- bag up (Fx.net)
 			if u >= 1 then
 				break
 			end
