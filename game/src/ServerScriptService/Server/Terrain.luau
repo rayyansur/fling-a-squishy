@@ -21,8 +21,8 @@ local MARGIN = 160 -- terrain past the invisible edge (the mountains)
 -- stage colours and machines stand out)
 local COLORS = {
 	-- a shade darker and calmer (critic's 10-list #9: the grass out-saturated the props)
-	[Enum.Material.Grass] = "#5F8449",
-	[Enum.Material.LeafyGrass] = "#50743F",
+	[Enum.Material.Grass] = "#7FA35A",
+	[Enum.Material.LeafyGrass] = "#6E9550",
 	[Enum.Material.Rock] = "#9C948B",
 	-- cliffs and boulders: warm peach sandstone (critic: Rock read mauve and off-palette)
 	[Enum.Material.Sandstone] = "#D9AE86",
