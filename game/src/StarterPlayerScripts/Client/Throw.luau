@@ -550,6 +550,16 @@ function Throw.start()
 		TweenService:Create(ps, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Scale = 1.07 }):Play()
 	end
 
+	-- from the second throw (the first gets the FIRST CATCH card), say where the catch goes (critic: the first minute never says what
+	-- the bowl or the money are for)
+	local flowHint = Theme.label(gui, "Catches ride the belt to the press: that's your $!", { Name = "FlowHint", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -96), Size = UDim2.fromOffset(560, 34), Visible = false, TextColor3 = P.lemon })
+	do
+		local st = flowHint:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Thickness = 4
+		end
+	end
+
 	-- mouse + Space (Space is sunk only while at a thrower, so jumping works elsewhere)
 	local pressedBy: Enum.UserInputType? = nil
 	UserInputService.InputBegan:Connect(function(input, processed)
@@ -647,6 +657,7 @@ function Throw.start()
 			local here = atStage ~= nil
 			throwButton.Visible = here and UserInputService.TouchEnabled
 			standHint.Visible = here and throwsMade < 1 and not charging and os.clock() > cooldownUntil and not UserInputService.TouchEnabled
+			flowHint.Visible = here and throwsMade >= 2 and throwsMade <= 4 and not charging and player:GetAttribute("Throwing") ~= true
 			if here and not spaceBound then
 				spaceBound = true
 				ContextActionService:BindActionAtPriority("PowerThrow", spaceAction, false, 3000, Enum.KeyCode.Space)
