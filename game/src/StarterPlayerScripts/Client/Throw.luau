@@ -384,7 +384,7 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	})
 	-- three quarters size: a quick side note, not a takeover
 	local cs = Instance.new("UIScale")
-	cs.Scale = 0.95
+	cs.Scale = 0.82
 	cs.Parent = card
 	local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color = color
@@ -485,7 +485,9 @@ local function onCaught(packed: string, manual: boolean)
 		local rarity = tonumber(c[2]) or 1
 		if rarity >= Config.UI.RareCardFrom or c[4] == "1" then
 			-- auto catches only card the top tiers and first finds
-			if manual or c[4] == "1" or rarity >= Config.UI.AutoCardFrom then
+			-- (critic: a late game full of auto first-finds kept a card on screen; common finds
+			-- from auto throwers just light the Dex badge)
+			if manual or (c[4] == "1" and rarity >= 3) or rarity >= Config.UI.AutoCardFrom then
 				table.insert(cardQueue, c)
 			end
 		end
