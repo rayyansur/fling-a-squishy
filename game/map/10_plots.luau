@@ -666,10 +666,10 @@ return function(B, ctx)
 	-- one buy button: a white rim, a bright pad in the item's colour (the server sets it) and a
 	-- faint hologram beam; clients float the item's name and price over it as a hologram
 	local btn = B.model(templates, "Button")
-	local rim = B.vcyl(btn, "Rim", 0, 0.25, 0, 5.4, 0.5, WHITE, "SmoothPlastic")
-	B.vcyl(btn, "Glow", 0, 0.32, 0, 5.0, 0.5, "#FF5C7A", "Neon", { cc = false })
-	B.vcyl(btn, "Pad", 0, 0.6, 0, 4.2, 0.5, "#FF5C7A", "SmoothPlastic", { cc = false })
-	B.vcyl(btn, "Beam", 0, 2.4, 0, 3.6, 3.4, "#FF5C7A", "Neon", { t = 0.88, cc = false, cq = false, ct = false })
+	local rim = B.vcyl(btn, "Rim", 0, 0.25, 0, 6.4, 0.5, WHITE, "SmoothPlastic") -- (critic: pads read small next to the machines)
+	B.vcyl(btn, "Glow", 0, 0.32, 0, 6.0, 0.5, "#FF5C7A", "Neon", { cc = false })
+	B.vcyl(btn, "Pad", 0, 0.6, 0, 5.1, 0.5, "#FF5C7A", "SmoothPlastic", { cc = false })
+	B.vcyl(btn, "Beam", 0, 2.4, 0, 4.4, 3.4, "#FF5C7A", "Neon", { t = 0.88, cc = false, cq = false, ct = false })
 	local anchor = B.box(btn, "HoloAnchor", 0, 5.6, 0, 0.4, 0.4, 0.4, WHITE, "SmoothPlastic", { t = 1, cc = false, cq = false, ct = false })
 	_ = anchor
 	btn.PrimaryPart = rim
