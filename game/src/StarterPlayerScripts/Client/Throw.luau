@@ -249,8 +249,24 @@ local function setBand(u: number)
 	end
 	-- pulled back and a little down, with a tremble at full power
 	local shake = if u >= 1 then Vector3.new((math.random() - 0.5) * 0.15, (math.random() - 0.5) * 0.15, 0) else Vector3.zero
-	local p = b.rest + b.back * (1.2 + 4.5 * u) - Vector3.new(0, 1.2 * u, 0) + shake
+	-- straight back is straight at the camera (critic: "the pull-back isn't visible"): pull back and
+	-- out to the camera's right, so the stretch shows on screen
+	local cam = workspace.CurrentCamera
+	local side = if cam then Vector3.new(cam.CFrame.RightVector.X, 0, cam.CFrame.RightVector.Z) else Vector3.zero
+	local dir = b.back + (if side.Magnitude > 0.01 then side.Unit * 0.8 else Vector3.zero)
+	dir = if dir.Magnitude > 0.01 then dir.Unit else b.back
+	local p = b.rest + dir * (1.2 + 4.5 * u) - Vector3.new(0, 1.2 * u, 0) + shake
 	b.pouch.CFrame = CFrame.lookAt(p, b.rest)
+	-- the bands thicken and take the charge tier's colour as the power builds
+	local tier = tierOf(u * G.ChargeStages[3])
+	local bandColor = if tier > 0 then TIER_COLORS[tier] else Color3.fromHex("#FF4FA3")
+	for _, bm in b.pouch:GetChildren() do
+		if bm:IsA("Beam") then
+			bm.Width0, bm.Width1 = 0.45 + 0.35 * u, 0.3 + 0.3 * u
+			bm.Color = ColorSequence.new(bandColor)
+		end
+	end
+	b.pouch.Color = bandColor
 	local sq = b.sq
 	if sq then
 		SquishyModel.place(sq, CFrame.lookAt(p + Vector3.new(0, 0.5, 0), b.rest), 1 - 0.15 * u, 1.7)
