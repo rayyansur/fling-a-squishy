@@ -471,13 +471,13 @@ local function onCaught(packed: string, manual: boolean)
 			local ui = counter:FindFirstChildOfClass("UIScale") :: UIScale
 			for n = 1, #list do
 				counter.Text = word .. "  x" .. n
-				local size = 0.7 + math.min(n, 8) * 0.05
+				local size = 0.95 + math.min(n, 8) * 0.06 -- (critic: the tally read small and left fast)
 				ui.Scale = size * 1.25
 				TweenService:Create(ui, TweenInfo.new(0.12), { Scale = size }):Play()
 				Sound.play("chime", 1 + math.min(n, 12) * 0.05, 8, 0.1, 0.4)
 				task.wait(math.max(0.05, 0.4 / #list))
 			end
-			task.wait(0.9)
+			task.wait(1.4)
 			counter.Visible = false
 		end)
 	end
