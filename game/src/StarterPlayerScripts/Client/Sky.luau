@@ -112,9 +112,9 @@ local flocks: { Flock } = {}
 
 local function makeFlock(k: number): Flock
 	local centre = plotCF * Vector3.new(if k == 1 then -20 else 30, 0, 40 + k * 60)
-	centre = Vector3.new(centre.X, groundAt(if k == 1 then -20 else 30, 40 + k * 60).Y + 26 + k * 6, centre.Z)
+	centre = Vector3.new(centre.X, groundAt(if k == 1 then -20 else 30, 40 + k * 60).Y + 48 + k * 8, centre.Z)
 	local birds = {}
-	local ink = Color3.fromHex("#3A2E5C")
+	local ink = Color3.fromHex("#FFFFFF") -- gulls: dark ones read as debris over the yards
 	for i = 1, BIRDS_PER_FLOCK do
 		local body = part("Bird", Vector3.new(1, 0.8, 2.2), ink)
 		local wings = {}
