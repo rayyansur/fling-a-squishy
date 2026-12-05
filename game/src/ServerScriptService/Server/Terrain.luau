@@ -26,8 +26,9 @@ local COLORS = {
 	[Enum.Material.Rock] = "#9C948B",
 	-- cliffs and boulders: warm peach sandstone (critic: Rock read mauve and off-palette)
 	[Enum.Material.Sandstone] = "#D9AE86",
-	-- outcrop boulders: pink candy rock (critics: half-buried sandstone balls read as dirt heaps)
-	[Enum.Material.Limestone] = "#EDB8CB",
+	-- outcrop boulders: pale warm stone (critics: sandstone balls read as dirt heaps; the pink
+	-- candy rock that followed read as "smeared pink patches" from the yards)
+	[Enum.Material.Limestone] = "#E6D3B4",
 	[Enum.Material.Snow] = "#F3F7FF",
 	[Enum.Material.Ground] = "#8F7353",
 }

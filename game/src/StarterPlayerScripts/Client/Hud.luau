@@ -100,7 +100,14 @@ local function badge(b: GuiObject): (boolean) -> ()
 end
 
 ------------------------------------------------------------------ toasts
-function Hud.toast(text: string, color: Color3?, seconds: number?)
+-- one transient at a time (critic: "one transient at a time"): toasts queue, a repeat of the one
+-- showing or waiting is dropped, and nothing shows over a title card
+local toastQueue: { { text: string, color: Color3?, seconds: number? } } = {}
+local toastShowing: string? = nil
+local showNextToast: () -> ()
+
+local function showToast(text: string, color: Color3?, seconds: number?)
+	toastShowing = text
 	-- big and glowing (UI critic: the rarity toast read small and flat)
 	local f = Theme.box(toastList, color or P.white, Theme.Corner.large, { Size = UDim2.fromOffset(460, 58), BackgroundTransparency = 0 })
 	local label = Theme.label(f, text, { Size = UDim2.new(1, -24, 1, -14), Position = UDim2.fromOffset(12, 7) })
@@ -128,11 +135,43 @@ function Hud.toast(text: string, color: Color3?, seconds: number?)
 	ui.Scale = 0.6
 	ui.Parent = f
 	TweenService:Create(ui, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	task.delay(seconds or Config.UI.ToastSeconds, function()
+	-- a queue behind it shortens its stay
+	local stay = seconds or Config.UI.ToastSeconds
+	task.delay(if #toastQueue > 0 then math.min(stay, 1.6) else stay, function()
 		TweenService:Create(ui, TweenInfo.new(0.15), { Scale = 0 }):Play()
 		task.wait(0.16)
 		f:Destroy()
+		toastShowing = nil
+		showNextToast()
 	end)
+end
+
+function showNextToast()
+	if toastShowing or #toastQueue == 0 then
+		return
+	end
+	if player:GetAttribute("TitleCard") then
+		task.delay(0.4, showNextToast)
+		return
+	end
+	local t = table.remove(toastQueue, 1) :: any
+	showToast(t.text, t.color, t.seconds)
+end
+
+function Hud.toast(text: string, color: Color3?, seconds: number?)
+	if text == toastShowing then
+		return
+	end
+	for _, q in toastQueue do
+		if q.text == text then
+			return
+		end
+	end
+	if #toastQueue >= 3 then
+		table.remove(toastQueue, 1)
+	end
+	table.insert(toastQueue, { text = text, color = color, seconds = seconds })
+	showNextToast()
 end
 
 -- a big title card in the middle ("BUTTER BLUFFS UNLOCKED")
@@ -481,7 +520,7 @@ function Hud.start()
 				AnchorPoint = Vector2.new(0, 1),
 				Position = UDim2.new(0, 410, 1, -44), -- beside the cash card (clear of it), clear of the buttons
 				Size = UDim2.fromOffset(110, 26),
-				TextColor3 = P.lemon,
+				TextColor3 = P.money, -- the same green as the total it adds to
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
 			-- the money amount itself pops (critic: the cash pill never reacted to a payout)
@@ -708,7 +747,7 @@ function Hud.start()
 
 	------------------------------------------------------------ server messages
 	Net.listen("Notify", function(kind: string, text: string)
-		local color = if kind == "money" then P.lime elseif kind == "party" then P.pink elseif kind == "bad" then P.coral else P.white
+		local color = if kind == "money" then P.money elseif kind == "party" then P.pink elseif kind == "bad" then P.coral else P.white
 		Hud.toast(text, color)
 	end)
 	Net.listen("FirstCatch", function(bonus: number)
