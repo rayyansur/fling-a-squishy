@@ -23,6 +23,36 @@ local NEAR = 28
 local FAR = 130
 local screen: ScreenGui
 
+-- the HUD's corner boxes in this screen's pixels (labels slid out from behind the menu buttons
+-- as clipped words, e.g. "OPPER": the critic read them as broken text)
+local GuiService = game:GetService("GuiService")
+local hudBoxes: { GuiObject } = {}
+local function hudRects(): { { Vector2 } }
+	if hudBoxes[1] and not hudBoxes[1]:IsDescendantOf(game) then
+		hudBoxes = {} -- the HUD was rebuilt
+	end
+	if #hudBoxes == 0 then
+		local pg = player:FindFirstChildOfClass("PlayerGui")
+		local hud = pg and pg:FindFirstChild("Hud")
+		for _, name in { "Menu", "Cash" } do
+			local f = hud and hud:FindFirstChild(name, true)
+			if f and f:IsA("GuiObject") then
+				table.insert(hudBoxes, f)
+			end
+		end
+	end
+	local out = {}
+	for _, f in hudBoxes do
+		local g = f:FindFirstAncestorOfClass("ScreenGui")
+		if f.Visible and g then
+			local inset = if g.IgnoreGuiInset then Vector2.zero else GuiService:GetGuiInset()
+			local a = f.AbsolutePosition + inset
+			table.insert(out, { a, a + f.AbsoluteSize })
+		end
+	end
+	return out
+end
+
 local function makeLabel(text: string, c: Color3): TextLabel
 	local l = Instance.new("TextLabel")
 	l.Name = "RoleLabel"
@@ -161,6 +191,7 @@ function RoleLabels.start()
 		end
 		local busy = player:GetAttribute("Charging") == true or player:GetAttribute("Throwing") == true
 		local at = cam.CFrame.Position
+		local rects = hudRects()
 		for p, label in signs do
 			local d = (p.Position - at).Magnitude
 			local v, onScreen = cam:WorldToViewportPoint(p.Position)
@@ -171,6 +202,15 @@ function RoleLabels.start()
 				local h = math.clamp(1500 / d, 24, 52)
 				label.Size = UDim2.fromOffset(h * 7, h)
 				label.Position = UDim2.fromOffset(v.X, v.Y)
+				-- the words' own width (TextScaled centres them in a wider box), anchored bottom-centre
+				local w = #label.Text * h * 0.62
+				local lo, hi = Vector2.new(v.X - w / 2, v.Y - h), Vector2.new(v.X + w / 2, v.Y)
+				for _, r in rects do
+					if lo.X < r[2].X and hi.X > r[1].X and lo.Y < r[2].Y and hi.Y > r[1].Y then
+						label.Visible = false
+						break
+					end
+				end
 			end
 		end
 	end)
