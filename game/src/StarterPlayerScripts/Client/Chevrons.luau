@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 local Chevrons = {}
 
 local COLOR = Color3.fromHex("#FFE45C")
-local SPACING = 4.5
+local SPACING = 6
 local RANGE = 170
 
 type Chev = { arms: { BasePart }, d: number, at: Vector3 }
@@ -25,7 +25,7 @@ local function arm(cf: CFrame, len: number): BasePart
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Material = Enum.Material.Neon
 	p.Color = COLOR
-	p.Size = Vector3.new(0.34, 0.08, len)
+	p.Size = Vector3.new(0.75, 0.1, len)
 	p.CFrame = cf
 	p.Parent = folder
 	return p
@@ -43,19 +43,30 @@ local function addLane(lane: BasePart)
 		return
 	end
 	local n = math.max(1, math.floor(len / SPACING))
-	local x = laneW / 2 + 1.3
+	local x = laneW / 2 + 2
 	-- tip ahead, the two ends behind and out to the sides
-	local tip, l, r = Vector3.new(0, 0, 0.55), Vector3.new(-0.8, 0, -0.3), Vector3.new(0.8, 0, -0.3)
+	local tip, l, r = Vector3.new(0, 0, 1.1), Vector3.new(-1.5, 0, -0.6), Vector3.new(1.5, 0, -0.6)
 	local function armBetween(base: CFrame, a: Vector3, b: Vector3): BasePart
 		local wa, wb = base:PointToWorldSpace(a), base:PointToWorldSpace(b)
 		return arm(CFrame.lookAt((wa + wb) / 2, wb), (wb - wa).Magnitude + 0.2)
 	end
 	for j = 0, n - 1 do
 		local z = -len / 2 + (j + 0.5) * (len / n)
-		-- lane local "forward" is -Z for lookAt, so flip the chevron to point along +Z
 		local base = lane.CFrame * CFrame.new(x, lane.Size.Y / 2 + 0.05, z)
 		-- only on the yard floor: where a lane runs by the yard's edge the row would hang over grass
-		if not workspace:Raycast(base.Position + Vector3.new(0, 3, 0), Vector3.new(0, -6, 0), floorRay) then
+		local under = workspace:Raycast(base.Position + Vector3.new(0, 3, 0), Vector3.new(0, -6, 0), floorRay)
+		if not under or under.Instance.Name == "LineLane" then
+			continue
+		end
+		-- at a corner two legs' rows meet: keep the first
+		local crowded = false
+		for _, c in chevs do
+			if (c.at - base.Position).Magnitude < 4.5 then
+				crowded = true
+				break
+			end
+		end
+		if crowded then
 			continue
 		end
 		local arms = { armBetween(base, l, tip), armBetween(base, r, tip) }
