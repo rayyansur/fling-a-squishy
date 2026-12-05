@@ -378,10 +378,12 @@ return function(B, ctx)
 				box(yard, "Mown", tcf, sx, -0.3, M.WalkwayZ + 0.5, sx + 8, 0.08, M.TerraceDepth - 0.5, MOWN, "Grass", { cc = false })
 			end
 			-- the machine area is a paved apron tinted the stage's colour, with safety lines
+			-- (the top stage's floor is pale starlight: a dark purple deck under its navy and violet
+			-- machines read purple-on-purple to the critics)
 			-- a neutral mid-tone floor (pale glares; the stage colour fights the stage's machines), with
 			-- the stage colour only on the border round it
 			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
-			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, if k == #F.Stages then mix("#2B2552", st.color, 0.3) else mix(FLOOR, st.color, 0.26), "WoodPlanks")
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, if k == #F.Stages then "#B9B4DE" else mix(FLOOR, st.color, 0.26), "WoodPlanks")
 			-- the line's route painted on the floor (critic's 10-list #10 + "show what the first buys
 			-- build toward"): before the belt is bought it's a blueprint lane, after it outlines the
 			-- belt; START marks where squishies enter
