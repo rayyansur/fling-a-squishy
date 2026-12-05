@@ -11,6 +11,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Debris = game:GetService("Debris")
 local CHEV_ANG = math.rad(40)
 local CHEV_SIN, CHEV_COS = math.sin(CHEV_ANG), math.cos(CHEV_ANG)
 
@@ -208,6 +210,32 @@ local function slam(v: StageView, value: number)
 	Sound.at("squelch", plate, 0.94 + math.random() * 0.12 + (1 - S.Types[k].pitch) * 0.3, A.SquelchRollOff, 0.55)
 	local own = v.plot == Players.LocalPlayer:GetAttribute("PlotIndex")
 	Fx.burst("goo", plate + Vector3.new(0, 0.5, 0), stageColor(k), if own then 16 else 8)
+	if own then
+		-- a goo splat squirts out from under the press and fades
+		local sz = S.Types[k].size
+		-- on the pale press platter the squishy sits on: the stage-colour base under it is the same
+		-- colour as the goo, so a splat down there vanished
+		local floor = plate - Vector3.new(0, sz * 0.36 - 0.12, 0)
+		local splat = Instance.new("Part")
+		splat.Name = "Splat"
+		splat.Shape = Enum.PartType.Cylinder
+		splat.Anchored, splat.CanCollide, splat.CanQuery, splat.CanTouch, splat.CastShadow = true, false, false, false, false
+		splat.Material = Enum.Material.SmoothPlastic
+		splat.Color = stageColor(k)
+		splat.Size = Vector3.new(0.12, sz * 0.8, sz * 0.8)
+		splat.CFrame = CFrame.new(floor) * CFrame.Angles(0, 0, math.rad(90))
+		splat.Parent = workspace
+		local w = sz * 2.6 + 3.5
+		-- (one tween per property at a time: a second Size tween, even a delayed one, cancels the
+		-- first the moment it's played)
+		local grow = TweenService:Create(splat, TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = Vector3.new(0.12, w, w) })
+		grow.Completed:Once(function()
+			TweenService:Create(splat, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.12, w * 1.15, w * 1.15) }):Play()
+		end)
+		grow:Play()
+		TweenService:Create(splat, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.35), { Transparency = 1 }):Play()
+		Debris:AddItem(splat, 0.9)
+	end
 	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
 	-- the stage's own signature puff: sparkles in its colour
 	Fx.burst("sparkle", plate + Vector3.new(0, 2 + S.Types[k].size * 0.5, 0), stageColor(k), 6)
@@ -417,8 +445,10 @@ local function updateBelt(v: StageView)
 				end
 			end
 			if it.onPlate then
+				-- flattened in 0.14 s, then held as a pancake a moment so the squish reads (critic:
+				-- "no visible squeeze payoff"; it used to vanish the instant it went flat)
 				local sq = (os.clock() - it.onPlate) / 0.14
-				if sq > 1 then
+				if sq > 3.2 then
 					it.model:Destroy()
 					continue
 				end
@@ -684,7 +714,6 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 			-- the camera punches in on the landing and eases back out
 			local cam = workspace.CurrentCamera
 			local base = cam.FieldOfView
-			local TweenService = game:GetService("TweenService")
 			local inT = TweenService:Create(cam, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base - 4 * tier })
 			inT:Play()
 			inT.Completed:Once(function()
@@ -806,6 +835,22 @@ local function updateHopper(v: StageView)
 				if label.Text ~= text then
 					label.Text = text
 					label.TextColor3 = if n >= cap then Color3.fromHex("#E8365D") else Color3.fromHex("#2B1B4A")
+					-- a fill bar behind the number (critic: "0/300" was tiny with no feedback)
+					local fill = (label.Parent :: Instance):FindFirstChild("Fill") :: Frame?
+					if not fill then
+						local nf = Instance.new("Frame")
+						nf.Name = "Fill"
+						nf.BorderSizePixel = 0
+						nf.BackgroundColor3 = stageColor(v.stage)
+						nf.BackgroundTransparency = 0.35
+						nf.AnchorPoint = Vector2.new(0, 1)
+						nf.Position = UDim2.fromScale(0, 1)
+						nf.ZIndex = 0
+						nf.Parent = label.Parent
+						fill = nf
+					end
+					local u = if cap > 0 then math.clamp(n / cap, 0, 1) else 0
+					TweenService:Create(fill :: Frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.fromScale(u, 1) }):Play()
 				end
 			end
 		end
