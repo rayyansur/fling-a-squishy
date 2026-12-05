@@ -1,7 +1,7 @@
 --!strict
 -- The manual power throw (DESIGN "Feel": power throw). At your own thrower, hold the mouse (or
--- Space, or the THROW button on phones): a ring under your feet fills green -> gold -> rainbow
--- with a climbing whoosh and a tighter camera; holding rainbow too long fizzles back to gold. Aim
+-- Space, or the THROW button on phones): you step up behind the fork and the bands stretch back,
+-- turning green -> gold -> rainbow with a climbing whoosh and a tighter camera; holding rainbow too long fizzles back to gold. Aim
 -- with the cursor on the catch field (a landing ring shows where). Release throws the net; the
 -- catch counter ticks up one squishy at a time, rares get a card.
 local Players = game:GetService("Players")
@@ -41,7 +41,6 @@ local charging = false
 local chargeT0 = 0
 local cooldownUntil = 0
 local lastTier = 0
-local ring: Part? = nil
 local aimRing: Part? = nil
 local aimLocal = Vector2.new(0, 0)
 
@@ -121,59 +120,6 @@ local function updateAim()
 end
 
 ------------------------------------------------------------------ charge
-local function setRing(tier: number, u: number)
-	if not ring then
-		return
-	end
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not root then
-		return
-	end
-	local d = 4 + u * 5
-	ring.Size = Vector3.new(0.2, d, d)
-	ring.CFrame = CFrame.new(root.Position - Vector3.new(0, 2.9, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	if tier >= 3 then
-		ring.Color = Color3.fromHSV((os.clock() * 1.5) % 1, 0.7, 1)
-	else
-		ring.Color = if tier == 0 then P.white else TIER_COLORS[tier]
-	end
-end
-
--- the charge vignette: the screen edges glow in the power tier's colour, stronger as you hold
--- (critic: a 2.3 s charge only showed a word and a small ring under the feet)
-local vignette: { Frame } = {}
-local function setVignette(color: Color3?, u: number)
-	if #vignette == 0 and color then
-		for r = 0, 1 do
-			local f = Instance.new("Frame")
-			f.Name = "Vignette"
-			f.Size = UDim2.new(1, 0, 1, 80)
-			f.Position = UDim2.fromOffset(0, -40)
-			f.BorderSizePixel = 0
-			f.ZIndex = 0
-			local grad = Instance.new("UIGradient")
-			grad.Rotation = r * 90
-			grad.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0) })
-			grad.Parent = f
-			f.Parent = gui
-			table.insert(vignette, f)
-		end
-	end
-	for _, f in vignette do
-		if color then
-			f.BackgroundColor3 = color
-			f.BackgroundTransparency = 1 - (0.12 + 0.18 * u) -- a light edge glow: the band now carries the charge (critic's 10-list #6: a full tint washed the scene out)
-		else
-			TweenService:Create(f, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-			game:GetService("Debris"):AddItem(f, 0.3)
-		end
-	end
-	if not color then
-		vignette = {}
-	end
-end
-
 -- the band (critic's 10-list #6): two elastic bands from the fork tips to a pouch holding a
 -- squishy, pulled back toward you as the charge builds, snapping forward on release
 type Band = { pouch: BasePart, sq: Model?, rest: Vector3, back: Vector3, holder: Folder }
@@ -310,15 +256,30 @@ local function beginCharge()
 	Players.LocalPlayer:SetAttribute("Charging", true) -- world labels, the pad beam and cards step aside for the throw
 	chargeT0 = os.clock()
 	lastTier = 0
+	-- step up behind the fork, facing the bowl, so the throw cam sees you pull the bands (critic:
+	-- the avatar stood anywhere round the stand and the slingshot post hid it)
+	local i = myPlot()
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if i and root and hum then
+		local tcf = Map.terraceCFrame(i, atStage :: number)
+		local fx = Map.Field
+		local tp = Map.ThrowPoint
+		local me = (tcf * CFrame.new(tp[1], 0, tp[2])).Position
+		local bowl = (tcf * CFrame.new((fx.x0 + fx.x1) / 2, 0, (fx.z0 + fx.z1) / 2)).Position
+		local dir = Vector3.new(bowl.X - me.X, 0, bowl.Z - me.Z).Unit
+		-- back from the fork and out toward the throw cam's side, clear of the hopper behind
+		local at = me - dir * 2 + Vector3.new(dir.Z, 0, -dir.X) * 3.2
+		at = Vector3.new(at.X, root.Position.Y, at.Z)
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.CFrame = CFrame.lookAt(at, at + dir)
+	end
 	Net.send("ThrowBegin", atStage)
 	if band then
 		releaseBand(false)
 	end
 	band = makeBand(atStage :: number)
-	ring = Fx.part("ChargeRing", Vector3.new(0.2, 4, 4), CFrame.new(), P.white, Enum.PartType.Cylinder)
-	local r = ring :: Part
-	r.Material = Enum.Material.Neon
-	r.Transparency = 0.25
 	aimRing = Fx.part("AimRing", Vector3.new(0.2, 6, 6), CFrame.new(), P.white, Enum.PartType.Cylinder)
 	local ar = aimRing :: Part
 	ar.Material = Enum.Material.Neon
@@ -340,12 +301,7 @@ local function endCharge(cancelled: boolean)
 	end
 	local hold = os.clock() - chargeT0
 	local stage = atStage
-	setVignette(nil, 0)
 	releaseBand(not cancelled and stage ~= nil and tierOf(hold) > 0)
-	if ring then
-		ring:Destroy()
-		ring = nil
-	end
 	if aimRing then
 		aimRing:Destroy()
 		aimRing = nil
@@ -483,6 +439,7 @@ local function onCaught(packed: string, manual: boolean)
 		local word = ({ "Nice!", "GREAT!", "PERFECT!" })[tier]
 		counter.TextColor3 = ({ P.lime, P.lemon, P.pink })[tier]
 		task.spawn(function()
+			task.wait(0.38) -- the payout beat, after the hit and the splash (Works.throw)
 			counter.Visible = true
 			local ui = counter:FindFirstChildOfClass("UIScale") :: UIScale
 			for n = 1, #list do
@@ -629,8 +586,11 @@ function Throw.start()
 		local bowl = (tcf * CFrame.new((fx.x0 + fx.x1) / 2, 0, (fx.z0 + fx.z1) / 2)).Position
 		local dir = Vector3.new(bowl.X - me.X, 0, bowl.Z - me.Z).Unit
 		local side = Vector3.new(-dir.Z, 0, dir.X)
-		local eye = me - dir * 15 - side * 15 + Vector3.new(0, 24, 0) -- (the buy pads are on the other side)
-		local look = bowl - dir * 10 + side * 3 + Vector3.new(0, 1, 0) -- wide, nudged toward the pads so their labels stay on screen: the bowl, the slingshot and the hopper with its belt
+		-- three-quarter side view (critic: from behind, the post hid the avatar and the hopper filled
+		-- the front): you, the fork and the bowl in one line across the screen. The buy pads are on
+		-- the far side, so their labels stay in view.
+		local eye = me - dir * 6 - side * 19 + Vector3.new(0, 18, 0)
+		local look = me + dir * 10 + Vector3.new(0, 2, 0)
 		cam.CFrame = cam.CFrame:Lerp(CFrame.lookAt(eye, look), camBlend)
 		-- fade the zipline pole: it stands right between the throw cam and the bowl
 		local now: { [BasePart]: boolean } = {}
@@ -687,11 +647,11 @@ function Throw.start()
 			local tier = tierOf(hold)
 			local cs2 = G.ChargeStages
 			local u = math.clamp(hold / cs2[3], 0, 1)
-			setRing(tier, u)
 			setBand(u)
-			if tier >= 1 then
-				local vc = if tier >= 3 then Color3.fromHSV((os.clock() * 1.5) % 1, 0.6, 1) else TIER_COLORS[tier]
-				setVignette(vc, u)
+			-- one charge read (critic: a foot ring, an edge glow, the bands and a word all showed the
+			-- same thing): the bands carry it, and the landing ring on the bowl takes their colour
+			if aimRing then
+				aimRing.Color = if tier >= 3 then Color3.fromHSV((os.clock() * 1.5) % 1, 0.6, 1) elseif tier >= 1 then TIER_COLORS[tier] else P.white
 			end
 			updateAim()
 			if tier ~= lastTier then

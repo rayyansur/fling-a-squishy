@@ -248,44 +248,6 @@ function Fx.shockwave(pos: Vector3, color: Color3, radius: number)
 	end
 end
 
--- a quick coloured flash round the screen edges (a PERFECT throw)
-local flashGui: ScreenGui? = nil
-function Fx.edgeFlash(color: Color3)
-	local pg = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if not pg then
-		return
-	end
-	if not flashGui or not flashGui.Parent then
-		local g = Instance.new("ScreenGui")
-		g.Name = "EdgeFlash"
-		g.IgnoreGuiInset = true
-		g.ResetOnSpawn = false
-		g.DisplayOrder = 5
-		g.Parent = pg
-		flashGui = g
-	end
-	local f = Instance.new("Frame")
-	f.Size = UDim2.fromScale(1, 1)
-	f.BackgroundColor3 = color
-	f.BackgroundTransparency = 0.45
-	f.BorderSizePixel = 0
-	-- clear in the middle, coloured at the edges
-	local g = Instance.new("UIGradient")
-	g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.18, 1), NumberSequenceKeypoint.new(0.82, 1), NumberSequenceKeypoint.new(1, 0) })
-	g.Parent = f
-	local f2 = f:Clone()
-	local g2 = f2:FindFirstChildOfClass("UIGradient")
-	if g2 then
-		g2.Rotation = 90
-	end
-	f.Parent = flashGui
-	f2.Parent = flashGui
-	for _, x in { f, f2 } do
-		TweenService:Create(x, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = 1 }):Play()
-		Debris:AddItem(x, 0.5)
-	end
-end
-
 -- a rising "+$1.2K" label at a world point
 function Fx.pop(pos: Vector3, text: string, color: Color3, scale: number?)
 	local a = anchoredPart("PopAnchor", Vector3.new(0.2, 0.2, 0.2), CFrame.new(pos), color)
@@ -410,6 +372,7 @@ function Fx.burst(kind: string, pos: Vector3, color: Color3?, count: number?)
 	pe:Emit(count or 10)
 end
 
+local flashGui: ScreenGui? = nil
 -- a big word that punches in at the top-middle of the screen and floats off (your own strong throw:
 -- the in-world pop was small from the throw camera)
 function Fx.banner(text: string, color: Color3)
