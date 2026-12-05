@@ -501,22 +501,37 @@ local function updateWild(v: StageView, dt: number)
 	v.wild = keep
 end
 
--- a net landed at `at`: the closest wild squishies hop into it and vanish
-function Works.netLanded(i: number, k: number, at: Vector3, count: number)
+-- a net landed at `at`: the closest wild squishies hop into it. Up to `keep` of them are handed
+-- back (taken out of the bowl) so the caller can show them riding in the net; the rest vanish.
+function Works.netLanded(i: number, k: number, at: Vector3, count: number, keep: number?): { Wild }
 	local v = views[i .. ":" .. k]
 	if not v then
-		return
+		return {}
 	end
 	table.sort(v.wild, function(a, b)
 		return (a.pos - at).Magnitude < (b.pos - at).Magnitude
 	end)
+	local taken: { Wild } = {}
 	for j = 1, math.min(count, #v.wild) do
 		local w = v.wild[j]
 		if not w.gone then
-			w.gone = os.clock() + 0.35
-			w.target = at
-			w.pos = w.pos:Lerp(at, 0.7)
+			if #taken < (keep or 0) then
+				table.insert(taken, w)
+			else
+				w.gone = os.clock() + 0.35
+				w.target = at
+				w.pos = w.pos:Lerp(at, 0.7)
+			end
 		end
+	end
+	if #taken > 0 then
+		local rest = {}
+		for _, w in v.wild do
+			if not table.find(taken, w) then
+				table.insert(rest, w)
+			end
+		end
+		v.wild = rest
 	end
 	-- the rest of the bowl jumps with the impact
 	for j = count + 1, #v.wild do
@@ -526,6 +541,39 @@ function Works.netLanded(i: number, k: number, at: Vector3, count: number)
 			w.boost = 14 * (1 - d / 22) + 4 -- a real jump (critic: the squishies barely reacted)
 		end
 	end
+	return taken
+end
+
+-- the bowl bounces like jelly when your net lands (10-list #2, "rim ripple"): a quick uniform
+-- swell and a damped spring back, then exactly its old scale
+local bouncing: { [Model]: boolean } = {}
+local function bowlBounce(i: number, k: number, at: Vector3, tier: number)
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = plots and plots:FindFirstChild("Plot" .. i)
+	local land = plot and plot:FindFirstChild("Land")
+	local yard = land and land:FindFirstChild("Terrace" .. k)
+	local bowl = yard and yard:FindFirstChild("catch_mat")
+	if not bowl or not bowl:IsA("Model") or bouncing[bowl] then
+		return
+	end
+	local m: Model = bowl
+	bouncing[m] = true
+	local base = m:GetScale()
+	local amp = 0.035 + 0.015 * math.clamp(tier, 1, 3)
+	local t0 = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - t0
+		if t > 0.7 or not m.Parent then
+			conn:Disconnect()
+			if m.Parent then
+				m:ScaleTo(base)
+			end
+			bouncing[m] = nil
+			return
+		end
+		m:ScaleTo(base * (1 + amp * math.exp(-t * 6) * math.sin(t * 26)))
+	end)
 end
 
 ------------------------------------------------------------------ throws (auto + manual)
@@ -609,7 +657,8 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 			end)
 		end
 		-- your own net is bigger than the auto throwers' (it's the hype moment)
-		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, (3 + S.Types[k].size) * (if mine then 1.2 else 1)) -- (critic: a bigger one hid the bowl)
+		local netSize = (3 + S.Types[k].size) * (if mine then 1.2 else 1)
+		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, netSize) -- (critic: a bigger one hid the bowl)
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
 		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 20 else 5) + (if mine then 7 else 5) * math.clamp(tier, 1, 3))
@@ -668,8 +717,34 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 				end)
 			end
 		end
-		Works.netLanded(i, k, land, count)
-		task.wait(0.35)
+		if mine then
+			bowlBounce(i, k, land, tier)
+		end
+		-- your own catch hops into the bag and rides home in it (10-list #2: "squishies visible
+		-- inside the net"); an auto thrower's catch just vanishes, as before
+		local caught = Works.netLanded(i, k, land, count, if mine then 6 else 0)
+		local bagSize = math.min(drawSize(k), netSize * 0.4)
+		local spots: { Vector3 } = {}
+		for j, w in caught do
+			local a = j * 2.4
+			local r = if j == 1 then 0 else netSize * 0.2
+			spots[j] = Vector3.new(math.cos(a) * r, netSize * (0.22 + 0.1 * (j % 2)), math.sin(a) * r)
+			w.target = w.pos
+		end
+		local function placeCaught(base: Vector3, u: number)
+			for j, w in caught do
+				local p = w.target:Lerp(base + spots[j], u) + Vector3.new(0, 5 * u * (1 - u), 0)
+				local sz = drawSize(k) + (bagSize - drawSize(k)) * u
+				SquishyModel.place(w.model, CFrame.new(p) * CFrame.Angles(0, j * 1.3, 0), 1, sz)
+			end
+		end
+		local t1 = os.clock()
+		while os.clock() - t1 < 0.3 do
+			placeCaught(land, (os.clock() - t1) / 0.3)
+			task.wait()
+		end
+		placeCaught(land, 1)
+		task.wait(0.3)
 		-- zip home to the hopper
 		local hop = terracePos(i, k, Map.Hopper[1], 8 + S.Types[k].size, Map.Hopper[2])
 		local t0 = os.clock()
@@ -677,10 +752,16 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 			local u = math.min(1, (os.clock() - t0) / 0.6)
 			local p = land:Lerp(hop, u) + Vector3.new(0, 6 * u * (1 - u), 0)
 			net:PivotTo(CFrame.new(p) * CFrame.Angles(0, 0, math.rad(-90))) -- bag up (Fx.net)
+			for j, w in caught do
+				SquishyModel.place(w.model, CFrame.new(p + spots[j]) * CFrame.Angles(0, j * 1.3, 0), 1, bagSize)
+			end
 			if u >= 1 then
 				break
 			end
 			task.wait()
+		end
+		for _, w in caught do
+			w.model:Destroy()
 		end
 		net:Destroy()
 	end)
