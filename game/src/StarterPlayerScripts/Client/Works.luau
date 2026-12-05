@@ -32,6 +32,12 @@ local A = Config.Audio
 -- squishies on the belts and in the catch field show bigger than their stage size, so they
 -- read at plot scale (the belts are wide enough: Map.beltWidth)
 local VIS_SCALE = 1.35
+-- how big a stage's squishies are drawn. Past size 4 they grow slower than their real size: at stage 8
+-- they were wider than the gaps between them and buried the belt (critic round 49: "unreadable")
+local function drawSize(k: number): number
+	local real = S.Types[k].size
+	return (if real > 4 then 4 + (real - 4) * 0.4 else real) * VIS_SCALE
+end
 
 local Works = {}
 
@@ -265,12 +271,27 @@ local function animateMachines(v: StageView, dt: number)
 end
 
 ------------------------------------------------------------------ belt
+-- squishies a second drawn on a belt. Everything that numbers them must use this same rate, or a
+-- belt you come back to waits for the count to catch up.
+local function visFlow(k: number, f: Instance): number
+	local flow = Attr.num(f, "Flow", 0)
+	if flow <= 0.01 then
+		return 0
+	end
+	local speed = F.BeltSpeed[Attr.num(f, "BeltTier", 1)] * math.max(1, S.Types[k].size / 2)
+	-- a working belt always looks busy: at least ~12 squishies riding it at once (each then
+	-- carries its share of the value, so the money is the same)...
+	local busy = 12 * speed / Map.line(k).beltEnd
+	-- ...but never closer than 1.3 widths, so the belt shows between them
+	return math.min(math.max(flow, busy), math.max(MAX_VIS_FLOW, busy), speed / (drawSize(k) * 1.3))
+end
+
 local function updateBelt(v: StageView)
 	local f = v.folder
 	local flow = Attr.num(f, "Flow", 0)
 	local t0 = Attr.num(f, "FlowT0", 0)
 	local i, k = v.plot, v.stage
-	local size = S.Types[k].size * VIS_SCALE
+	local size = drawSize(k)
 	local tier = Attr.num(f, "BeltTier", 1)
 	local speed = F.BeltSpeed[tier] * math.max(1, S.Types[k].size / 2)
 	local line = Map.line(k)
@@ -281,9 +302,7 @@ local function updateBelt(v: StageView)
 	local stop = routeAt(i, k, line.beltEnd, lift)
 	local beltT = line.beltEnd / speed
 	local t = now()
-	-- a working belt always looks busy: at least ~12 squishies riding it at once (each then
-	-- carries its share of the value, so the money is the same)
-	local vis = if flow > 0.01 then math.min(math.max(flow, 12 / beltT), math.max(MAX_VIS_FLOW, 12 / beltT)) else 0
+	local vis = visFlow(k, f)
 	if vis > 0.01 then
 		-- spawn every squishy due since the last one (never more than a belt-full)
 		local n = math.floor((t - t0) * vis)
@@ -436,7 +455,7 @@ local rand = Random.new()
 
 local function updateWild(v: StageView, dt: number)
 	local i, k = v.plot, v.stage
-	local size = S.Types[k].size * VIS_SCALE
+	local size = drawSize(k)
 	while #v.wild < UIC.SquishiesPerField do
 		local p = fieldPoint(i, k, rand)
 		local rarity = FM.rollRarity(1, rand:NextNumber())
@@ -767,8 +786,7 @@ local function refreshViews()
 					chev = {}, glows = {}, popAcc = 0, lastPop = 0, upgPop = {},
 				}
 				-- start the belt from now (don't replay a belt-full of slams)
-				local flow = math.min(Attr.num(f, "Flow", 0), MAX_VIS_FLOW)
-				views[key].lastSpawn = math.floor((now() - Attr.num(f, "FlowT0", 0)) * flow)
+				views[key].lastSpawn = math.floor((now() - Attr.num(f, "FlowT0", 0)) * visFlow(k, f))
 			end
 		end
 	end
@@ -816,8 +834,7 @@ function Works.start()
 			if lastFlow[key] ~= t0 then
 				-- a new flow segment: keep squishies on the belt, number new ones from now
 				lastFlow[key] = t0
-				local flow = math.min(Attr.num(v.folder, "Flow", 0), MAX_VIS_FLOW)
-				v.lastSpawn = math.floor((now() - t0) * flow)
+				v.lastSpawn = math.floor((now() - t0) * visFlow(v.stage, v.folder))
 			end
 			local ok, err = pcall(function()
 				local sig = signature(v.folder)
