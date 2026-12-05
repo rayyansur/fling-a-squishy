@@ -754,12 +754,14 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		-- your own catch hops into the bag and rides home in it (10-list #2: "squishies visible
 		-- inside the net"); an auto thrower's catch just vanishes, as before
 		local caught = Works.netLanded(i, k, land, count, if mine then 6 else 0)
-		local bagSize = math.min(drawSize(k), netSize * 0.4)
+		-- heaped up and spilling over the rim, bigger than on the bowl (critic: "the squishies in
+		-- the net are tiny")
+		local bagSize = math.max(drawSize(k) * 1.15, netSize * 0.5)
 		local spots: { Vector3 } = {}
 		for j, w in caught do
 			local a = j * 2.4
-			local r = if j == 1 then 0 else netSize * 0.2
-			spots[j] = Vector3.new(math.cos(a) * r, netSize * (0.22 + 0.1 * (j % 2)), math.sin(a) * r)
+			local r = if j == 1 then 0 else netSize * 0.24
+			spots[j] = Vector3.new(math.cos(a) * r, netSize * (0.3 + 0.12 * (j % 2)), math.sin(a) * r)
 			w.target = w.pos
 		end
 		local function placeCaught(base: Vector3, u: number)
