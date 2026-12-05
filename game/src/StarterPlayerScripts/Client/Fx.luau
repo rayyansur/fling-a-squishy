@@ -124,20 +124,21 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 		end
 		workspace:BulkMoveTo(beads, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
-	-- a trail behind the hoop: two attachments across it
+	-- a trail behind the hoop: two attachments across it (wide and solid in the stage colour;
+	-- critic: "the arc is a thin pale streak", a bright glow washed out against the sky)
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, s * 0.22, 0)
+	a0.Position = Vector3.new(0, s * 0.38, 0)
 	a0.Parent = ring
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -s * 0.22, 0)
+	a1.Position = Vector3.new(0, -s * 0.38, 0)
 	a1.Parent = ring
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a0, a1
-	trail.Color = ColorSequence.new(color, Color3.new(1, 1, 1))
-	trail.LightEmission = 0.8
-	trail.Lifetime = 0.9
+	trail.Color = ColorSequence.new(color, color:Lerp(Color3.new(1, 1, 1), 0.45))
+	trail.LightEmission = 0.15
+	trail.Lifetime = 1.1
 	trail.FaceCamera = true
-	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) })
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.3), NumberSequenceKeypoint.new(1, 1) })
 	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 0.3) })
 	trail.Parent = ring
 	-- the bag (10-list #2, "a mesh-bag net"): white strings from every other bead through a middle
