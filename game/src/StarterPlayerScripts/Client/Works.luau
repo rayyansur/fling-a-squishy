@@ -18,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Attr = require(ReplicatedStorage.Shared.Util.Attr)
 local FM = require(ReplicatedStorage.Shared.Util.FactoryMath)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Theme = require(ReplicatedStorage.Shared.Theme)
 local Net = require(ReplicatedStorage.Kit.Net)
 local SquishyModel = require(script.Parent.SquishyModel)
 local Fx = require(script.Parent.Fx)
@@ -219,7 +220,8 @@ local function slam(v: StageView, value: number)
 		local base = Map.squeezerBase(S.Types[k].size, Attr.num(v.folder, "SqueezerTier", 1))
 		local topY = v.sqzTop or (plate.Y + base * 1.05)
 		local top = Vector3.new(plate.X, topY + 1, plate.Z)
-		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), stageColor(k), if mine then 2.2 else 0.7)
+		-- every money number is the cash total's green (critic: one style for all money pops)
+		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), Theme.Palette.money, if mine then 2.2 else 0.7)
 		v.popAcc = 0
 		if mine then
 			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
@@ -386,7 +388,7 @@ local function updateBelt(v: StageView)
 					-- what it does, shown as it happens (not a permanent badge: Rayyan's call)
 					if own and os.clock() - (v.upgPop[u2] or 0) > 2.5 then
 						v.upgPop[u2] = os.clock()
-						Fx.pop(pos + Vector3.new(0, size + 3, 0), "x" .. tostring(F.UpgraderMult[u2]), Color3.fromHex("#FFD23F"), 1.1)
+						Fx.pop(pos + Vector3.new(0, size + 3, 0), "x" .. tostring(F.UpgraderMult[u2]), Theme.Palette.white, 1.1) -- white: green is for money only
 					end
 				end
 			end
