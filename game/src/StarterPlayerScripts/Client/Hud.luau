@@ -701,9 +701,11 @@ function Hud.start()
 			-- nothing competes with the first throw (critic: four prompts on the first screen);
 			-- a returning player who doesn't throw still sees them after 45 s
 			local thrown = player:GetAttribute("HasThrown") == true or os.clock() - joined > 45
-			dexBadge(thrown and Panels.dexNew())
+			-- one "!" at a time (critic: two lit at once): something to claim first, then the Dex
 			local w = Panels.rewardsWaiting()
-			rewardsBadge(thrown and (w.daily or w.gifts or w.quests))
+			local claim = thrown and (w.daily or w.gifts or w.quests) == true
+			rewardsBadge(claim)
+			dexBadge(thrown and not claim and Panels.dexNew())
 			task.wait(0.5)
 		end
 	end)

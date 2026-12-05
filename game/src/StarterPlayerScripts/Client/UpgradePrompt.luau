@@ -149,14 +149,21 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	-- tuck the card away while your own net is in the air so the landing reads (it sat over it)
 	-- and keep it hidden until the first throw, so a new player sees one thing: throw
 	local isSling = kind == "thrower"
+	-- and while a scripted camera (the factory flyover) is away from you: the card stays pinned
+	-- by the slingshot and ends up over the cash box at the screen's edge
+	local cam = workspace.CurrentCamera
 	local function refresh()
-		bb.Enabled = not player:GetAttribute("Throwing") and not player:GetAttribute("Charging") and not player:GetAttribute("TitleCard") and (not isSling or player:GetAttribute("HasThrown") == true)
+		bb.Enabled = cam.CameraType ~= Enum.CameraType.Scriptable and not player:GetAttribute("Throwing") and not player:GetAttribute("Charging") and not player:GetAttribute("TitleCard") and (not isSling or player:GetAttribute("HasThrown") == true)
 	end
 	refresh()
 	player:GetAttributeChangedSignal("Throwing"):Connect(refresh)
 	player:GetAttributeChangedSignal("HasThrown"):Connect(refresh)
 	player:GetAttributeChangedSignal("TitleCard"):Connect(refresh)
 	player:GetAttributeChangedSignal("Charging"):Connect(refresh)
+	local camConn = cam:GetPropertyChangedSignal("CameraType"):Connect(refresh)
+	bb.Destroying:Once(function()
+		camConn:Disconnect()
+	end)
 
 	local root = Instance.new("Frame")
 	root.BackgroundTransparency = 1
