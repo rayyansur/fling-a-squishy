@@ -553,28 +553,37 @@ function Hud.start()
 	-- goal pill, top-centre
 	-- dark with a gold rim like the cash card, the words on top and a progress bar under them
 	-- (UI critic: the white pill was the one flat element left on the HUD)
-	local pill = Theme.box(gui, Color3.fromHex("#2A1F45"), 22, {
+	-- one slim line: the bar fills behind the words (critic's 10-list: "slimmer pill with a
+	-- filling cost bar"; the two-row pill was the heaviest thing on screen)
+	local pill = Theme.box(gui, Color3.fromHex("#2A1F45"), 24, {
 		Name = "Goal",
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 10),
-		Size = UDim2.fromOffset(560, 74),
+		Size = UDim2.fromOffset(480, 46),
 	})
 	do
 		local st = pill:FindFirstChildOfClass("UIStroke") :: UIStroke
 		st.Color = P.lemon
 		st.Thickness = 4
 	end
-	local track = Theme.box(pill, Color3.fromHex("#45386B"), 9, { Name = "Track", Size = UDim2.new(1, -28, 0, 18), Position = UDim2.new(0, 14, 1, -26) })
+	local track = Theme.box(pill, Color3.fromHex("#45386B"), 19, { Name = "Track", Size = UDim2.new(1, -10, 1, -10), Position = UDim2.fromOffset(5, 5) })
+	do
+		local ts = track:FindFirstChildOfClass("UIStroke")
+		if ts then
+			ts.Enabled = false
+		end
+	end
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.BackgroundColor3 = P.lime
 	fill.BorderSizePixel = 0
 	fill.Size = UDim2.fromScale(0, 1)
 	local fc = Instance.new("UICorner")
-	fc.CornerRadius = UDim.new(0, 9)
+	fc.CornerRadius = UDim.new(0, 19)
 	fc.Parent = fill
+	fill.BackgroundTransparency = 0.25
 	fill.Parent = track
-	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -28, 0, 36), Position = UDim2.fromOffset(14, 6), ZIndex = 2 })
+	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -32, 1, -14), Position = UDim2.fromOffset(16, 7), ZIndex = 2 })
 	local pillStart = os.clock()
 	task.spawn(function()
 		while gui.Parent do
