@@ -614,10 +614,6 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
 		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 20 else 5) + (if mine then 7 else 5) * math.clamp(tier, 1, 3))
 		if mine then
-			-- a candy splash off the landing so the hit has a body, not only a ring
-			Fx.burst("goo", land + Vector3.new(0, 1, 0), color, 10 + 6 * math.clamp(tier, 1, 3))
-		end
-		if mine then
 			-- a short camera shake sells the impact (critic: the landing had no weight)
 			local amp = 0.4 + 0.25 * math.clamp(tier, 1, 3)
 			local t0 = os.clock()
@@ -633,9 +629,6 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 				c.CFrame = c.CFrame * CFrame.new(math.noise(t * 40, 1) * a, math.noise(t * 40, 2) * a, 0)
 			end)
 		end
-		if mine and tier >= 3 then
-			Fx.edgeFlash(color)
-		end
 		if mine and tier >= 2 then
 			-- the camera punches in on the landing and eases back out
 			local cam = workspace.CurrentCamera
@@ -648,13 +641,19 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 			end)
 		end
 		if mine then
-			-- your own throw lands with a cheer: confetti and a word for the power tier
-			Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 12 * math.clamp(tier, 1, 3))
-			-- the power word and the catch count are one line from the tally (Throw.onCaught; the
-			-- critic found two stacked headlines covering the screen). The catch flies to the cash box
-			-- as coins, more for a bigger catch, and the bowl sparkles.
-			Fx.coinsToHud(land + Vector3.new(0, 2, 0), math.clamp(3 + count * 2, 5, 18), true)
-			Fx.burst("sparkle", land + Vector3.new(0, 3, 0), color, 14 * math.clamp(tier, 1, 3))
+			-- the landing plays in beats, one thing at a time (critic: dust, goo, confetti, coins,
+			-- sparkles and a screen flash all fired on the same frame and read as noise):
+			-- the hit (ring, dust, shake) now, the candy splash a beat later, then the payout:
+			-- coins fly to the cash box as the tally (Throw.onCaught) counts up
+			local tc = math.clamp(tier, 1, 3)
+			task.delay(0.14, function()
+				Fx.burst("goo", land + Vector3.new(0, 1, 0), color, 10 + 6 * tc)
+				Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 8 * tc)
+			end)
+			task.delay(0.38, function()
+				Fx.coinsToHud(land + Vector3.new(0, 2, 0), math.clamp(3 + count * 2, 5, 18), true)
+				Fx.burst("sparkle", land + Vector3.new(0, 3, 0), color, 8 * tc)
+			end)
 			-- a strong throw kicks the camera a little (Humanoid.CameraOffset, so it never fights the camera)
 			local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
 			if hum and tier >= 2 then
