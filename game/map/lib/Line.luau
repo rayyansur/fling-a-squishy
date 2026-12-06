@@ -301,7 +301,14 @@ local function extras(B, m, at, tier, b, hh, top, accent, noGears)
 	if tier >= 4 then
 		for _, sz in { -1, 1 } do
 			local ht = hh * 0.64 + 5.4
-			art(m, "mx_chimney", at * CF.new(b / 2 + 2.8, 0, sz * b / 4 + b / 8 + 1.2), { 1.2, ht / 5, 1.2 }, accent)
+			-- slim and light (critic, round 77: two thick dark-steel chimneys read as pillars that hid
+			-- the slam from the yard)
+			local ch = art(m, "mx_chimney", at * CF.new(b / 2 + 2.8, 0, sz * b / 4 + b / 8 + 1.2), { 0.8, ht / 5, 0.8 }, accent)
+			for _, p in ch:GetDescendants() do
+				if p:IsA("BasePart") and p.Name == "SteelDark" then
+					p.Color = Assets.B.hex(MACHINE_STEEL.SteelLight)
+				end
+			end
 		end
 	end
 	if tier >= 5 then
