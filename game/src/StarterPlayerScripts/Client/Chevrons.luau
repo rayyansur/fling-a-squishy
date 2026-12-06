@@ -25,7 +25,7 @@ local function arm(cf: CFrame, len: number): BasePart
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Material = Enum.Material.Neon
 	p.Color = COLOR
-	p.Size = Vector3.new(0.75, 0.1, len)
+	p.Size = Vector3.new(1.15, 0.12, len) -- bolder (critic R68: "larger chevrons, the flow is hard to read")
 	p.CFrame = cf
 	p.Parent = folder
 	return p
@@ -43,9 +43,9 @@ local function addLane(lane: BasePart)
 		return
 	end
 	local n = math.max(1, math.floor(len / SPACING))
-	local x = laneW / 2 + 2
+	local x = laneW / 2 + 2.8
 	-- tip ahead, the two ends behind and out to the sides
-	local tip, l, r = Vector3.new(0, 0, 1.1), Vector3.new(-1.5, 0, -0.6), Vector3.new(1.5, 0, -0.6)
+	local tip, l, r = Vector3.new(0, 0, 1.5), Vector3.new(-2.1, 0, -0.9), Vector3.new(2.1, 0, -0.9)
 	local function armBetween(base: CFrame, a: Vector3, b: Vector3): BasePart
 		local wa, wb = base:PointToWorldSpace(a), base:PointToWorldSpace(b)
 		return arm(CFrame.lookAt((wa + wb) / 2, wb), (wb - wa).Magnitude + 0.2)
@@ -113,7 +113,7 @@ function Chevrons.start()
 			-- a light running down the line towards the press
 			local ph = (t * 1.1 - c.d / 9) % 1
 			local glow = math.max(0, 1 - ph * 3)
-			local tr = 0.45 - 0.45 * glow
+			local tr = 0.3 - 0.3 * glow
 			for _, a in c.arms do
 				a.Transparency = tr
 			end
