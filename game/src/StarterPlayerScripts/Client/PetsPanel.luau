@@ -149,7 +149,10 @@ local function card(parent: Instance, e: Entry, count: number, order: number)
 	-- its tier, a badge in the corner
 	local top3 = pet.t >= #PC.Tiers
 	local tb = Theme.box(b, if top3 then P.lemon else P.ink, 8, { Size = UDim2.fromOffset(44, 24), Position = UDim2.new(1, -56, 0, 40) })
-	Theme.label(tb, ({ "I", "II", "III" })[pet.t], { Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), TextColor3 = if top3 then P.ink else P.lemon })
+	local tl = Theme.label(tb, ({ "I", "II", "III" })[pet.t], { Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), TextColor3 = if top3 then P.ink else P.lemon })
+	if top3 then
+		noStroke(tl) -- (ink text in an ink outline read as a black block)
+	end
 	local nm = Theme.label(b, PC.Species[pet.s].name, { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.new(0, 5, 1, -86), TextColor3 = P.ink })
 	noStroke(nm)
 	local lines = PM.describe(PM.buffs(pet))

@@ -9,6 +9,6 @@
     "coin_jar": { "name": "Cash Jar", "description": "45 minutes of your income, right now.", "price": 149 },
     "coin_tub": { "name": "Cash Tub", "description": "3 hours of your income, right now.", "price": 399 },
     "squish_party": { "name": "Squish Party", "description": "2x cash for everyone in the server for 5 minutes. Stacks up to 30 minutes.", "price": 99 },
-    "egg_star": { "name": "Star Egg", "description": "Hatch a pet from the Star Egg: Epic 55%, Legendary 35%, Mythic 10%.", "price": 99 }
+    "egg_star": { "name": "Star Egg", "description": "Hatch one pet, always Epic or better, with a real shot at Mythic.", "price": 99 }
   }
 }
