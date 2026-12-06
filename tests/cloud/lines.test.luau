@@ -8,7 +8,7 @@ return function(t)
 	local SS = game:GetService("ServerStorage")
 	local Config = require(RS.Shared.Config)
 	local M = Config.Map
-	local KEYS = { "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
+	local KEYS = { "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "in1", "in2", "in3", "out1", "out2", "out3", "out4" }
 
 	t.test("each stage's line has its own shape, with turns", function()
 		local shapes = {}
@@ -68,7 +68,7 @@ return function(t)
 		end
 	end)
 
-	t.test("buildings come in four build steps and the yards are richly decorated", function()
+	t.test("buildings come in three build steps, with three furniture sets and four lawn decorations", function()
 		for k = 1, M.TerraceCount do
 			local stash = SS.Templates:FindFirstChild("Stage" .. k)
 			local bld = stash:FindFirstChild("building")
@@ -80,8 +80,8 @@ return function(t)
 					steps[s] = true
 				end
 			end
-			t.expect(steps[1] and steps[2] and steps[3] and steps[4], ("stage %d building steps"):format(k))
-			for _, key in { "decor1", "decor2" } do
+			t.expect(steps[1] and steps[2] and steps[3], ("stage %d building steps"):format(k))
+			for _, key in { "in1", "in2", "in3", "out1", "out2", "out3", "out4" } do
 				local d = stash:FindFirstChild(key)
 				local props = 0
 				for _, c in (d and d:GetChildren() or {}) do
@@ -89,7 +89,22 @@ return function(t)
 						props += 1
 					end
 				end
-				t.expect(props >= 10, ("stage %d %s has %d props"):format(k, key, props))
+				t.expect(props >= 1, ("stage %d %s has %d models"):format(k, key, props))
+			end
+		end
+	end)
+
+	t.test("lawn decorations stand on the lawn, never on the factory floor", function()
+		for k = 1, M.TerraceCount do
+			local stash = SS.Templates:FindFirstChild("Stage" .. k)
+			for g = 1, 4 do
+				for _, c in stash["out" .. g]:GetChildren() do
+					if c:IsA("Model") then
+						local p = c:GetPivot().Position
+						local onFloor = p.X > M.Field.x1 - 0.5 and p.Z > M.WalkwayZ - 0.5
+						t.expect(not onFloor, ("stage %d out%d: %s at (%.1f, %.1f) is on the floor"):format(k, g, c.Name, p.X, p.Z))
+					end
+				end
 			end
 		end
 	end)

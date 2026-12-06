@@ -198,14 +198,14 @@ function Machines.bench(B, parent, at, color)
 end
 
 ------------------------------------------------------------------ factory buildings
--- One per stage (art/models/_bld.py), open at the front so you see the workshop inside, in four
--- build steps (floor, walls, roof, inside: each a model with a Step attribute; Client/Buttons drops
+-- One per stage (art/models/_bld.py), open at the front so you see the workshop inside, in three
+-- build steps (floor, walls, roof: each a model with a Step attribute; Client/Buttons drops
 -- them in one after another). `at` is the front-centre on the yard floor; it runs uphill (+Z).
 function Machines.factory(B, parent, at, stage, accent, label)
 	local m = B.model(parent, "Building")
 	root(B, m, at)
 	local steps = {}
-	for step = 1, 4 do
+	for step = 1, 3 do
 		local a = Line.art(m, ("bld%d_%d"):format(stage, step), at, 1, accent)
 		a:SetAttribute("Step", step)
 		steps[step] = a

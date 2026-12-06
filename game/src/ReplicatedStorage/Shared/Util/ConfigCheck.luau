@@ -51,7 +51,7 @@ function ConfigCheck.run(Config: any): { string }
 	-- each line's upgraders stand on flat straight runs, clear of the turns and the squeezer, and no
 	-- button lands on a belt (the cloud lines test checks the same; here it fails the build early)
 	local M = Config.Map
-	local KEYS = { "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
+	local KEYS = { "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "in1", "in2", "in3", "out1", "out2", "out3", "out4" }
 	for k = 1, M.TerraceCount do
 		local l = M.line(k)
 		for tier = 1, 3 do

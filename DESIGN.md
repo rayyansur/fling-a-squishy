@@ -404,3 +404,14 @@ migration and no veteran gift (v1 was never public); the factory saves to a new 
    capped per belt. Checked by `validate.luau` every build.
 3. Physics/feel of throws and belts can only be proven in Studio playtests (no physics in the
    crash test).
+
+### Round 89 part 3 (Rayyan, 2026-12-06): every decoration its own buy, on the lawn
+- The building goes up in three steps (floor, walls, roof with its lights). Its furniture is three
+  separate buys after it (`in1..in3`, Config/Factory `inside` names): the centrepiece, a second
+  station, then the shelves and plants corner. Every stage furnishes differently (art `bld<k>_in<g>`).
+- Outside: four separate buys (`out1..out4`, `outside` names): the landmark tower with its golden
+  squishy, a grove of the stage's own plant with hopping squishies and butterflies, the stage's own
+  lamps, and one feature per stage (koi pond, hay bales, beach umbrella, zen garden, lollipop garden,
+  rainbow arch, glow mushrooms, satellite dish). The generic props shared by every stage are gone.
+- They all stand on the lawn corner behind the catch field, never on the factory floor or its rim.
+- Each decoration ×1.03 (7 per stage ≈ ×1.23, was 2 × 1.05). Old saves: decor1 → out1, decor2 → out2.

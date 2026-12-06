@@ -19,7 +19,7 @@ local GRASS, GRASS_D, PATH, ROCK, ROCK_D, CREAM, INK, WHITE, STEEL_L = "#5CC95A"
 
 -- the stepping-stone path from the street step to the thrower (yard-local x, z)
 local PATH_PTS = { { 0, 0.8 }, { 0, 4 }, { -21.5, 4 }, { -21.5, 14 } }
-local BUTTON_KEYS = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
+local BUTTON_KEYS = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "in1", "in2", "in3", "out1", "out2", "out3", "out4" }
 
 -- a hex colour mixed towards white by t (0..1)
 -- mix a colour toward another (t = 0 keeps a, 1 gives b)
@@ -63,12 +63,17 @@ local function freeGround(k)
 	local sqHalf = M.squeezerBase(Sq.Types[k].size, 5) / 2 + 5
 	local bx, bh = M.Lines[k].bx, M.BuildingHalf[k]
 	local spots = {}
-	for _, key in { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" } do
+	for _, key in BUTTON_KEYS do
 		table.insert(spots, M.buttonSpot(k, key))
 	end
 	local taken = {}
 	local function clear(x, z, r)
 		if math.abs(x) > 62 - r or z < 1 + r or z > 63 - r then
+			return false
+		end
+		-- lawn only: never on (or half on) the factory floor and its rim (Rayyan, round 89: "the
+		-- outside decorations sit on half grass half platform")
+		if x + r > M.Field.x1 - 0.5 and z + r > M.WalkwayZ - 0.5 then
 			return false
 		end
 		if x > M.Field.x0 - 1.5 - r and x < M.Field.x1 + 1.5 + r and z > M.Field.z0 - 1.5 - r and z < M.Field.z1 + 1.5 + r then
@@ -113,12 +118,13 @@ end
 -- where the statue stands on each stage's landmark (art/models/_lm.py TOP)
 local LM_TOP = { 13.0, 14.0, 15.5, 15.0, 14.5, 15.0, 16.0, 12.0 }
 
--- Decor is a few landmarks, not a scatter (critic round 4): the garden (decor1) is the stage's
--- landmark tower with its squishy on top as a statue, a fountain corner beside it with benches,
--- beds and flowers, butterflies and squishy mascots that hop about; the plaza (decor2) is a themed
--- gate over the yard's entrance with the stage's name, lamps along the walkway, a picnic spot,
--- a cart and crates by the building. Clients animate models with attribute Amb (Client/Ambient).
-decorate = function(B, k, tcf, garden, plaza, accent)
+-- The lawn decorations (round 89: each its own buy, all different per stage, all on grass): they
+-- share the yard's lawn corner behind the catch field. out1 the stage's landmark tower with its
+-- golden squishy on top, out2 a grove of the stage's own plant with its squishies hopping about
+-- (and butterflies), out3 the stage's own lamps round the corner, out4 the stage's feature (koi
+-- pond, hay bales, beach umbrella, zen garden, lollipops, rainbow arch, glow mushrooms,
+-- satellite dish). Clients animate models with attribute Amb (Client/Ambient).
+decorate = function(B, k, tcf, outs, accent)
 	local CF = B.CF
 	local clear, take = freeGround(k)
 	local seed = k * 7919
@@ -126,7 +132,7 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 		seed = (seed * 1103515245 + 12345) % 2147483648
 		return seed / 2147483648
 	end
-	-- candidate spots, nearest first to a wanted centre
+	-- the free spot nearest a wanted centre
 	local function spotNear(cx, cz, r, maxD)
 		local best, bd = nil, math.huge
 		for x = -61, 61, 1.5 do
@@ -147,9 +153,7 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 			return nil
 		end
 		opts = opts or {}
-		local colors = opts.colors or { Petal = PETALS[1 + math.floor(rnd() * #PETALS)] }
-		local big = string.find(name, "^d_plant") or name == "d_bush" or name == "d_rock" or name == "d_flowers"
-		local a = ctx_assets:place(parent, name, tcf * CF.new(s[1], opts.y or 0, s[2]) * CF.Angles(0, math.rad(yaw or rnd() * 360), 0), { collide = opts.collide ~= false and r > 1.2, colors = colors, scale = opts.scale or (if big then 1.4 else 1) })
+		local a = ctx_assets:place(parent, name, tcf * CF.new(s[1], opts.y or 0, s[2]) * CF.Angles(0, math.rad(yaw or rnd() * 360), 0), { collide = opts.collide ~= false and r > 1.2, colors = opts.colors or { Petal = PETALS[1 + math.floor(rnd() * #PETALS)] }, scale = opts.scale or 1 })
 		for _, p in a:GetDescendants() do
 			if p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Accent" then
 				p.Color = B.hex(accent)
@@ -159,74 +163,47 @@ decorate = function(B, k, tcf, garden, plaza, accent)
 	end
 	local sq = Sq.Types[k]
 	local gold = sq.subs[5]
-	------------------------------------------------------------ garden: landmark + fountain corner
-	-- big enough to read from the hill's foot (critic: "landmarks are tiny in the overview")
-	local LMS = 1.6
-	local lm = spotNear(-48, 52, 4.8 * LMS)
-	put(garden, "lm" .. k, lm, 4.8 * LMS, 0, { scale = LMS })
+	-- the lamps take the corner's four corners first, so the rest fits between them
+	local lampSpots = {}
+	for _, c in { { -60.5, 61 }, { -26.5, 61 }, { -60.5, 46 }, { -26.5, 46 } } do
+		table.insert(lampSpots, spotNear(c[1], c[2], 1.0, 6))
+	end
+	------------------------------------------------------------ out1: the landmark
+	local LMS = 1.6 -- big enough to read from the hill's foot
+	local lm = spotNear(-51, 53, 4.8 * LMS)
+	put(outs[1], "lm" .. k, lm, 4.8 * LMS, 0, { scale = LMS })
 	if lm then
-		-- the statue: the stage's squishy (its golden kind) standing on top
-		put(garden, "sq_" .. sq.id, { lm[1], lm[2] }, 0, 0, { y = LM_TOP[k] * LMS, scale = 2.2 * LMS, collide = false, colors = { Body = gold.color, Accent = gold.accent } })
-		for j = 1, 3 do
-			put(garden, "d_plant" .. k, spotNear(lm[1] + (j - 2) * 7, lm[2] + 9, 3.6, 12), 3.6)
-		end
-		for j = 1, 2 do
-			put(garden, "d_bush", spotNear(lm[1] + (j * 2 - 3) * 8, lm[2] - 5, 2.7, 10), 2.7)
-		end
+		put(outs[1], "sq_" .. sq.id, { lm[1], lm[2] }, 0, 0, { y = LM_TOP[k] * LMS, scale = 2.2 * LMS, collide = false, colors = { Body = gold.color, Accent = gold.accent } })
 	end
-	local fx, fz = -28, 52
-	local fountain = spotNear(fx, fz, 3.8, 14)
-	put(garden, "d_fountain", fountain, 3.8, 0)
-	if fountain then
-		fx, fz = fountain[1], fountain[2]
-		for _, sx in { -1, 1 } do
-			put(garden, "d_bench", spotNear(fx + sx * 6.5, fz, 2.2, 5), 2.2, sx * 90)
-			put(garden, "d_flowerbed", spotNear(fx + sx * 4, fz - 5.5, 3.3, 6), 3.3, 0)
-		end
-		for j = 1, 5 do
-			local a = j * 1.25
-			put(garden, "d_flowers", spotNear(fx + math.cos(a) * 7, fz + math.sin(a) * 6, 1.5, 6), 1.5)
-		end
-	end
-	for j = 1, 2 do
-		put(garden, "d_rock", spotNear(-58 + j * 6, 60, 2.7, 10), 2.7)
-	end
-	-- life: butterflies over the flowers, the stage's squishies hopping round the garden
+	------------------------------------------------------------ out4: the feature
+	put(outs[4], "d_feat" .. k, spotNear(-36, 52, 5.2), 5.2, 180 + rnd() * 30 - 15, { collide = true })
+	------------------------------------------------------------ out2: the grove + life
+	local grove = {}
 	for j = 1, 4 do
-		local a = put(garden, "d_butterfly", { fx + (j - 2.5) * 5, fz - 2 + (j % 2) * 4 }, 0, nil, { y = 2.5, collide = false })
+		local s = spotNear(-30 - (j % 2) * 6, 58 - (j - 1) * 3, 2.6, 16)
+		put(outs[2], "d_plant" .. k, s, 2.6, nil, { scale = 1.3 })
+		if s then
+			table.insert(grove, s)
+		end
+	end
+	local gx, gz = -36, 50
+	if #grove > 0 then
+		gx, gz = grove[1][1], grove[1][2]
+	end
+	for j = 1, 3 do
+		local a = put(outs[2], "d_butterfly", { gx + (j - 2) * 4, gz - 3 }, 0, nil, { y = 2.5, collide = false })
 		a:SetAttribute("Amb", "flutter")
 	end
 	for j = 1, 3 do
 		local sub = sq.subs[j]
-		local a = put(garden, "sq_" .. sq.id, { -46 + j * 6, 44 + (j % 2) * 3 }, 0, nil, { scale = math.max(0.8, sq.size / 2 * 0.9), collide = false, colors = { Body = sub.color, Accent = sub.accent } })
-		a:SetAttribute("Amb", "hop")
+		local a = put(outs[2], "sq_" .. sq.id, spotNear(-44 + j * 5, 44, 1.2, 10), 0, nil, { scale = math.max(0.8, sq.size / 2 * 0.9), collide = false, colors = { Body = sub.color, Accent = sub.accent } })
+		if a then
+			a:SetAttribute("Amb", "hop")
+		end
 	end
-	------------------------------------------------------------ plaza: the gate + the walkway
-	take(0, 1.2, 8)
-	put(plaza, "d_gate", { 0, 1.2 }, 8, 0, { collide = true })
-	local sign = B.part(plaza, { name = "GateSign", size = B.V3.new(9.2, 2.2, 0.1), cf = tcf * CF.new(0, 8.7, 1.2 - 0.85), color = "#FFFFFF", mat = "SmoothPlastic", cc = false })
-	B.surface(sign, "Front", {
-		name = "GateName",
-		ppu = 40,
-		labels = { { name = "Text", text = F.Stages[k].name, font = "FredokaOne", color = INK, pos = { 0.04, 0.1 }, size = { 0.92, 0.8 } } },
-	})
-	for _, sx in { -1, 1 } do
-		put(plaza, "d_lamp" .. k, spotNear(sx * 10.5, 2.5, 1.0, 4), 1.0, 0)
-		put(plaza, "d_planter", spotNear(sx * 13.5, 2.5, 1.7, 5), 1.7, 0)
-	end
-	for j = 1, 4 do
-		put(plaza, "d_lamp" .. k, spotNear(-20 + (j - 1) * 24, 16 + (j % 2) * 16, 1.0, 30), 1.0, 0)
-	end
-	put(plaza, "d_picnic", spotNear(30, 30, 2.6), 2.6, rnd() * 40 - 20)
-	local bx = M.Lines[k].bx
-	local bh = M.BuildingHalf[k]
-	put(plaza, "d_crates", spotNear(bx + bh + 4, M.BuildingZ + 4, 2.3), 2.3)
-	put(plaza, "d_barrels", spotNear(bx - bh - 3, M.BuildingZ - 4, 1.8), 1.8)
-	put(plaza, "d_cart", spotNear(40, 40, 2.6), 2.6)
-	for j = 1, 2 do
-		local sub = sq.subs[j + 2]
-		local a = put(plaza, "sq_" .. sq.id, { 20 + j * 8, 5.5 }, 0, nil, { scale = math.max(0.8, sq.size / 2 * 0.9), collide = false, colors = { Body = sub.color, Accent = sub.accent } })
-		a:SetAttribute("Amb", "hop")
+	------------------------------------------------------------ out3: the lamps
+	for _, s in lampSpots do
+		put(outs[3], "d_lamp" .. k, s, 1.0, 0)
 	end
 end
 
@@ -678,17 +655,26 @@ return function(B, ctx)
 			local up = Line.upgrader(B, stageStash, ucf, tier, accent, sc, width, ulift)
 			tagItem(up, "upg" .. tier)
 		end
-		-- building (open at the front, built in four steps)
-		local bld = Machines.factory(B, stageStash, lcf(M.Lines[k].bx, M.BuildingZ), k, accent, st.building)
+		-- building (open at the front, built in three steps: floor, walls, roof)
+		local bcf = lcf(M.Lines[k].bx, M.BuildingZ)
+		local bld = Machines.factory(B, stageStash, bcf, k, accent, st.building)
 		tagItem(bld, "building")
-		-- decor 1 (a garden) and decor 2 (a plaza): Blender props scattered on free ground
-		local garden = B.model(stageStash, "decor1")
-		tagItem(garden, "decor1")
-		garden.PrimaryPart = rootAt(garden, -11, 37)
-		local plaza = B.model(stageStash, "decor2")
-		tagItem(plaza, "decor2")
-		plaza.PrimaryPart = rootAt(plaza, 10, 2.2)
-		decorate(B, k, tcf, garden, plaza, accent)
+		-- its three furniture sets, each bought on its own once the house is up
+		for g = 1, 3 do
+			local fm = B.model(stageStash, "in" .. g)
+			tagItem(fm, "in" .. g)
+			fm.PrimaryPart = rootAt(fm, M.Lines[k].bx, M.BuildingZ)
+			Line.art(fm, ("bld%d_in%d"):format(k, g), bcf, 1, accent)
+		end
+		-- the four lawn decorations
+		local outs = {}
+		for g = 1, 4 do
+			local om = B.model(stageStash, "out" .. g)
+			tagItem(om, "out" .. g)
+			om.PrimaryPart = rootAt(om, -44, 52)
+			outs[g] = om
+		end
+		decorate(B, k, tcf, outs, accent)
 	end
 
 	-- one buy button: a white rim, a bright pad in the item's colour (the server sets it) and a
