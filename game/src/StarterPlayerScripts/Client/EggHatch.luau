@@ -265,20 +265,24 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 		local x0 = ({ 0.5, 0.36, 0.64, 0.45, 0.58 })[(n - 1) % 5 + 1]
 		local y0 = ({ 0.3, 0.42, 0.38, 0.55, 0.5 })[(n - 1) % 5 + 1]
 		local x, y = x0 * 200, y0 * 260
-		for j = 1, 3 do
-			local len = 26 + math.random() * 18
+		for j = 1, 4 do
+			local len = 30 + math.random() * 22
 			local ang = math.rad((if j % 2 == 0 then 35 else -35) + (math.random() - 0.5) * 30 + (if n % 2 == 0 then 180 else 0))
 			-- (a GuiObject turns about its centre: place each stroke by its middle so they join)
 			local seg = Instance.new("Frame")
 			seg.AnchorPoint = Vector2.new(0.5, 0.5)
 			seg.Position = UDim2.fromOffset(x + math.cos(ang) * len / 2, y + math.sin(ang) * len / 2)
-			seg.Size = UDim2.fromOffset(0, 6)
+			seg.Size = UDim2.fromOffset(0, 9)
 			seg.Rotation = math.deg(ang)
 			seg.BackgroundColor3 = if drama >= 3 then tint:Lerp(P.white, 0.5) else P.ink
 			seg.BorderSizePixel = 0
 			seg.ZIndex = 5
 			seg.Parent = cracks
-			tween(seg, 0.08, { Size = UDim2.fromOffset(len + 3, 6) })
+			local edge = Instance.new("UIStroke")
+			edge.Color = P.ink
+			edge.Thickness = 2
+			edge.Parent = seg
+			tween(seg, 0.08, { Size = UDim2.fromOffset(len + 4, 9) })
 			x += math.cos(ang) * len
 			y += math.sin(ang) * len
 		end
@@ -645,10 +649,15 @@ local function signFor(stand: Model)
 			return
 		end
 		local stage = math.max(1, Attr.num(player, "Stages", 1))
-		price.Text = "$" .. Format.abbrev(PM.eggPrice(stage, egg))
+		local cost = PM.eggPrice(stage, egg)
+		-- (critic: "$16.8T" means nothing next to a huge balance) also say it in minutes of income
+		local inc = Attr.num(player, "Income", 0)
+		local mins = if inc > 0 then math.max(1, math.ceil(cost / inc / 60)) else nil
+		price.Text = "$" .. Format.abbrev(cost) .. (if mins then (if mins < 120 then "  ·  " .. mins .. " min" else "  ·  " .. math.floor(mins / 60) .. " h") else "")
 	end
 	refresh()
 	player:GetAttributeChangedSignal("Stages"):Connect(refresh)
+	player:GetAttributeChangedSignal("Income"):Connect(refresh)
 	bb.Parent = stand
 end
 

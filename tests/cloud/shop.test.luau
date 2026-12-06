@@ -15,7 +15,11 @@ return function(t)
 		t.expect(#products >= 2 and #products <= 4, "products " .. #products)
 		for _, p in products do
 			local key = p.key or p
-			t.expect(Mo.CashPacks[key] ~= nil or key == "squish_party", "no grant for " .. tostring(key))
+			local egg = false
+			for _, e in Config.Pets.Eggs do
+				egg = egg or e.product == key
+			end
+			t.expect(Mo.CashPacks[key] ~= nil or key == "squish_party" or egg, "no grant for " .. tostring(key))
 		end
 	end)
 
