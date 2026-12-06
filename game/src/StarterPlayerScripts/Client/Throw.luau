@@ -248,6 +248,69 @@ local function releaseBand(fired: boolean)
 	end)
 end
 
+------------------------------------------------------------------ throw animation
+-- the avatar pulls the band back while you charge, holds at full draw, and follows through on
+-- release (critic: "no wind-up or thrower motion"). Kit.Anims.throw is "" until CI uploads it.
+local animsMod = ReplicatedStorage.Kit:FindFirstChild("Anims")
+local Anims: { [string]: string } = if animsMod then require(animsMod :: ModuleScript) :: any else {}
+local PULL_AT = 0.95 -- seconds into the clip: full draw, held while charging
+local throwTrack: AnimationTrack? = nil
+local trackChar: Model? = nil
+
+local function getThrowTrack(): AnimationTrack?
+	local id = Anims.throw
+	local char = player.Character
+	if not id or id == "" or not char then
+		return nil
+	end
+	if trackChar == char and throwTrack then
+		return throwTrack
+	end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	local animator = hum and hum:FindFirstChildOfClass("Animator")
+	if not animator then
+		return nil
+	end
+	local a = Instance.new("Animation")
+	a.AnimationId = id
+	local tr = animator:LoadAnimation(a)
+	tr.Priority = Enum.AnimationPriority.Action
+	tr.Looped = false
+	throwTrack, trackChar = tr, char
+	return tr
+end
+
+local function pullBack()
+	local tr = getThrowTrack()
+	if not tr then
+		return
+	end
+	tr:Play(0.12, 1, 1)
+	task.spawn(function()
+		while charging and tr.IsPlaying and tr.TimePosition < PULL_AT do
+			task.wait()
+		end
+		if charging and tr.IsPlaying then
+			tr:AdjustSpeed(0) -- hold at full draw
+		end
+	end)
+end
+
+local function letGo(thrown: boolean)
+	local tr = throwTrack
+	if not tr or not tr.IsPlaying then
+		return
+	end
+	if thrown then
+		if tr.TimePosition < PULL_AT * 0.6 then
+			tr.TimePosition = PULL_AT * 0.6
+		end
+		tr:AdjustSpeed(1.5) -- snap through the release and follow-through
+	else
+		tr:Stop(0.2)
+	end
+end
+
 local function beginCharge()
 	if charging or not atStage or os.clock() < cooldownUntil then
 		return
@@ -285,6 +348,7 @@ local function beginCharge()
 	ar.Material = Enum.Material.Neon
 	ar.Transparency = 0.4
 	Sound.play("whoosh", 0.9, 4, 0.2, 0.35)
+	pullBack()
 end
 
 local throwsMade = 0 -- the "Hold to throw!" hint retires after a few throws (critic: it sat there forever)
@@ -302,6 +366,7 @@ local function endCharge(cancelled: boolean)
 	local hold = os.clock() - chargeT0
 	local stage = atStage
 	releaseBand(not cancelled and stage ~= nil and tierOf(hold) > 0)
+	letGo(not cancelled and stage ~= nil and tierOf(hold) > 0)
 	if aimRing then
 		aimRing:Destroy()
 		aimRing = nil
