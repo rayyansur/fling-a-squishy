@@ -177,7 +177,7 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	-- solid and tinted in the throw's colour (critic: a pale see-through bubble was easy to miss)
 	-- solid and saturated in flight (critic R68: "a pale, thin wireframe dome, hard to see"); it
 	-- clears once it lands so the catch shows
-	dome.Transparency = 0.18
+	dome.Transparency = 0 -- fully solid in flight (critic R85: still "a translucent wireframe dome")
 	dome.Color = color:Lerp(Color3.new(1, 1, 1), 0.12)
 	dome.Material = Enum.Material.SmoothPlastic
 	local mesh = Instance.new("SpecialMesh")
