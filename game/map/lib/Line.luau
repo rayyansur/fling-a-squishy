@@ -14,7 +14,7 @@
 --         about the Pivot part's Z axis) | "jaw" (JawDir parts slide Travel studs); Cycle = s
 local Line = {}
 
-local STEEL, STEEL_L, STEEL_D, INK, WHITE, CREAM = "#5E6F94", "#A9BAD6", "#46557A", "#2B1B4A", "#FFFFFF", "#FFF1DA"
+local STEEL, STEEL_L, STEEL_D, INK, WHITE, CREAM = "#8A8C90", "#D2D4D8", "#616368", "#2B1B4A", "#FFFFFF", "#FFF1DA"
 local LEMON, WOOD, WOOD_D, GLASS = "#FFD23F", "#D9A066", "#B56F4E", "#BFE8FF"
 
 local BELT_TOP = 2.35
@@ -117,6 +117,10 @@ function Line.setAssets(a)
 	Assets = a
 end
 
+-- machine steel, greyed: the place's ColorCorrection (+0.25 saturation) turned the DESIGN slate
+-- steel (#5E6F94) royal blue, so machines read "blue and pink, not steel" (critics R61, R68, R72)
+local MACHINE_STEEL = { Steel = "#8A8C90", SteelLight = "#D2D4D8", SteelDark = "#616368" }
+
 -- place a model; paint every mesh whose name starts with "Accent" the stage colour
 local function art(m, name, cf, scale, accent, attrs)
 	local a = Assets:place(m, name, cf, { scale = scale, collide = true })
@@ -124,6 +128,8 @@ local function art(m, name, cf, scale, accent, attrs)
 		if p:IsA("BasePart") then
 			if accent and string.sub(p.Name, 1, 6) == "Accent" then
 				p.Color = Assets.B.hex(accent)
+			elseif MACHINE_STEEL[p.Name] then
+				p.Color = Assets.B.hex(MACHINE_STEEL[p.Name])
 			end
 			if attrs then
 				mark(p, attrs)
