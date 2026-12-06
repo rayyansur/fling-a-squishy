@@ -409,6 +409,9 @@ local function pumpCards()
 		return
 	end
 	cardBusy = true
+	-- world cards (the slingshot's upgrade card sits top-right in the throw view) step aside while
+	-- reveal cards slide in there (they overlapped)
+	Players.LocalPlayer:SetAttribute("RareCard", true)
 	task.spawn(function()
 		while #cardQueue > 0 do
 			local c = table.remove(cardQueue, 1) :: { string }
@@ -421,6 +424,7 @@ local function pumpCards()
 			showCard(c[1], tonumber(c[2]) or 1, c[3] == "1", c[4] == "1")
 		end
 		cardBusy = false
+		Players.LocalPlayer:SetAttribute("RareCard", nil)
 	end)
 end
 
