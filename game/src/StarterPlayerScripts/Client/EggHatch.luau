@@ -351,13 +351,13 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	local pm = SquishyModel.new(sub.id, 2.6)
 	local bcf = pm:GetBoundingBox()
 	local off = CFrame.new(0, 1.5, 0) * bcf:Inverse() * pm:GetPivot()
-	pm:PivotTo(off * CFrame.Angles(0, math.rad(180), 0))
+	pm:PivotTo(off * CFrame.Angles(0, math.rad(15), 0))
 	pm.Parent = vp
 	if m >= 2 then
 		for _, p in pm:GetDescendants() do
 			if p:IsA("BasePart") and p.Name == "Body" then
 				p.Reflectance = 0.3
-				p.Color = p.Color:Lerp(if m == 2 then P.lemon else P.pink, 0.35)
+				p.Color = p.Color:Lerp(if m == 2 then P.lemon else P.pink, 0.6)
 			end
 		end
 	end
@@ -367,7 +367,7 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	local petConn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - petT0
 		pm:ScaleTo(math.max(0.05, scaleV.Value))
-		pm:PivotTo(off * CFrame.new(0, math.sin(t * 3) * 0.12, 0) * CFrame.Angles(0, math.rad(180) + math.sin(t * 1.3) * 0.5, 0))
+		pm:PivotTo(off * CFrame.new(0, math.sin(t * 3) * 0.12, 0) * CFrame.Angles(0, math.sin(t * 1.3) * 0.5, 0))
 	end)
 	tween(scaleV, 0.5, { Value = 1 }, Enum.EasingStyle.Back)
 	-- its card

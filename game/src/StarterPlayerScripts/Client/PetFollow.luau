@@ -38,7 +38,7 @@ local function build(p: Player, packed: string)
 		for _, d in m:GetDescendants() do
 			if d:IsA("BasePart") and d.Name == "Body" then
 				if pet.m == 2 then
-					d.Color = d.Color:Lerp(Color3.fromHex("#FFD23F"), 0.45)
+					d.Color = d.Color:Lerp(Color3.fromHex("#FFD23F"), 0.6)
 					d.Reflectance = 0.3
 				end
 				table.insert(body, d)
@@ -104,7 +104,7 @@ function PetFollow.start()
 				end
 				x.pos = x.pos:Lerp(want, math.min(1, dt * 7))
 				local look = flat.LookVector
-				x.model:PivotTo(CFrame.lookAlong(x.pos, look) * CFrame.Angles(0, math.pi, 0))
+				x.model:PivotTo(CFrame.lookAlong(x.pos, look)) -- squishies face -Z
 				if x.pet.m == 3 then
 					local c = Color3.fromHSV((t * 0.3 + i * 0.2) % 1, 0.55, 1)
 					for _, b in x.body do

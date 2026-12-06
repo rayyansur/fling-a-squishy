@@ -100,12 +100,12 @@ local function petView(parent: Instance, pet: PM.Pet, size: Vector2, pos: UDim2)
 	vp.Ambient = Color3.fromRGB(200, 200, 200)
 	vp.Parent = parent
 	local m = SquishyModel.new(PM.sub(pet).id, 2)
-	m:PivotTo(CFrame.Angles(0, math.rad(200), 0))
+	m:PivotTo(CFrame.Angles(0, math.rad(20), 0)) -- squishies face -Z: towards the camera
 	if pet.m >= 2 then
 		for _, p in m:GetDescendants() do
 			if p:IsA("BasePart") and p.Name == "Body" then
 				p.Reflectance = 0.3
-				p.Color = p.Color:Lerp(if pet.m == 2 then P.lemon else P.pink, 0.35)
+				p.Color = p.Color:Lerp(if pet.m == 2 then P.lemon else P.pink, 0.6)
 			end
 		end
 	end
@@ -146,10 +146,10 @@ local function card(parent: Instance, e: Entry, count: number, order: number)
 	-- its tier, a badge in the corner
 	local tb = Theme.box(b, P.ink, 8, { Size = UDim2.fromOffset(44, 24), Position = UDim2.new(1, -50, 0, 36) })
 	Theme.label(tb, ({ "I", "II", "III" })[pet.t], { Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), TextColor3 = P.lemon })
-	local nm = Theme.label(b, PC.Species[pet.s].name, { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.new(0, 5, 1, -66), TextColor3 = P.ink })
+	local nm = Theme.label(b, PC.Species[pet.s].name, { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.new(0, 5, 1, -80), TextColor3 = P.ink })
 	noStroke(nm)
 	local lines = PM.describe(PM.buffs(pet))
-	local bl = Theme.label(b, lines[1] or "", { Size = UDim2.new(1, -10, 0, 18), Position = UDim2.new(0, 5, 1, -42), TextColor3 = Color3.fromHex("#2E9E3A") })
+	local bl = Theme.label(b, lines[1] or "", { Size = UDim2.new(1, -10, 0, 18), Position = UDim2.new(0, 5, 1, -56), TextColor3 = Color3.fromHex("#2E9E3A") })
 	noStroke(bl)
 	if #lines > 1 then
 		bl.Text ..= "  +" .. (#lines - 1) .. " more"
@@ -280,7 +280,7 @@ function PetsPanel.open()
 		g.LayoutOrder = 3
 		g.Parent = body
 		local gl = Instance.new("UIGridLayout")
-		gl.CellSize = UDim2.fromOffset(186, 196)
+		gl.CellSize = UDim2.fromOffset(186, 206)
 		gl.CellPadding = UDim2.fromOffset(12, 12)
 		gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		gl.SortOrder = Enum.SortOrder.LayoutOrder
