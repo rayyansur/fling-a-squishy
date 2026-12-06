@@ -208,8 +208,11 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	ring.CFrame = CFrame.new(to) * CFrame.Angles(0, 0, math.rad(-90))
 	placeBeads()
 	dome.Material = Enum.Material.SmoothPlastic
-	dome.CFrame = ring.CFrame * CFrame.new(-s * 0.5, 0, 0)
-	dome.Transparency = 0.55
+	-- landed, the sack shrinks and clears so the catch inside shows (critic R65: "the net is a
+	-- huge translucent dome that hides the catch")
+	dome.CFrame = ring.CFrame * CFrame.new(-s * 0.35, 0, 0)
+	dome.Transparency = 0.8
+	mesh.Scale = Vector3.new(0.8, 1.2, 1.2)
 	return m
 end
 
