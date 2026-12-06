@@ -204,6 +204,7 @@ local function strikeAmount(t: number, cyc: number): number
 	return 1 - (1 - (1 - u) * (1 - u))
 end
 
+local lastPunch = 0
 local function slam(v: StageView, value: number)
 	local i, k = v.plot, v.stage
 	local plate = platePos(i, k)
@@ -270,6 +271,20 @@ local function slam(v: StageView, value: number)
 			Fx.burst("goo", plate + Vector3.new(0, 1, 0), stageColor(k), 26)
 			-- from the plate (the press top is often above the top of the screen)
 			Fx.coinsToHud(plate + Vector3.new(0, 2, 0), 8)
+			-- a screen punch when you're watching your own press (critic, round 76: "no screen
+			-- punch at the squeeze"): a quick FOV kick, at most every 2.5 s, never over a throw
+			local cam = workspace.CurrentCamera
+			local me = Players.LocalPlayer
+			if (cam.CFrame.Position - plate).Magnitude < 50 and os.clock() - lastPunch > 2.5
+				and not me:GetAttribute("Throwing") and not me:GetAttribute("Charging") and cam.CameraType == Enum.CameraType.Custom then
+				lastPunch = os.clock()
+				local fov0 = cam.FieldOfView
+				local kick = TweenService:Create(cam, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = fov0 + 3 })
+				kick.Completed:Once(function()
+					TweenService:Create(cam, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = fov0 }):Play()
+				end)
+				kick:Play()
+			end
 		end
 	end
 end
