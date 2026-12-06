@@ -131,4 +131,42 @@ return function(t)
 		t.expect(stones >= 3, ("yard 1 has %d path strips"):format(stones))
 		t.expect(bowl, "yard 1 has no catch bowl")
 	end)
+	t.test("every squeezer tier stands on its yard (or on its own deck), never out over the bank or street", function()
+		local SS = game:GetService("ServerStorage")
+		local templates = SS:WaitForChild("Templates", 10)
+		local Mp = require(game:GetService("ReplicatedStorage").Shared.Config).Map
+		for k = 1, Mp.TerraceCount do
+			for tier = 1, 5 do
+				local m = templates["Stage" .. k]:FindFirstChild("sqz" .. tier)
+				t.expect(m, ("stage %d sqz%d template"):format(k, tier))
+				local decks = {}
+				for _, d in m:GetChildren() do
+					if d.Name == "Deck" then
+						table.insert(decks, d)
+					end
+				end
+				local function onDeck(pt)
+					for _, d in decks do
+						local rel = d.CFrame:PointToObjectSpace(Vector3.new(pt.X, d.Position.Y, pt.Z))
+						if math.abs(rel.X) <= d.Size.X / 2 + 0.6 and math.abs(rel.Z) <= d.Size.Z / 2 + 0.6 then
+							return true
+						end
+					end
+					return false
+				end
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") and p.Transparency < 1 and p.Name ~= "Footing" then
+						local h = p.Size / 2
+						for _, cx in { -1, 1 } do
+							for _, cz in { -1, 1 } do
+								local w = p.CFrame:PointToWorldSpace(Vector3.new(cx * h.X, 0, cz * h.Z))
+								local inYard = math.abs(w.X) <= Mp.HalfWidth + 0.5 and w.Z >= -0.5 and w.Z <= Mp.TerraceDepth + 0.5
+								t.expect(inYard or onDeck(w), ("stage %d sqz%d: %s hangs off the yard at (%.1f, %.1f)"):format(k, tier, p.Name, w.X, w.Z))
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
 end

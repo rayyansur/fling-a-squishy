@@ -52,6 +52,25 @@ The v1 throw-valley design is archived in `docs/DESIGN_v1_throw_valley.md`. Inte
 - The upgrade card bug: the card waited for your first manual throw, and clicking it started a
   throw charge that hid it again. Both are gone with the throw.
 
+## Round 89 part 2 (Rayyan, 2026-12-06): machines
+> make all the final smashers/squishers look good, most of them are floating; make each belt carry
+> the squishies through clean, remove the circles on the turns; each upgrader needs to visually
+> change the squishies (like the sugar one for gummies should add sugar particles)
+
+- **Squeezers stand on the ground.** They sat at the yard's edge, with the tank, lamps or jaw out
+  over the bank or the street. Lines 3, 4, 7 and 8 now end further in, the crystal and galaxy
+  families are drawn smaller (`Map.SqueezerFit`), and anything still past the yard's flat ground
+  stands on a deck of the yard's floor over a sandstone footing down into the hill. A cloud test
+  checks every tier.
+- **Belt corners** are flat squares where two runs meet, with the inside rail stopping short and
+  the outside rail making an L. The spinning round turntables are gone.
+- **Upgraders change the squishy** (`Client/Coating`): each of the 24 has its own treatment (a tint,
+  a gloss, specks stuck all over it, or a light particle trail), and they stack. Dumpling: steamed
+  white + steam, sesame specks, gold glaze. Butter: churned cream, honey drip, toasted. Boba: tea
+  drips, syrup gloss, polished shine. Mochi: petals, kinako dust, lantern glow. Gummy: sugar
+  coat, sour bubbles, gloss. Cloud: rainbow, wisps, lightning sparks. Crystal: polish, glow,
+  prism. Galaxy: stardust specks, orbit sparkles, nebula pink. Only upgraders you own apply.
+
 ## Pitch
 Catch squishies, send them down the pipe and SQUISH them for cash. Build your squishy factory up
 the mountain, from Dumpling Dell to the Galaxy Summit.

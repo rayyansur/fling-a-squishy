@@ -22,6 +22,7 @@ local FM = require(ReplicatedStorage.Shared.Util.FactoryMath)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local SquishyModel = require(script.Parent.SquishyModel)
+local Coating = require(script.Parent.Coating)
 local Fx = require(script.Parent.Fx)
 local Sound = require(script.Parent.Sound)
 
@@ -47,7 +48,7 @@ local DRAW_DIST = 170 -- camera to terrace centre
 local MAX_VIS_FLOW = 4 -- squishies/s drawn per belt (faster flows pop bigger numbers)
 local DROP_T, HOP_T = 0.35, 0.4
 
-type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number, punch: number? }
+type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number, punch: number?, upgraded: number? }
 type Wild = { model: Model, pos: Vector3, target: Vector3, hopT: number, nextSqueak: number, gone: number?, boost: number? }
 type Anim = { part: BasePart, rest: CFrame, move: boolean, spin: number, orbit: number, jaw: number }
 type StageView = {
@@ -448,9 +449,13 @@ local function updateBelt(v: StageView)
 					break
 				end
 				it.passed = u2
-				it.punch = os.clock() -- it swells as the upgrader hits it, and stays bigger
 				local g = v.glows[u2]
 				if g then
+					-- only an upgrader you own changes it: it swells, stays bigger and wears that
+					-- upgrader's treatment (Client/Coating)
+					it.upgraded = (it.upgraded or 0) + 1
+					it.punch = os.clock()
+					Coating.apply(it.model, k, u2, size)
 					g.Transparency = 0.25
 					task.delay(0.15, function()
 						g.Transparency = 1
@@ -502,7 +507,7 @@ local function updateBelt(v: StageView)
 		local look = if flat.Magnitude > 0.01 then CFrame.lookAt(pos, pos + flat) else CFrame.new(pos)
 		-- each upgrader passed leaves it ~8% bigger, with a quick swell as it's hit (critic's 10-list
 		-- #5: squishies went through upgraders without visibly changing)
-		local grow = 1 + 0.08 * (it.passed or 0)
+		local grow = 1 + 0.08 * (it.upgraded or 0)
 		local pt = if it.punch then os.clock() - it.punch else 1
 		if pt < 0.25 then
 			grow += 0.22 * math.sin(pt / 0.25 * math.pi)
