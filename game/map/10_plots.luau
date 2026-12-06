@@ -383,7 +383,7 @@ return function(B, ctx)
 			-- a neutral mid-tone floor (pale glares; the stage colour fights the stage's machines), with
 			-- the stage colour only on the border round it
 			box(yard, "FloorRim", tcf, M.Field.x1 + 0.5, -0.4, M.WalkwayZ + 0.2, W - 0.5, 0.2, M.TerraceDepth - 0.5, st.color, "SmoothPlastic")
-			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, if k == #F.Stages then "#B9B4DE" else mix(FLOOR, st.color, 0.26), "WoodPlanks")
+			box(yard, "FactoryFloor", tcf, M.Field.x1 + 2.5, -0.4, M.WalkwayZ + 0.5, W - 2.5, 0.26, M.TerraceDepth - 2.5, if k == #F.Stages then "#B9B4DE" else mix(FLOOR, st.color, 0.1), "WoodPlanks") -- a light tint: at 0.26 the pink stages read salmon and fought their pink machines (critic)
 			-- the line's route painted on the floor (critic's 10-list #10 + "show what the first buys
 			-- build toward"): before the belt is bought it's a blueprint lane, after it outlines the
 			-- belt; START marks where squishies enter
