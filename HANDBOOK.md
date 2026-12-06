@@ -729,7 +729,11 @@ Never say something is fixed without seeing it fixed.
 - **Look at all four preview views** (`out/art/<name>.png`). Side and back come from −X; render
   +X too if something lives there. Small details hide inside bigger shapes.
 - **FBX axes:** Blender (x, y, z) → Roblox (−x, z, y). A model facing Blender +Y needs a 180°
-  spin when placed. Pivot = bottom-centre of the bounding box.
+  spin when placed. Pivot = bottom-centre of the bounding box. The manifest's `base` is in
+  Blender x, so `Assets:place` must negate its X: otherwise any model off-centre on X lands
+  2 × base.X sideways (parts float off their plinths, a hinge swings about the wrong end).
+  Numbers written for a model in "game x" (a pivot, a hinge) come out mirrored: place a model
+  that's symmetric across Z turned 180°, or negate the x.
 - Nothing below Z = 0, or the whole model sits too high once placed.
 - Blender's cylinder and cone put their **first vertex on +Y**: a 3- or 4-sided one (a prism
   roof, a square slab) comes out turned. Rotate parts about their own centre (build at the

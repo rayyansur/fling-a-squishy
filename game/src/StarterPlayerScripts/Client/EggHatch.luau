@@ -17,6 +17,7 @@ local Format = require(ReplicatedStorage.Shared.Util.Format)
 local PM = require(ReplicatedStorage.Shared.Util.PetMath)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 local Net = require(ReplicatedStorage.Kit.Net)
+local Products = require(ReplicatedStorage.Kit.Products)
 local Sound = require(script.Parent.Sound)
 local SquishyModel = require(script.Parent.SquishyModel)
 
@@ -191,7 +192,7 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 		f.Parent = root
 		table.insert(edges, f)
 	end
-	tween(dim, 0.5, { BackgroundTransparency = if drama >= 4 then 0.35 else 0.5 })
+	tween(dim, 0.5, { BackgroundTransparency = if drama >= 4 then 0.2 else 0.32 }) -- (round 90: darker, a proper scene)
 	for _, f in edges do
 		tween(f, 0.6, { BackgroundTransparency = 0 })
 	end
@@ -221,7 +222,7 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	vp.Name = "Egg"
 	vp.AnchorPoint = Vector2.new(0.5, 0.5)
 	vp.Position = UDim2.fromScale(0.5, -0.3)
-	vp.Size = UDim2.fromOffset(460, 460)
+	vp.Size = UDim2.fromOffset(540, 540)
 	vp.BackgroundTransparency = 1
 	vp.LightDirection = Vector3.new(-0.6, -1, -0.8)
 	vp.Ambient = Color3.fromRGB(190, 190, 200)
@@ -247,41 +248,109 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	tween(vp, 0.55, { Position = UDim2.fromScale(0.5, 0.45) }, Enum.EasingStyle.Bounce)
 	task.wait(0.7)
 
-	-- the shake: slow wobbles that grow, quicken, then a held shiver just before it breaks
+	-- the shake, in beats (Rayyan, round 90: "make the animation more dramatic"): a wobble, a
+	-- pause, a harder wobble, a pause... each beat cracks the shell a little more (dark zigzags
+	-- over the egg) with a pulse ring and a squeak a step higher; the last beat is a shiver that
+	-- builds while light leaks through the cracks, then a held breath
+	local cracks = Instance.new("Frame")
+	cracks.Name = "Cracks"
+	cracks.AnchorPoint = Vector2.new(0.5, 0.5)
+	cracks.Position = UDim2.fromScale(0.5, 0.45)
+	cracks.Size = UDim2.fromOffset(200, 260)
+	cracks.BackgroundTransparency = 1
+	cracks.ZIndex = 5
+	cracks.Parent = root
+	local function crackLine(n: number)
+		-- a zigzag of three short strokes from a point on the shell
+		local x0 = ({ 0.5, 0.36, 0.64, 0.45, 0.58 })[(n - 1) % 5 + 1]
+		local y0 = ({ 0.3, 0.42, 0.38, 0.55, 0.5 })[(n - 1) % 5 + 1]
+		local x, y = x0 * 200, y0 * 260
+		for j = 1, 3 do
+			local len = 26 + math.random() * 18
+			local ang = math.rad((if j % 2 == 0 then 35 else -35) + (math.random() - 0.5) * 30 + (if n % 2 == 0 then 180 else 0))
+			-- (a GuiObject turns about its centre: place each stroke by its middle so they join)
+			local seg = Instance.new("Frame")
+			seg.AnchorPoint = Vector2.new(0.5, 0.5)
+			seg.Position = UDim2.fromOffset(x + math.cos(ang) * len / 2, y + math.sin(ang) * len / 2)
+			seg.Size = UDim2.fromOffset(0, 6)
+			seg.Rotation = math.deg(ang)
+			seg.BackgroundColor3 = if drama >= 3 then tint:Lerp(P.white, 0.5) else P.ink
+			seg.BorderSizePixel = 0
+			seg.ZIndex = 5
+			seg.Parent = cracks
+			tween(seg, 0.08, { Size = UDim2.fromOffset(len + 3, 6) })
+			x += math.cos(ang) * len
+			y += math.sin(ang) * len
+		end
+	end
+	local beats = 3 + (if drama >= 4 then 1 else 0)
 	local shakeTime = 1.3 + drama * 0.45
-	local t0 = os.clock()
+	local beatLen = shakeTime / beats
 	local lastTick = 0
+	local t0 = os.clock()
+	local beat = 0
+	local camera = workspace.CurrentCamera
 	local conn = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
 		local u = math.clamp(t / shakeTime, 0, 1)
+		local b = math.min(beats, math.floor(t / beatLen) + 1)
+		local within = (t - (b - 1) * beatLen) / beatLen
+		-- wobble for the first 65% of each beat, then hold still (the last beat never rests)
+		local moving = b == beats or within < 0.65
 		local freq = 3 + 14 * u * u
-		local amp = math.rad(4 + (8 + drama * 2) * u * u)
+		local amp = if moving then math.rad(5 + (9 + drama * 2.5) * u * u) else 0
 		local a = math.sin(t * freq * math.pi) * amp
 		if whole then
-			whole:PivotTo(CFrame.new(0, 0, 0) * CFrame.Angles(0, 0, a) * CFrame.new(0, u * 0.15, 0))
+			whole:PivotTo(CFrame.Angles(0, 0, a) * CFrame.new(0, u * 0.2 + (if moving then 0 else 0.08), 0))
 		end
-		glow.BackgroundTransparency = 1 - 0.85 * u
-		glow.Size = UDim2.fromOffset(220 + 140 * u, 220 + 140 * u)
+		glow.BackgroundTransparency = 1 - 0.9 * u
+		glow.Size = UDim2.fromOffset(240 + 220 * u, 240 + 220 * u)
+		-- light leaking through the cracks on the last beat
+		if b == beats then
+			for _, bar in rayBars do
+				bar.BackgroundTransparency = 1 - 0.45 * within
+			end
+			rayHolder.Rotation = t * 15
+		end
+		if b ~= beat then
+			beat = b
+			if b > 1 then
+				crackLine(b - 1)
+				ring(root, tint, 380 + b * 90, 0.45)
+				Sound.play("pop", 0.7 + b * 0.12, 4, 0.05, 0.5)
+			end
+		end
 		local tick = math.floor(t * freq / 2)
-		if tick ~= lastTick then
+		if tick ~= lastTick and moving then
 			lastTick = tick
-			Sound.play("squeak", 0.8 + u * 0.7, 6, 0.05, 0.35 + u * 0.4)
+			Sound.play("squeak", 0.8 + u * 0.8, 6, 0.05, 0.35 + u * 0.45)
 		end
-		-- loud hatches shake the whole screen near the end
-		if drama >= 3 and u > 0.6 then
-			local k = (u - 0.6) / 0.4 * (2 + drama)
+		-- the screen shakes on every hatch near the end, harder for loud ones
+		if u > 0.55 then
+			local k = (u - 0.55) / 0.45 * (3 + drama * 1.5)
 			root.Position = UDim2.fromOffset((math.random() - 0.5) * k, (math.random() - 0.5) * k)
 		end
 	end)
 	task.wait(shakeTime)
 	conn:Disconnect()
+	crackLine(beats)
+	crackLine(beats + 1)
 	root.Position = UDim2.fromOffset(0, 0)
-	-- a held breath for the big ones
-	if drama >= 4 then
-		if whole then
-			whole:PivotTo(CFrame.new(0, 0.2, 0))
-		end
-		task.wait(0.35)
+	-- a held breath: the egg swells and goes still
+	if whole then
+		whole:PivotTo(CFrame.new(0, 0.25, 0))
+		whole:ScaleTo(1.08)
+	end
+	task.wait(if drama >= 4 then 0.55 else 0.3)
+	cracks:Destroy()
+	-- the world camera punches out on the crack (behind the overlay you feel it in the edges)
+	if camera then
+		local fov0 = camera.FieldOfView
+		local kick = TweenService:Create(camera, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = fov0 + 6 + drama })
+		kick.Completed:Once(function()
+			TweenService:Create(camera, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = fov0 }):Play()
+		end)
+		kick:Play()
 	end
 
 	-- crack!
@@ -304,6 +373,15 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	flash.Parent = root
 	tween(flash, 0.5 + drama * 0.08, { BackgroundTransparency = 1 })
 	Sound.play("pop", 0.9, 3, 0.1, 1)
+	-- a jolt on the crack
+	task.spawn(function()
+		for j = 1, 6 do
+			local k = (14 + drama * 4) * (1 - j / 7)
+			root.Position = UDim2.fromOffset((math.random() - 0.5) * k, (math.random() - 0.5) * k)
+			task.wait(0.03)
+		end
+		root.Position = UDim2.fromOffset(0, 0)
+	end)
 	Sound.play(if r >= 3 or m >= 2 then "rare" else "chime", 1, 2, 0.2, 0.9)
 	ring(root, tint, 700 + drama * 120, 0.6)
 	if drama >= 3 then
@@ -377,6 +455,66 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 		pm:PivotTo(off * CFrame.new(0, math.sin(t * 3) * 0.12, 0) * CFrame.Angles(0, math.sin(t * 1.3) * 0.5, 0))
 	end)
 	tween(scaleV, 0.5, { Value = 1 }, Enum.EasingStyle.Back)
+	-- Rare and up (or mutated): a dark silhouette first, a beat, then the colours flash in
+	if r >= 3 or m >= 2 then
+		local real: { [BasePart]: Color3 } = {}
+		for _, p in pm:GetDescendants() do
+			if p:IsA("BasePart") then
+				real[p] = p.Color
+				p.Color = Color3.fromRGB(20, 14, 34)
+			end
+		end
+		local q = Theme.label(root, "?", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromOffset(120, 110), TextColor3 = P.white, ZIndex = 6 })
+		task.wait(0.35 + math.min(drama, 6) * 0.08)
+		q:Destroy()
+		for p, c in real do
+			p.Color = c
+		end
+		local f2 = Instance.new("Frame")
+		f2.Size = UDim2.fromScale(1, 1)
+		f2.BackgroundColor3 = rc
+		f2.BackgroundTransparency = 0.3
+		f2.BorderSizePixel = 0
+		f2.ZIndex = 19
+		f2.Parent = root
+		tween(f2, 0.45, { BackgroundTransparency = 1 })
+		ring(root, rc, 1000, 0.6)
+		Sound.play("rare", 1.15, 2, 0.1, 1)
+		scaleV.Value = 1.25
+		tween(scaleV, 0.35, { Value = 1 }, Enum.EasingStyle.Back)
+	end
+	-- the rarity slams in big over the pet ("RAINBOW MYTHIC!")
+	do
+		local mutName0 = PC.Mutations[m].name
+		local big = Theme.label(root, string.upper((if mutName0 ~= "" then mutName0 .. " " else "") .. S.Rarities[r].name) .. "!", {
+			Name = "RarityTitle",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.15),
+			Size = UDim2.fromOffset(760, 90),
+			TextColor3 = if m == 3 then P.white else rc,
+			ZIndex = 8,
+		})
+		local bs = big:FindFirstChildOfClass("UIStroke")
+		if bs then
+			bs.Thickness = 6
+		end
+		if m == 3 then
+			local g = Instance.new("UIGradient")
+			g.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, P.coral),
+				ColorSequenceKeypoint.new(0.25, P.lemon),
+				ColorSequenceKeypoint.new(0.5, P.lime),
+				ColorSequenceKeypoint.new(0.75, P.sky),
+				ColorSequenceKeypoint.new(1, P.grape),
+			})
+			g.Parent = big
+		end
+		local us = Instance.new("UIScale")
+		us.Scale = 2.6
+		us.Parent = big
+		tween(us, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+		Sound.play("pop", 0.6, 3, 0.05, 0.9)
+	end
 	-- its card
 	local card = Theme.box(root, P.white, 22, {
 		Name = "PetCard",
@@ -460,9 +598,9 @@ local function signFor(stand: Model)
 	bb.Adornee = eggModel0 :: Instance
 	-- sized in studs so the three signs never overlap, however far you stand (UI is laid out for
 	-- 230 x 120 px: a UIScale-free fixed canvas via the sign's own pixels per stud)
-	bb.Size = UDim2.fromScale(6.2, 3.25)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 6.4, 0)
-	bb.MaxDistance = 70
+	bb.Size = UDim2.fromScale(8.4, 4.4)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 8.4, 0) -- (over the egg: its box centre + half its height + half the sign)
+	bb.MaxDistance = 110
 	bb.LightInfluence = 0
 	local canvas = Instance.new("Frame")
 	canvas.BackgroundTransparency = 1
@@ -500,6 +638,12 @@ local function signFor(stand: Model)
 		Theme.label(chip, pct .. "%", { Size = UDim2.new(1, -4, 1, -6), Position = UDim2.fromOffset(2, 3) })
 	end
 	local function refresh()
+		if e.product then
+			local item = Products.get("products", e.product)
+			price.Text = utf8.char(0xE002) .. " " .. tostring(if item then item.price else "?")
+			price.TextColor3 = P.lime
+			return
+		end
 		local stage = math.max(1, Attr.num(player, "Stages", 1))
 		price.Text = "$" .. Format.abbrev(PM.eggPrice(stage, egg))
 	end
@@ -524,16 +668,15 @@ function EggHatch.start()
 		local hud = require(script.Parent.Hud) :: any
 		hud.titleCard("MERGED!", PM.name({ id = 0, s = s, r = r, t = t, m = m }), Theme.Rarity[r])
 	end)
-	-- signs over every podium's eggs (all plots: any podium sells to you)
+	-- signs over the egg stands on the plaza (World > Hub > EggPodium)
 	task.spawn(function()
-		local plots = workspace:WaitForChild("Plots", 30)
-		if not plots then
-			return
-		end
 		for _ = 1, 20 do
-			for _, d in plots:GetDescendants() do
-				if d:IsA("Model") and d:GetAttribute("Egg") ~= nil then
-					signFor(d)
+			local pod = workspace:FindFirstChild("EggPodium", true)
+			if pod then
+				for _, d in pod:GetChildren() do
+					if d:IsA("Model") and d:GetAttribute("Egg") ~= nil then
+						signFor(d)
+					end
 				end
 			end
 			task.wait(3)

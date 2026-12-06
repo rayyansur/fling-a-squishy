@@ -25,12 +25,35 @@ function M.power(p: Pet): number
 	return P.RarityPower[p.r] * P.Tiers[p.t].power * P.Mutations[p.m].power
 end
 
--- what one pet adds, kind -> fraction (0.05 = +5%)
+-- a Tier III pet's special (Config/Pets Specials): its name and what it adds, kind -> fraction;
+-- nil below Tier III
+function M.special(p: Pet): ({ name: string, buffs: { [string]: number } })?
+	if p.t < #P.Tiers then
+		return nil
+	end
+	local sp = P.Specials[p.s]
+	local out: { [string]: number } = {}
+	out["line" .. p.s] = P.LineBoost[p.r] * P.Mutations[p.m].power
+	if sp.extra then
+		for kind, v in sp.extra do
+			out[kind] = (out[kind] or 0) + v
+		end
+	end
+	return { name = sp.name, buffs = out }
+end
+
+-- what one pet adds, kind -> fraction (0.05 = +5%), its Tier III special included
 function M.buffs(p: Pet): { [string]: number }
 	local out = {}
 	local pw = M.power(p)
 	for kind, share in P.Species[p.s].buffs do
 		out[kind] = P.Buffs[kind].base * share * pw
+	end
+	local sp = M.special(p)
+	if sp then
+		for kind, v in sp.buffs do
+			out[kind] = (out[kind] or 0) + v
+		end
 	end
 	return out
 end
@@ -120,6 +143,9 @@ end
 -- an egg's price: its place on the ramp of the furthest stage you've opened, so eggs keep pace
 function M.eggPrice(stage: number, egg: number): number
 	local e = P.Eggs[egg]
+	if e.product then
+		return 0 -- a Robux egg (its price is the product's)
+	end
 	local g = FM.gateUnits(stage)
 	local units = F.RampStart * (g / F.RampStart) ^ (e.p / F.Ramp)
 	return math.floor(FM.baseValue(stage) * units + 0.5)

@@ -83,6 +83,7 @@ function Factory.globalMult(player: Player, d: any, stage: number): number
 		mult *= F.SetBonus
 	end
 	mult *= 1 + Pets.buff(player, "cash")
+	mult *= 1 + Pets.buff(player, "line" .. stage) -- a Tier III pet's special: its own squishy pays more
 	local below = 0
 	local recs = stages(d)
 	for j = 1, stage - 1 do

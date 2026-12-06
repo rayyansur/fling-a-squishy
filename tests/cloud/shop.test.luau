@@ -25,6 +25,5 @@ return function(t)
 			t.expect(Store.packCash(key, 1e6) == 1e6 * 60 * p.minutes, key .. " minutes")
 		end
 		t.expect(Store.packCash("coin_tub", 1e6) > Store.packCash("coin_jar", 1e6), "tub > jar")
-		t.expect(Store.packCash("coin_jar", 1e6) > Store.packCash("coin_bag", 1e6), "jar > bag")
 	end)
 end

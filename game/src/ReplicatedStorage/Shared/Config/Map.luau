@@ -43,8 +43,11 @@ M.ThrowPoint = { -17, 20 } -- the thrower stands here, facing the field (-X)
 M.Hopper = { -9, 20 }
 M.BeltZ = 20 -- where every line starts: the hopper's chute
 M.SpawnLocal = { -17, 11 } -- where a player lands on their terrace 1
-M.EggPodium = { 38, 3.8 } -- the pet egg podium on yard 1 (centre of its stage), facing the walkway
-M.EggPodiumWidth = 21
+-- the pet eggs on the hub plaza (round 90): one stand per Config.Pets egg on a ring round the
+-- fountain, on the diagonals (clear of the avenue |z| < 11 and the middle plots' driveways |x| < 7);
+-- angles in degrees from +Z towards +X
+M.EggRingRadius = 29
+M.EggRingAngles = { 225, 135, 315, 45 }
 
 -- Each stage's factory line has its own shape (Rayyan: "they're all straight"): a route of
 -- belt runs from the hopper's chute to the squeezer, with turns, U-bends and raised bridges, the
@@ -197,9 +200,6 @@ local function buttonSpots(k: number): { [string]: { number } }
 		end
 		if math.abs(x - M.ThrowPoint[1]) < 6 and math.abs(z - M.ThrowPoint[2]) < 6 then
 			return false
-		end
-		if k == 1 and math.abs(x - M.EggPodium[1]) < M.EggPodiumWidth / 2 + 4 and z < M.EggPodium[2] + 9 then
-			return false -- keep the egg podium's front clear
 		end
 		for _, o in out do
 			if (o[1] - x) ^ 2 + (o[2] - z) ^ 2 < 8 ^ 2 then -- pads are 6.4 across

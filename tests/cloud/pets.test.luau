@@ -1,5 +1,6 @@
 --!nonstrict
--- Pets (round 89): eggs and their odds, names, buffs, merges, the podium on every plot.
+-- Pets (rounds 89-90): eggs and their odds, names, buffs, merges, Tier III specials, the Robux
+-- egg, the egg stands on the hub plaza.
 return function(t)
 	local RS = game:GetService("ReplicatedStorage")
 	local Config = require(RS.Shared.Config)
@@ -28,7 +29,9 @@ return function(t)
 		end
 		for i = 2, #PC.Eggs do
 			t.expect(avg(PC.Eggs[i]) > avg(PC.Eggs[i - 1]), "egg " .. i .. " rolls better than the one before")
-			t.expect(PM.eggPrice(1, i) > PM.eggPrice(1, i - 1), "egg " .. i .. " costs more")
+			if not PC.Eggs[i].product then
+				t.expect(PM.eggPrice(1, i) > PM.eggPrice(1, i - 1), "egg " .. i .. " costs more")
+			end
 		end
 		t.expect(PM.eggPrice(3, 1) > PM.eggPrice(2, 1), "eggs keep pace with your stage")
 		-- rolls follow the weights
@@ -76,7 +79,9 @@ return function(t)
 			end
 		end
 		for kind in PC.Buffs do
-			t.expect(kinds[kind], "some pet gives " .. kind)
+			if string.sub(kind, 1, 4) ~= "line" then
+				t.expect(kinds[kind], "some pet gives " .. kind)
+			end
 		end
 		-- totals are capped
 		local many = {}
@@ -98,20 +103,56 @@ return function(t)
 		t.expect(PM.drama(3, 6, 1) > PM.drama(3, 4, 1), "mythic louder")
 	end)
 
-	t.test("every plot has the egg podium with three eggs to hatch, and the hatch has its egg models", function()
-		local plots = workspace:FindFirstChild("Plots")
-		t.expect(plots and #plots:GetChildren() > 0, "plots")
-		for _, plot in plots:GetChildren() do
-			local pod = plot:FindFirstChild("EggPodium")
-			t.expect(pod, plot.Name .. " has an egg podium")
-			local prompts = 0
-			for _, d in pod:GetDescendants() do
-				if d:IsA("ProximityPrompt") and d.Name == "EggPrompt" then
-					prompts += 1
-					t.expect(PC.Eggs[d:GetAttribute("Egg")] ~= nil, "prompt names its egg")
-				end
+	t.test("round 90 nerf: three of the best pets stay near the 2x Cash pass; Tier I commons are small", function()
+		t.expect(PC.Buffs.cash.cap <= 1.5, "cash cap")
+		local c = PM.buffs({ id = 1, s = 1, r = 1, t = 1, m = 1 }).cash
+		t.expect(c > 0 and c < 0.05, "common Tier I dumpling under +5%: " .. c)
+		local top = PM.totals({ { id = 1, s = 1, r = 6, t = 3, m = 3 }, { id = 2, s = 1, r = 6, t = 3, m = 3 }, { id = 3, s = 1, r = 6, t = 3, m = 3 } })
+		t.expect(top.cash <= 1.5, "top cash capped")
+	end)
+
+	t.test("every Tier III pet has a special: its own squishy pays more (Cloud also walks faster)", function()
+		for s = 1, #PC.Species do
+			t.expect(PM.special({ id = 1, s = s, r = 1, t = 2, m = 1 }) == nil, "no special below Tier III")
+			local sp = PM.special({ id = 1, s = s, r = 1, t = 3, m = 1 })
+			t.expect(sp and sp.name ~= "" and (sp.buffs["line" .. s] or 0) > 0, "species " .. s .. " Tier III boosts line " .. s)
+			t.expect((PM.buffs({ id = 1, s = s, r = 1, t = 3, m = 1 })["line" .. s] or 0) > 0, "buffs include the special")
+			local hi = PM.special({ id = 1, s = s, r = 6, t = 3, m = 3 })
+			t.expect(hi.buffs["line" .. s] > sp.buffs["line" .. s], "rarer + mutated special is stronger")
+		end
+		t.expect((PM.special({ id = 1, s = 6, r = 1, t = 3, m = 1 }) :: any).buffs.walk > 0, "Cloud Step adds walk speed")
+		t.expect(#PM.describe(PM.buffs({ id = 1, s = 1, r = 1, t = 3, m = 1 })) >= 2, "special shows in the buff lines")
+	end)
+
+	t.test("the Star Egg is a Robux product with Epic-or-better odds", function()
+		local star
+		for _, e in PC.Eggs do
+			if e.product then
+				star = e
 			end
-			t.expect(prompts == #PC.Eggs, plot.Name .. " podium prompts: " .. prompts)
+		end
+		t.expect(star ~= nil, "a Robux egg")
+		local Products = require(RS.Kit.Products)
+		t.expect(Products.get("products", star.product) ~= nil, "declared in monetization.json")
+		t.expect(star.weights[1] == 0 and star.weights[2] == 0 and star.weights[3] == 0 and star.weights[6] > 0, "Epic or better, Mythic possible")
+	end)
+
+	t.test("the egg stands sit on the hub plaza (not on plots), one per egg, and the hatch has its egg models", function()
+		local pod = workspace:FindFirstChild("World") and workspace.World:FindFirstChild("Hub") and workspace.World.Hub:FindFirstChild("EggPodium")
+		t.expect(pod, "World.Hub.EggPodium")
+		local prompts = 0
+		for _, d in pod:GetDescendants() do
+			if d:IsA("ProximityPrompt") and d.Name == "EggPrompt" then
+				prompts += 1
+				t.expect(PC.Eggs[d:GetAttribute("Egg")] ~= nil, "prompt names its egg")
+				local pos = (d.Parent :: BasePart).Position
+				t.expect(Vector3.new(pos.X, 0, pos.Z).Magnitude < Config.Map.HubRadius, "inside the plaza")
+				t.expect(math.abs(pos.Z) > Config.Map.AvenueHalfWidth, "off the avenue")
+			end
+		end
+		t.expect(prompts == #PC.Eggs, "stand prompts: " .. prompts)
+		for _, plot in workspace:FindFirstChild("Plots"):GetChildren() do
+			t.expect(plot:FindFirstChild("EggPodium") == nil, plot.Name .. " has no podium of its own")
 		end
 		local eggs = RS:FindFirstChild("PetEggs")
 		for _, n in { "pet_egg", "pet_egg_top", "pet_egg_bot" } do

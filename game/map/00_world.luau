@@ -53,6 +53,33 @@ return function(B, ctx)
 		name = "Spray", color = "#BFE8FF", size0 = 0.4, size1 = 1.2, rate = 10, speed0 = 6, speed1 = 9, spread = 25, accel = -14, life0 = 0.8, life1 = 1.2, alpha = 0.4,
 	})
 
+	-- the pet eggs (Rayyan, round 90: "eggs should be in the middle not per player, and add a
+	-- robux one"): four eggs round the fountain on the diagonals, clear of the avenue and the
+	-- driveways, each on its own round stage with a held prompt (Server/Pets) and its price and
+	-- odds floating over it (Client/EggHatch). Cheapest by the spawn, the Robux egg opposite.
+	do
+		local pod = B.model(hub, "EggPodium")
+		local R = M.EggRingRadius
+		for i, e in Config.Pets.Eggs do
+			local a = math.rad(M.EggRingAngles[i])
+			local x, z = math.sin(a) * R, math.cos(a) * R
+			-- face the fountain: the stand's front (-Z) looks at the middle
+			local ccf = CF.lookAt(B.V3.new(x, 0.2, z), B.V3.new(0, 0.2, 0))
+			local stand = B.model(pod, "Egg" .. i)
+			stand:SetAttribute("Egg", i)
+			B.vcyl(stand, "Stage", x, 0.65, z, 15, 0.9, "#FFE3F0", "SmoothPlastic")
+			B.vcyl(stand, "StageTrim", x, 0.5, z, 16.4, 0.6, e.accent, "SmoothPlastic")
+			local top = ccf * CF.new(0, 0.9, 0) -- the stage's top
+			local ped = ctx.Assets:place(stand, "egg_pedestal", top, { scale = 1.8, colors = { Accent = e.accent } })
+			ped.Name = "Pedestal"
+			local eg = ctx.Assets:place(stand, "pet_egg", top * CF.new(0, 3.25 * 1.8, 0) * CF.Angles(0, math.rad(20), 0), { scale = 3.4, collide = false, colors = { Shell = e.color, Spot = e.accent } })
+			eg.Name = "Egg"
+			local anchor = B.part(stand, { name = "PromptAnchor", size = V3.new(1, 1, 1), cf = top * CF.new(0, 4, -4.5), t = 1, cc = false, cq = false, ct = false })
+			local pp = B.prompt(anchor, { name = "EggPrompt", action = if e.product then "Buy" else "Hatch", object = e.name, hold = 0.5, dist = 11 })
+			pp:SetAttribute("Egg", i)
+		end
+	end
+
 	-- spawn (players are sent to their own plot once their save loads)
 	local spawn = B.I.new("SpawnLocation")
 	spawn.Name = "Spawn"

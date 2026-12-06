@@ -1,6 +1,6 @@
 --!strict
--- Pets (Rayyan, round 89; Config/Pets, Util/PetMath): buy an egg at the podium by your base (its
--- held prompt), the server rolls rarity, species and mutation and tells the client, which plays
+-- Pets (Rayyan, round 89; Config/Pets, Util/PetMath): buy an egg on the plaza in the middle of the
+-- avenue (its held prompt; the Star Egg's prompt opens a Robux purchase), the server rolls rarity, species and mutation and tells the client, which plays
 -- the hatch. Equip three, merge three of the same into the next tier, delete the ones you don't
 -- want. The equipped pets' buffs feed the factory (Factory reads Pets.buff) and your walk speed.
 --
@@ -19,6 +19,7 @@ local PM = require(ReplicatedStorage.Shared.Util.PetMath)
 local Data = require(ServerScriptService.Kit.Data)
 local Net = require(ReplicatedStorage.Kit.Net)
 local Analytics = require(script.Parent.Analytics)
+local Shop = require(ServerScriptService.Kit.Shop)
 
 local P = Config.Pets
 
@@ -92,12 +93,32 @@ local function addPet(data: any, s: number, r: number, t: number, m: number): an
 	return p
 end
 
+-- roll egg `egg` (or the forced Studio roll) and add the pet to `data` (inside a save write)
+local function hatchInto(player: Player, data: any, egg: number): any
+	local forced = Pets.forceRoll[player]
+	Pets.forceRoll[player] = nil
+	local r, s, m = PM.roll(egg, rng:NextNumber(), rng:NextNumber(), rng:NextNumber())
+	if forced then
+		r, s, m = forced[1], forced[2], forced[3]
+	end
+	data.hatched = (data.hatched or 0) + 1
+	local pet = addPet(data, s, r, 1, m)
+	-- fill an empty slot with it straight away
+	if #data.equipped < P.EquipSlots then
+		table.insert(data.equipped, pet.id)
+	end
+	return pet
+end
+
 -- buy and hatch egg `egg` (1..#Eggs); the furthest stage you've opened sets the price
 function Pets.buyEgg(player: Player, egg: number): (boolean, string)
 	local e = P.Eggs[egg]
 	local d = Data.get(player)
 	if not e or not d then
 		return false, "bad"
+	end
+	if e.product then
+		return Pets.promptEgg(player, egg), "robux"
 	end
 	if lastEgg[player] and os.clock() - lastEgg[player] < EGG_COOLDOWN then
 		return false, "busy"
@@ -112,26 +133,24 @@ function Pets.buyEgg(player: Player, egg: number): (boolean, string)
 		return false, "broke"
 	end
 	lastEgg[player] = os.clock()
-	local forced = Pets.forceRoll[player]
-	Pets.forceRoll[player] = nil
-	local r, s, m = PM.roll(egg, rng:NextNumber(), rng:NextNumber(), rng:NextNumber())
-	if forced then
-		r, s, m = forced[1], forced[2], forced[3]
-	end
 	local pet
 	Data.update(player, function(data)
 		data.cash -= price
-		data.hatched = (data.hatched or 0) + 1
-		pet = addPet(data, s, r, 1, m)
-		-- fill an empty slot with it straight away
-		if #data.equipped < P.EquipSlots then
-			table.insert(data.equipped, pet.id)
-		end
+		pet = hatchInto(player, data, egg)
 	end)
 	Analytics.sink(player, price, d.cash, "egg_" .. e.key)
 	Pets.publish(player)
-	Net.fire(player, "PetHatched", egg, pet.id, s, r, m)
+	Net.fire(player, "PetHatched", egg, pet.id, pet.s, pet.r, pet.m)
 	return true, "ok"
+end
+
+-- the Robux egg: its prompt opens the purchase; the pet comes from the receipt (Pets.start)
+function Pets.promptEgg(player: Player, egg: number): boolean
+	local e = P.Eggs[egg]
+	if not e or not e.product then
+		return false
+	end
+	return Shop.prompt(player, e.product)
 end
 
 function Pets.equip(player: Player, id: number, on: boolean)
@@ -244,6 +263,30 @@ function Pets.start()
 		Pets.merge(player, id)
 	end)
 	Net.on("PetDelete", { args = { "int" }, rate = 6 }, Pets.delete)
+	-- Go to Eggs (the Pets panel): in front of the first egg stand on the plaza, facing it
+	Net.on("GoEggs", { args = {}, rate = 1 }, function(player)
+		local char = player.Character
+		if not char then
+			return
+		end
+		local M = Config.Map
+		local a = math.rad(M.EggRingAngles[1])
+		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
+		local at = dir * (M.EggRingRadius - 10) + Vector3.new(0, 4, 0)
+		char:PivotTo(CFrame.lookAt(at, at + dir))
+	end)
+	-- Robux eggs: the receipt hatches the pet (paid, so it goes in even past a full bag)
+	for i, e in P.Eggs do
+		if e.product then
+			Shop.onProduct(e.product, function(player, data)
+				local pet = hatchInto(player, data, i)
+				task.defer(function()
+					Pets.publish(player)
+					Net.fire(player, "PetHatched", i, pet.id, pet.s, pet.r, pet.m)
+				end)
+			end)
+		end
+	end
 	-- the podium's held prompts (map: EggPodium > Egg<i> > EggPrompt, attribute Egg)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt, player)
 		if prompt.Name ~= "EggPrompt" then
