@@ -259,7 +259,7 @@ local function slam(v: StageView, value: number)
 			local side = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zero
 			popAt = plate + side * (base * 0.55 + 2) + Vector3.new(0, base * 0.6 + 2, 0)
 		end
-		Fx.pop(popAt, "+$" .. Format.abbrev(v.popAcc), Theme.Palette.money, if mine then 2.6 else 0.7)
+		Fx.pop(popAt, "+$" .. Format.abbrev(if v.popAcc >= 10 then math.floor(v.popAcc + 0.5) else v.popAcc), Theme.Palette.money, if mine then 2.6 else 0.7) -- whole dollars from $10 ("+$63.8" read as clutter)
 		v.popAcc = 0
 		if mine then
 			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
