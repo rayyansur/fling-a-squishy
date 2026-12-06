@@ -153,13 +153,14 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	-- by the slingshot and ends up over the cash box at the screen's edge
 	local cam = workspace.CurrentCamera
 	local function refresh()
-		bb.Enabled = cam.CameraType ~= Enum.CameraType.Scriptable and not player:GetAttribute("Throwing") and not player:GetAttribute("Charging") and not player:GetAttribute("TitleCard") and (not isSling or player:GetAttribute("HasThrown") == true)
+		bb.Enabled = cam.CameraType ~= Enum.CameraType.Scriptable and not player:GetAttribute("Throwing") and not player:GetAttribute("Charging") and not player:GetAttribute("TitleCard") and not player:GetAttribute("RareCard") and (not isSling or player:GetAttribute("HasThrown") == true)
 	end
 	refresh()
 	player:GetAttributeChangedSignal("Throwing"):Connect(refresh)
 	player:GetAttributeChangedSignal("HasThrown"):Connect(refresh)
 	player:GetAttributeChangedSignal("TitleCard"):Connect(refresh)
 	player:GetAttributeChangedSignal("Charging"):Connect(refresh)
+	player:GetAttributeChangedSignal("RareCard"):Connect(refresh)
 	local camConn = cam:GetPropertyChangedSignal("CameraType"):Connect(refresh)
 	bb.Destroying:Once(function()
 		camConn:Disconnect()
