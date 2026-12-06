@@ -589,7 +589,7 @@ return function(B, ctx)
 		-- stage, scaled; PR 2 gives each stage its own)
 		local thr = Machines.throwerBase(B, startParent, lcf(M.ThrowPoint[1], M.ThrowPoint[2], 90), accent, sc)
 		tagItem(thr, "thrower")
-		local sling = ctx.Assets:place(thr, "slingshot", lcf(M.ThrowPoint[1], M.ThrowPoint[2], 90) * CF.new(0, 0.6, 0), { scale = math.min(sc, 1.8) * 1.5, collide = false })
+		local sling = ctx.Assets:place(thr, "slingshot", lcf(M.ThrowPoint[1], M.ThrowPoint[2], 90) * CF.new(0, 0.6, 0), { scale = math.min(sc, 1.8) * 1.9, collide = false }) -- (critic: "the thrower is thin next to the huge net"; was x1.5)
 		sling.Name = "Model"
 		-- the upgrade prompt (custom UI, held 0.5 s)
 		local promptPart = thr:FindFirstChild("BadgeAnchor")
