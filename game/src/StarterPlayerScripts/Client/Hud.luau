@@ -482,7 +482,7 @@ function Hud.start()
 		st.Parent = cashBox
 	end
 	local rate = Theme.label(cashBox, "$0/s", { Name = "Rate", Size = UDim2.new(1, -90, 0, 28), Position = UDim2.fromOffset(84, 60), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.white })
-	local shown = 0
+	local shown, shownInc = 0, 0
 	local function cashNow(): number
 		return Attr.num(player, "cash", 0)
 	end
@@ -498,7 +498,15 @@ function Hud.start()
 		if cash.Text ~= text then
 			cash.Text = text
 		end
-		local inc = Attr.num(player, "Income", 0)
+		-- the server's figure flips between the press's full speed (hopper stocked) and the feed
+		-- rate (hopper dry), so "$1.74K / sec" blinked to "$396 / sec"; show a ~4 s running average
+		local raw = Attr.num(player, "Income", 0)
+		if raw <= 0 or shownInc <= 0 then
+			shownInc = raw
+		else
+			shownInc += (raw - shownInc) * math.min(1, dt / 4)
+		end
+		local inc = if shownInc >= 10 then math.floor(shownInc + 0.5) else math.floor(shownInc * 10 + 0.5) / 10
 		-- no dead "$0 / sec" before the first machine runs (UI critic)
 		local r = if inc > 0 then "$" .. Format.abbrev(inc) .. " / sec" else "Throw to earn!"
 		if rate.Text ~= r then
@@ -583,7 +591,7 @@ function Hud.start()
 	local fc = Instance.new("UICorner")
 	fc.CornerRadius = UDim.new(0, 19)
 	fc.Parent = fill
-	fill.BackgroundTransparency = 0.25
+	fill.BackgroundTransparency = 0 -- solid (critic: the see-through lemon over the dark track read as muddy tan)
 	fill.Parent = track
 	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -32, 1, -14), Position = UDim2.fromOffset(16, 7), ZIndex = 2 })
 	task.spawn(function()
