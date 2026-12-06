@@ -203,11 +203,20 @@ function RoleLabels.start()
 		local busy = player:GetAttribute("Charging") == true or player:GetAttribute("Throwing") == true
 		local at = cam.CFrame.Position
 		local rects = hudRects()
+		-- nearest first; a label that would overlap one already drawn hides (seen down the line
+		-- from the side, HOPPER / BELT / UPGRADE stacked into one smear)
+		local order = {}
 		for p, label in signs do
-			local d = (p.Position - at).Magnitude
+			table.insert(order, { p = p, label = label, d = (p.Position - at).Magnitude })
+		end
+		table.sort(order, function(a, b)
+			return a.d < b.d
+		end)
+		local placed: { { Vector2 } } = {}
+		for _, e in order do
+			local p, label, d = e.p, e.label, e.d
 			local v, onScreen = cam:WorldToViewportPoint(p.Position)
 			local show = not busy and onScreen and d > NEAR and d < FAR
-			label.Visible = show
 			if show then
 				-- about a sign's size in the world, never a speck far off nor huge up close
 				local h = math.clamp(1900 / d, 30, 64) -- (bigger: the critic still missed the steps)
@@ -218,11 +227,23 @@ function RoleLabels.start()
 				local lo, hi = Vector2.new(v.X - w / 2, v.Y - h), Vector2.new(v.X + w / 2, v.Y)
 				for _, r in rects do
 					if lo.X < r[2].X and hi.X > r[1].X and lo.Y < r[2].Y and hi.Y > r[1].Y then
-						label.Visible = false
+						show = false
 						break
 					end
 				end
+				if show then
+					for _, r in placed do
+						if lo.X < r[2].X + 6 and hi.X > r[1].X - 6 and lo.Y < r[2].Y + 4 and hi.Y > r[1].Y - 4 then
+							show = false
+							break
+						end
+					end
+				end
+				if show then
+					table.insert(placed, { lo, hi })
+				end
 			end
+			label.Visible = show
 		end
 	end)
 	local idx = player:GetAttribute("PlotIndex")
