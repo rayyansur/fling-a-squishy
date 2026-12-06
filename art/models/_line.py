@@ -171,8 +171,8 @@ def _oval(a, b, t, n=4.0):
 
 def catch_mat(bpy, kit):
     """The catch field (origin = centre on the ground): a padded bowl 34 x 30 to throw into. A flat
-    quilted floor 27 x 23 with a bullseye and tufts, a soft bank rising to a fat striped inflatable
-    rim, gold corner balls and a banner across the back."""
+    floor 27 x 23 with a bullseye, a soft bank rising to a slim cream lip, four gold corner posts
+    and a banner across the back."""
     f = F(bpy, kit)
     N = 64
     A0, B0, FZ = 13.5, 11.5, 0.45  # the floor
@@ -199,30 +199,23 @@ def catch_mat(bpy, kit):
         a, b = 3 * i, 3 * ((i + 1) % N)
         fc += [(a, b, b + 1, a + 1), (a + 1, b + 1, b + 2, a + 2)]
     f.poly("Blush", v, fc, smooth=True)
-    # the rim: fat tube segments in alternating stripes
-    R = 0.95
+    # the rim: one slim cream lip (critic, round 85: the fat pink-and-white striped tube plus 30
+    # floor spots were the busiest thing on screen next to the slingshot)
+    R = 0.55
     seg = 16
     for k in range(seg):
         pts = []
         for j in range(6):
             t = 2 * math.pi * (k + j / 5) / seg
-            x, y = _oval(A1 + 0.5, B1 + 0.5, t)
-            pts.append((x, y, RZ + 0.15))
-        role = "Accent" if k % 2 == 0 else "White"
-        f.kit.tube(role, pts, R, f.m(role), res=2, steps=3)
+            x, y = _oval(A1 + 0.4, B1 + 0.4, t)
+            pts.append((x, y, RZ + 0.1))
+        f.kit.tube("White", pts, R, f.m("White"), res=2, steps=3)
+    # four gold corner posts
     for t in (math.pi / 4, 3 * math.pi / 4, 5 * math.pi / 4, 7 * math.pi / 4):
-        x, y = _oval(A1 + 0.5, B1 + 0.5, t)
-        f.ball("Gold", R * 1.25, x, y, RZ + 0.35, segs=14)
-    # tufts on the floor, leaving the middle for the bullseye
-    for i in range(6):
-        for j in range(5):
-            x = -A0 + 2.2 + (i + 0.5) * (2 * A0 - 4.4) / 6
-            y = -B0 + 2.2 + (j + 0.5) * (2 * B0 - 4.4) / 5
-            if abs(x) < 6.5 and abs(y) < 6.5:
-                continue
-            if (abs(x) / A0) ** 4 + (abs(y) / B0) ** 4 > 0.75:
-                continue
-            f.ball("Blush" if (i + j) % 2 == 0 else "Accent", 0.9, x, y, FZ, scale=(1.8, 1.8, 0.35), segs=12)
+        x, y = _oval(A1 + 0.4, B1 + 0.4, t)
+        f.cyl("Gold", 0.42, 1.2, x, y, RZ, sides=16)
+        f.ball("Gold", 0.75, x, y, RZ + 1.25, segs=14)
+    # the floor is plain: only the bullseye says "aim here"
     for r, role, z in ((5.6, "Accent", FZ), (4.1, "White", FZ + 0.08), (2.6, "Accent", FZ + 0.16), (1.2, "Gold", FZ + 0.24)):
         f.cyl(role, r, 0.12, 0, 0, z, sides=32, bevel=0)
     # the banner across the back, on striped poles standing behind the rim
