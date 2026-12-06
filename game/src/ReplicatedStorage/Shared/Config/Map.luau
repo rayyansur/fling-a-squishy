@@ -54,12 +54,12 @@ M.BuildingZ = 46
 M.Lines = {
 	{ pts = { { -3, 20, 0 }, { 18, 20, 0 }, { 18, 30, 0 }, { 48, 30, 0 } }, upg = { 9, 40, 50 }, bx = 26 }, -- a hook
 	{ pts = { { -3, 20, 0 }, { 46, 20, 0 }, { 46, 34, 0 }, { 8, 34, 0 } }, upg = { 14, 32, 78 }, bx = 22 }, -- a U-turn
-	{ pts = { { -3, 20, 0 }, { 12, 20, 0 }, { 12, 8, 0 }, { 36, 8, 0 }, { 36, 30, 0 }, { 55, 30, 0 } }, upg = { 7, 39, 62 }, bx = 30 }, -- a zig-zag
-	{ pts = { { -3, 20, 0 }, { 10, 20, 0 }, { 10, 33, 0 }, { 17, 33, 0 }, { 23, 33, 5 }, { 30, 33, 5 }, { 36, 33, 0 }, { 55, 33, 0 } }, upg = { 6, 19.5, 60 }, bx = 24 }, -- a hump bridge
+	{ pts = { { -3, 20, 0 }, { 12, 20, 0 }, { 12, 8, 0 }, { 36, 8, 0 }, { 36, 30, 0 }, { 51, 30, 0 } }, upg = { 7, 39, 62 }, bx = 30 }, -- a zig-zag
+	{ pts = { { -3, 20, 0 }, { 10, 20, 0 }, { 10, 33, 0 }, { 17, 33, 0 }, { 23, 33, 5 }, { 30, 33, 5 }, { 36, 33, 0 }, { 53, 33, 0 } }, upg = { 6, 19.5, 60 }, bx = 24 }, -- a hump bridge
 	{ pts = { { -3, 20, 0 }, { 4, 20, 0 }, { 4, 8, 0 }, { 52, 8, 0 }, { 52, 34, 0 }, { 19, 34, 0 } }, upg = { 31, 50, 108 }, bx = 30 }, -- a C round the yard
 	{ pts = { { -3, 20, 0 }, { 18, 20, 0 }, { 18, 37, 5 }, { 54, 37, 5 }, { 54, 16, 5 }, { 44, 16, 0 }, { 30, 16, 0 } }, upg = { 9, 56, 85 }, bx = 36 }, -- a raised loop
-	{ pts = { { -3, 20, 0 }, { 8, 20, 0 }, { 8, 36, 0 }, { 28, 36, 0 }, { 28, 12, 0 }, { 54, 12, 0 } }, upg = { 19, 37, 59 }, bx = 26 }, -- an N
-	{ pts = { { -3, 20, 0 }, { 22, 20, 0 }, { 22, 38, 0 }, { 50, 38, 0 }, { 50, 13, 0 } }, upg = { 11, 57, 82 }, bx = 24 }, -- a big sweep
+	{ pts = { { -3, 20, 0 }, { 8, 20, 0 }, { 8, 38, 0 }, { 28, 38, 0 }, { 28, 20, 0 }, { 50, 20, 0 } }, upg = { 20, 39, 58 }, bx = 26 }, -- an N
+	{ pts = { { -3, 20, 0 }, { 22, 20, 0 }, { 22, 38, 0 }, { 48, 38, 0 }, { 48, 18, 0 } }, upg = { 11, 52.3, 59.7 }, bx = 24 }, -- a big sweep
 }
 
 -- squishy size per stage (Config/Squishies; read lazily so this file stays plain numbers)
@@ -71,6 +71,11 @@ end
 function M.beltWidth(size: number): number
 	return size * 1.35 + 3.6 -- chunky (critic: machines read small against the yard)
 end
+
+-- per stage: shrinks the widest squeezer families so every tier (tank, chimneys and lamps
+-- included) stands on its own yard, never out over the bank or the street (Rayyan, round 89:
+-- "most of them are floating")
+M.SqueezerFit = { 1, 1, 0.85, 0.85, 1, 1, 0.65, 0.75 }
 
 function M.squeezerBase(size: number, tier: number): number
 	-- later stages are grander (bigger squishies, wider belts, and a stage bonus on top)
@@ -84,7 +89,7 @@ function M.squeezerBase(size: number, tier: number): number
 	-- 56 x 68 studs, half the yard, and the line read as one blue blob); the plate still holds the
 	-- biggest squishy with room to spare
 	local bonus = (1 + 0.04 * (math.min(k, 4) - 1)) * (1 - math.max(0, k - 4) * 0.0625)
-	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * bonus * 1.3
+	return (M.beltWidth(size) + 3) * math.min(1.25, 0.97 + tier * 0.06) * bonus * 1.3 * M.SqueezerFit[k]
 end
 
 export type Run = { ax: number, az: number, ay: number, bx: number, bz: number, by: number, len: number, s0: number, yaw: number }

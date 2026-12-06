@@ -643,6 +643,33 @@ return function(B, ctx)
 			local parent = if tier == 1 then startParent else stageStash
 			local sq = Line.squeezer(B, parent, sqCF, k, tier, accent, sc, size, M.squeezerBase(size, tier))
 			tagItem(sq, if tier == 1 then "sqz1" else "sqz" .. tier)
+			-- whatever reaches past the yard's floor (a tank, a lamp, a jaw) stands on a deck of the
+			-- same floor over a stone footing down into the hill, never out over the bank in mid-air
+			-- (Rayyan, round 89: "most of them are floating")
+			local x0, x1, z0, z1 = math.huge, -math.huge, math.huge, -math.huge
+			for _, p in sq:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					local h = p.Size / 2
+					for _, cx in { -1, 1 } do
+						for _, cz in { -1, 1 } do
+							local w = tcf:PointToObjectSpace(p.CFrame:PointToWorldSpace(V3.new(cx * h.X, 0, cz * h.Z)))
+							x0, x1, z0, z1 = math.min(x0, w.X), math.max(x1, w.X), math.min(z0, w.Z), math.max(z1, w.Z)
+						end
+					end
+				end
+			end
+			local FX1, FZ0, FZ1 = M.HalfWidth - 2.5, M.WalkwayZ + 0.5, M.TerraceDepth - 2.5
+			local decks = {}
+			if x1 > M.HalfWidth - 0.5 then -- past the yard's flat ground
+				table.insert(decks, { FX1 - 0.5, x1 + 1.2, math.max(z0 - 1.2, FZ0), math.min(z1 + 1.2, FZ1) })
+			end
+			if z0 < 0.5 then
+				table.insert(decks, { math.max(x0 - 1.2, M.Field.x1 + 2.5), math.min(x1 + 1.2, FX1), z0 - 1.2, FZ0 + 0.5 })
+			end
+			for _, d in decks do
+				box(sq, "Deck", tcf, d[1], -0.4, d[3], d[2], 0.3, d[4], mix(FLOOR, st.color, 0.1), "WoodPlanks")
+				box(sq, "Footing", tcf, d[1] + 0.3, -24, d[3] + 0.3, d[2] - 0.3, -0.4, d[4] - 0.3, "#FFC9A0", "Sandstone")
+			end
 		end
 		-- upgraders over straight runs
 		for tier = 1, 3 do

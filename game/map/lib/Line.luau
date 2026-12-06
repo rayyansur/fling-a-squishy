@@ -156,7 +156,7 @@ end
 
 ------------------------------------------------------------------ belt
 -- The belt along stage k's route (Map.line). `tcf` = the yard's CFrame. Each straight run is a
--- framed belt with round bumper rails; corners are round turntables (they spin); raised runs
+-- framed belt with round bumper rails; corners are flat squares with an L of rail; raised runs
 -- stand on round legs; chevrons ride the belt (clients move them).
 function Line.belt(B, parent, tcf, line, tier, accent)
 	local CF = B.CF
@@ -181,11 +181,30 @@ function Line.belt(B, parent, tcf, line, tier, accent)
 		local pitch = math.atan2(dy, len)
 		local L = math.sqrt(len * len + dy * dy)
 		local mid = frameAt((r.ax + bx) / 2, (r.ay + by) / 2, (r.az + bz) / 2, r.yaw, pitch)
-		-- a slim frame with round sides (no flat slab edges)
+		-- a slim frame with round sides (no flat slab edges). At a corner the inside rail stops
+		-- where the other run's belt begins and the outside rail runs on to the corner, so two runs
+		-- meet in a clean square with an L of rail round the outside (Rayyan, round 89: the round
+		-- turntables on the turns looked messy)
 		P(B, m, "Frame", mid, 0, 1.6, 0, L, 1.0, w + 0.2, STEEL)
+		local prev, nxt = line.runs[j - 1], if isLast then nil else line.runs[j + 1]
+		local function turnSign(a: number, b: number): number
+			local x = math.sin(b - a)
+			return if x > 0.01 then 1 elseif x < -0.01 then -1 else 0
+		end
+		local sEnd = if nxt then turnSign(r.yaw, nxt.yaw) else 0
+		local sStart = if prev then -turnSign(r.yaw, prev.yaw) else 0
 		for _, s in { -1, 1 } do
-			xcyl(B, m, "FrameSide", mid, 0, 1.6, s * (w / 2 + 0.1), 1.0, L, STEEL)
-			xcyl(B, m, "Rail", mid, 0, 2.6, s * (w / 2 + 0.35), 0.62, L, rail)
+			local a0, a1 = 0, L
+			if sStart ~= 0 then
+				a0 += if s == sStart then w / 2 + 0.35 else -(w / 2 + 0.35)
+			end
+			if sEnd ~= 0 then
+				a1 += if s == sEnd then -(w / 2 + 0.35) else w / 2 + 0.35
+			end
+			local len = math.max(0.2, a1 - a0)
+			local cx = (a0 + a1) / 2 - L / 2
+			xcyl(B, m, "FrameSide", mid, cx, 1.6, s * (w / 2 + 0.1), 1.0, len, STEEL)
+			xcyl(B, m, "Rail", mid, cx, 2.6, s * (w / 2 + 0.35), 0.62, len, rail)
 		end
 		P(B, m, "Surface", mid, 0, 2.2, 0, L, 0.3, w, surf)
 		-- legs: round feet on the floor, tall round posts under raised runs
@@ -211,14 +230,10 @@ function Line.belt(B, parent, tcf, line, tier, accent)
 			zcyl(B, m, "EndRoller", frameAt(bx, by, bz, r.yaw), 0, 1.95, 0, 1.6, w + 0.8, STEEL_L)
 		end
 		if not isLast then
-			local c = tcf * CF.new(r.bx, r.by, r.bz)
-			ycyl(B, m, "CornerFrame", c, 0, 1.6, 0, w + 1.6, 1.0, STEEL)
-			local tt = ycyl(B, m, "Turntable", c, 0, 2.23, 0, w + 0.3, 0.32, surf)
-			mark(tt, { Spin = 1.2 })
-			ycyl(B, m, "TurntableHub", c, 0, 2.4, 0, 1.4, 0.1, accent, ghost())
-			local bar = P(B, m, "TurntableBar", c, 0, 2.41, 0, 0.06, w * 0.85, 0.5, accent, nil, ghost({ rot = B.CF.Angles(0, 0, math.rad(90)) }))
-			mark(bar, { Spin = 1.2 })
-			ycyl(B, m, "CornerRim", c, 0, 2.5, 0, w + 1.7, 0.4, rail, ghost())
+			-- the corner: a square of belt (and frame) the two runs meet in
+			local c = frameAt(r.bx, r.by, r.bz, r.yaw)
+			P(B, m, "CornerFrame", c, 0, 1.6, 0, w + 0.2, 1.0, w + 0.2, STEEL)
+			P(B, m, "CornerSurface", c, 0, 2.2, 0, w, 0.3, w, surf)
 		end
 	end
 	local gap = ({ 8, 6.5, 5 })[tier]
