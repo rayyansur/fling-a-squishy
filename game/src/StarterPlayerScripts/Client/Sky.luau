@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Map = (require(ReplicatedStorage.Shared.Config) :: any).Map
+local SquishyModel = require(script.Parent.SquishyModel)
 
 local Sky = {}
 
@@ -141,6 +142,56 @@ local function stepBirds(t: number)
 	end
 end
 
+------------------------------------------------------------------ giant squishy balloons
+-- Two hot-air balloons whose envelope is a giant squishy (critic, round 81: "the hill overview is
+-- empty and sparse"). They circle slowly and high over your hill, big enough to read from any
+-- yard and from the overview.
+type Giant = { model: Model, basket: { Part }, offs: { CFrame }, ph: number, rx: number, rz: number, h: number, speed: number }
+local giants: { Giant } = {}
+local giantCentre = Vector3.zero
+local GIANT = 22 -- studs across the envelope (14 read as specks from the overview)
+
+local function makeGiant(i: number): Giant
+	-- round, faced, colourful species (a butter block read as a sponge from the side)
+	local m = SquishyModel.new(({ "dumpling_rainbow", "mochi_ube" })[i] or "dumpling_plain", GIANT)
+	m.Name = "GiantBalloon"
+	m.Parent = folder
+	local wood = Color3.fromHex("#C98A4B")
+	local rope = Color3.fromHex("#FFF1DA")
+	local basket, offs = {}, {}
+	local drop = GIANT * 0.42 + 6 -- basket top under the envelope's base
+	local b = part("Basket", Vector3.new(4, 3, 4), wood)
+	b.Material = Enum.Material.WoodPlanks
+	table.insert(basket, b)
+	table.insert(offs, CFrame.new(0, -drop - 1.5, 0))
+	local rim = part("BasketRim", Vector3.new(4.6, 0.5, 4.6), Color3.fromHex("#FF4FA3"))
+	table.insert(basket, rim)
+	table.insert(offs, CFrame.new(0, -drop, 0))
+	for _, c in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+		local top = Vector3.new(c[1] * GIANT * 0.22, -GIANT * 0.3, c[2] * GIANT * 0.22)
+		local bot = Vector3.new(c[1] * 1.9, -drop, c[2] * 1.9)
+		local len = (top - bot).Magnitude
+		local r = part("Rope", Vector3.new(0.18, 0.18, len), rope)
+		table.insert(basket, r)
+		table.insert(offs, CFrame.lookAt((top + bot) / 2, top))
+	end
+	return { model = m, basket = basket, offs = offs, ph = i * math.pi, rx = 62 + i * 10, rz = 38 + i * 8, h = 44 + i * 10, speed = 0.04 + i * 0.006 }
+end
+
+local function stepGiants(t: number)
+	for _, g in giants do
+		local a = t * g.speed + g.ph
+		local p = giantCentre + Vector3.new(math.cos(a) * g.rx, g.h + math.sin(t * 0.4 + g.ph) * 2.5, math.sin(a) * g.rz)
+		-- facing along its path, with a gentle sway
+		local tangent = Vector3.new(-math.sin(a) * g.rx, 0, math.cos(a) * g.rz).Unit
+		local cf = CFrame.lookAt(p, p + tangent) * CFrame.Angles(0, 0, math.sin(t * 0.7 + g.ph) * 0.05)
+		SquishyModel.place(g.model, cf, 1 + math.sin(t * 1.3 + g.ph) * 0.03)
+		for j, part_ in g.basket do
+			part_.CFrame = cf * g.offs[j]
+		end
+	end
+end
+
 ------------------------------------------------------------------ boot
 function Sky.start()
 	local player = Players.LocalPlayer
@@ -163,10 +214,18 @@ function Sky.start()
 	for k = 1, FLOCKS do
 		table.insert(flocks, makeFlock(k))
 	end
+	-- the giants circle the lower hill, over yards 1-3 where most play happens
+	local a, b = plotCF * Map.terraceLocal(1), plotCF * Map.terraceLocal(3)
+	local mid = (a.Position + b.Position) / 2
+	giantCentre = Vector3.new(mid.X, groundAt(0, (Map.yardZ(1) + Map.yardZ(3)) / 2).Y, mid.Z)
+	for i = 1, 2 do
+		table.insert(giants, makeGiant(i))
+	end
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()
 		stepBalloons(now)
 		stepBirds(now)
+		stepGiants(now)
 	end)
 end
 
