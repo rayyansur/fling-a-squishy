@@ -16,6 +16,7 @@ return {
 		squeezer = "#FF5C7A",
 		storage = "#FF8A3D",
 		building = "#7CF25A",
-		decor = "#FF4FA3",
+		inside = "#FF4FA3",
+		outside = "#FF4FA3",
 	},
 }

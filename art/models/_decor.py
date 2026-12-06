@@ -196,6 +196,120 @@ def moonrock(f):
     f.ball("Glow", 0.12, -1.2, 0.6, 1.9, segs=6)
 
 
+# ------------------------------------------------------------------ one themed feature per stage
+# (round 89: every stage's outside decor is its own; these sit on the yard's lawn corner)
+def koi_pond(f):  # Dumpling Dell
+    f.lathe("Stone", [(0, 0), (4.2, 0), (4.4, 0.3), (4.3, 0.8), (3.9, 0.9), (3.7, 0.35), (0, 0.35)], steps=32)
+    f.cyl("Water", 3.75, 0.2, 0, 0, 0.35, sides=32, bevel=0)
+    for i, (x, y, r) in enumerate(((-1.6, 0.8, 0.9), (1.2, -1.4, 0.7), (1.9, 1.3, 0.6))):
+        f.cyl("LeafLight", r, 0.06, x, y, 0.58, sides=14, bevel=0)
+        f.ball("Pink", 0.2, x + 0.2, y, 0.7, segs=8)
+    for x, y, a, role in ((0.3, 0.2, 30, "Orange"), (-0.9, -1.2, -50, "White"), (1.4, 0.0, 120, "Orange")):
+        with P.turned(f, x, y, a):
+            f.ball(role, 0.45, x, y, 0.5, scale=(1.6, 0.6, 0.4), segs=10)
+            f.cone(role, 0.3, 0.02, 0.5, x - 0.75, y, 0.5, sides=6)
+    for j in range(9):
+        a = j * 2 * math.pi / 9
+        f.ball("Stone", 0.55 + (j % 3) * 0.12, 4.4 * math.cos(a), 4.4 * math.sin(a), 0.4, scale=(1.2, 1, 0.7), segs=8)
+    for x, y in ((-3.2, 3.4), (3.6, -3.0)):
+        for i, h in enumerate((4.5, 3.6)):
+            f.cyl("LeafLight", 0.18, h, x + i * 0.5, y, 0, sides=8, bevel=0)
+            f.ball("Leaf", 0.45, x + i * 0.5 + 0.4, y, h - 0.4, scale=(1.5, 0.4, 0.3), segs=6)
+
+
+def hay_bales(f):  # Butter Bluffs
+    for x, y, zz, yaw in ((-1.4, 0, 0, 0), (1.4, 0.2, 0, 8), (0, 0.1, 1.6, -6)):
+        with P.turned(f, x, y, yaw):
+            f.box("Gold", 2.6, 1.7, 1.6, x, y, zz, bevel=0.3)
+            for sx in (-0.7, 0.7):
+                f.box("WoodDark", 0.12, 1.75, 1.65, x + sx, y, zz, bevel=0.03)
+    f.cyl("SteelLight", 0.55, 1.6, 3.6, -0.6, 0, sides=16)
+    f.cyl("SteelLight", 0.35, 0.5, 3.6, -0.6, 1.6, sides=14)
+    f.torus("Accent", 0.56, 0.06, 3.6, -0.6, 0.6, major=20, minor=6)
+    f.cyl("SteelLight", 0.45, 1.3, -3.3, 0.4, 0, sides=16)
+    f.cyl("SteelLight", 0.28, 0.4, -3.3, 0.4, 1.3, sides=14)
+    f.torus("Accent", 0.46, 0.05, -3.3, 0.4, 0.5, major=20, minor=6)
+
+
+def beach_umbrella(f):  # Boba Bay
+    f.cyl("White", 0.12, 5.2, 0, 0, 0, sides=10)
+    f.cone("Sky", 3.4, 0.2, 1.4, 0, 0, 4.4, sides=12)
+    for j in range(6):
+        a = j * 2 * math.pi / 6
+        f.ball("White", 0.35, 3.2 * math.cos(a), 3.2 * math.sin(a), 4.35, scale=(1, 1, 0.4), segs=8)
+    f.ball("Coral", 0.25, 0, 0, 5.85, segs=8)
+    for sx in (-1, 1):
+        with P.turned(f, sx * 2.2, -1.2, sx * 15):
+            f.box("Coral" if sx < 0 else "Gold", 1.3, 3.2, 0.15, sx * 2.2, -1.2, 0.6, bevel=0.05)
+            f.box("Coral" if sx < 0 else "Gold", 1.3, 1.4, 0.15, sx * 2.2, 0.6, 1.2, bevel=0.05, rot=(40, 0, 0))
+            for dy in (-2.4, 0.0):
+                f.cyl("White", 0.06, 0.6, sx * 2.2 - 0.55, -1.2 + dy + 0.8, 0, sides=5, bevel=0)
+                f.cyl("White", 0.06, 0.6, sx * 2.2 + 0.55, -1.2 + dy + 0.8, 0, sides=5, bevel=0)
+    P.cup(f, 0.4, -2.6, 0, "Pink")
+    f.ball("Water", 0.6, -0.6, -3.0, 0.4, segs=10)
+
+
+def zen_garden(f):  # Mochi Mountain
+    f.box("WoodDark", 8, 6, 0.5, 0, 0, 0, bevel=0.12)
+    f.box("Path", 7.4, 5.4, 0.1, 0, 0, 0.45, bevel=0)
+    for i in range(7):
+        f.box("Cream", 7.2, 0.08, 0.04, 0, -2.4 + i * 0.8, 0.56, bevel=0)
+    for x, y, r in ((-2, 0.6, 0.9), (1.6, -0.8, 0.7), (2.4, 1.4, 0.5)):
+        f.ball("Stone", r, x, y, 0.5 + r * 0.4, scale=(1.3, 1.1, 0.9), segs=10)
+        f.torus("Cream", r * 1.6, 0.05, x, y, 0.56, major=24, minor=4)
+    # a stone lantern at the corner
+    f.box("Stone", 0.9, 0.9, 0.3, -3.2, 2.2, 0.5, bevel=0.06)
+    f.cyl("Stone", 0.2, 1.6, -3.2, 2.2, 0.8, sides=8)
+    f.box("Stone", 1.0, 1.0, 0.8, -3.2, 2.2, 2.4, bevel=0.08)
+    f.box("Glow", 0.5, 1.02, 0.4, -3.2, 2.2, 2.6, bevel=0)
+    f.cone("Stone", 0.9, 0.1, 0.7, -3.2, 2.2, 3.2, sides=4)
+
+
+def lollipops(f):  # Gummy Gorge
+    for i, (x, y, h, r, role) in enumerate(((0, 0, 5.4, 1.6, "Coral"), (2.2, 0.8, 4.0, 1.2, "Lime"), (-2.0, 0.6, 4.4, 1.3, "Sky"), (0.8, -1.8, 3.2, 1.0, "Grape"))):
+        f.cyl("White", 0.14, h, x, y, 0, sides=8)
+        f.cyl(role, r, 0.5, x, y - 0.0, h + r * 0.6, sides=24, axis="y")
+        f.torus("White", r * 0.62, 0.12, x, y - 0.27, h + r * 0.6, rot=(90, 0, 0), major=24, minor=5)
+        f.ball("White", r * 0.2, x, y - 0.27, h + r * 0.6, scale=(1, 0.3, 1), segs=8)
+    for x, y, role in ((1.4, 1.8, "Gold"), (-1.0, -1.6, "Pink"), (2.8, -1.0, "Orange")):
+        f.lathe(role, [(0, 0), (0.6, 0), (0.55, 0.4), (0.3, 0.75), (0, 0.85)], steps=14, x=x, y=y, z=0)
+
+
+def rainbow_arch(f):  # Cloud Peaks
+    # a half arch of six bands standing on two clouds
+    for i, role in enumerate(("Coral", "Orange", "Gold", "Lime", "Sky", "Grape")):
+        r = 4.6 - i * 0.42
+        pts = [(r * math.cos(math.pi * j / 10), 0, 0.4 + r * math.sin(math.pi * j / 10)) for j in range(11)]
+        f.tube(role, pts, 0.22, smooth=False)
+    for sx in (-1, 1):
+        for dx, dz, r in ((0, 0.6, 1.2), (0.9, 0.45, 0.95), (-0.9, 0.45, 0.95), (0, 1.4, 0.85)):
+            f.ball("White", r, sx * 3.55 + dx, 0, dz, segs=12)
+
+
+def glow_mushrooms(f):  # Crystal Caverns
+    for x, y, h, r, role in ((0, 0, 3.4, 1.7, "Grape"), (2.2, 0.7, 2.2, 1.1, "Sky"), (-2.0, 0.5, 2.6, 1.2, "Mint"), (0.8, -1.8, 1.6, 0.8, "Pink")):
+        f.cyl("Cream", r * 0.28, h, x, y, 0, sides=12)
+        f.lathe(role, [(0, h), (r, h), (r * 0.95, h + r * 0.35), (r * 0.6, h + r * 0.7), (0, h + r * 0.8)], steps=18, x=x, y=y, z=0)
+        for j in range(4):
+            a = j * 1.7
+            f.ball("Glow", r * 0.14, x + r * 0.55 * math.cos(a), y + r * 0.55 * math.sin(a), h + r * 0.45, segs=6)
+    f.ball("Stone", 0.8, -1.0, -1.4, 0.2, scale=(1.5, 1.2, 0.5), segs=10)
+
+
+def satellite(f):  # Galaxy Summit
+    f.box("SteelDark", 2.4, 2.4, 0.6, 0, 0, 0, bevel=0.15)
+    f.cyl("SteelLight", 0.35, 3.0, 0, 0, 0.6, sides=12)
+    f.ball("SteelLight", 0.6, 0, 0, 3.6, segs=12)
+    with P.turned(f, 0, 0, 0):
+        f.lathe("White", [(0, 0), (2.8, 0.9), (2.9, 1.05), (0, 0.25)], steps=32, x=0, y=-0.4, z=3.6)
+    f.cyl("SteelLight", 0.06, 2.2, 0, -0.4, 4.5, sides=6, bevel=0)
+    f.ball("Glow", 0.3, 0, -0.4, 6.8, segs=8)
+    f.torus("Accent", 2.85, 0.08, 0, -0.4, 4.6, major=40, minor=5)
+    for x, y in ((1.8, 1.6), (-1.9, 1.4)):
+        f.box("Night", 1.4, 1.0, 0.8, x, y, 0, bevel=0.1)
+        f.box("Glow", 0.9, 0.05, 0.3, x, y - 0.5, 0.5, bevel=0)
+
+
 # ------------------------------------------------------------------ themed lamps (about 6 tall)
 def _post(f, h=5.0, role="SteelDark"):
     f.lathe(role, [(0, 0), (0.6, 0), (0.6, 0.3), (0.3, 0.5), (0.18, 0.7), (0.15, h), (0, h)], steps=12)
@@ -263,6 +377,8 @@ BUILDERS = {
     "d_plant6": puffs, "d_plant7": crystals, "d_plant8": moonrock,
     "d_lamp1": lamp1, "d_lamp2": lamp2, "d_lamp3": lamp3, "d_lamp4": lamp4, "d_lamp5": lamp5,
     "d_lamp6": lamp6, "d_lamp7": lamp7, "d_lamp8": lamp8,
+    "d_feat1": koi_pond, "d_feat2": hay_bales, "d_feat3": beach_umbrella, "d_feat4": zen_garden,
+    "d_feat5": lollipops, "d_feat6": rainbow_arch, "d_feat7": glow_mushrooms, "d_feat8": satellite,
 }
 
 

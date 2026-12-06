@@ -164,9 +164,8 @@ M.BuildingHalf = { 14.5, 15, 17.5, 16.5, 19.5, 12, 20.5, 21.5 }
 
 -- button spots: each item's button goes next to what it buys, on a free patch of floor (clear of
 -- the line, the squeezer, the hopper, the field and every other button). Worked out once per stage.
-local BUTTON_ORDER = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "decor1", "decor2" }
+local BUTTON_ORDER = { "auto", "store2", "store3", "belt2", "belt3", "upg1", "upg2", "upg3", "sqz2", "sqz3", "sqz4", "sqz5", "building", "in1", "in2", "in3", "out1", "out2", "out3", "out4" }
 local FIXED = { auto = { -17, 9 }, store2 = { -9, 8 }, store3 = { -2, 8 }, gate = { 83, -7 } }
-local DECOR1 = { -11, 30 }
 local spots: { [number]: { [string]: { number } } } = {}
 
 local function buttonSpots(k: number): { [string]: { number } }
@@ -251,10 +250,13 @@ local function buttonSpots(k: number): { [string]: { number } }
 			want = { x + (if key == "belt2" then 0 else 7), z - w / 2 - 6 }
 		elseif key == "building" then
 			want = { L.bx, M.BuildingZ - 6 }
-		elseif key == "decor1" then
-			want = DECOR1
-		else -- decor2
-			want = { 40, 6 }
+		elseif string.sub(key, 1, 2) == "in" then
+			-- the furniture pads line up in front of the house
+			local g = tonumber(string.sub(key, 3)) :: number
+			want = { L.bx + (g - 2) * 8, M.BuildingZ - 6 }
+		else -- out1..out4: along the lawn corner where the lawn decorations stand
+			local g = tonumber(string.sub(key, 4)) :: number
+			want = { -54 + (g - 1) * 8.5, 40 }
 		end
 		out[key] = near(want[1], want[2])
 	end

@@ -510,6 +510,18 @@ end
 
 ------------------------------------------------------------------ boot
 local function onLoaded(player: Player, _d: any)
+	-- round 89: the two decor bundles became separate lawn pieces; a bundle you owned stays
+	-- bought as its first piece
+	Data.update(player, function(data)
+		for _, rec in data.stages do
+			for old, new in { decor1 = "out1", decor2 = "out2" } do
+				if rec.o[old] then
+					rec.o[old] = nil
+					rec.o[new] = true
+				end
+			end
+		end
+	end)
 	local i = Plots.claim(player)
 	if not i then
 		player:Kick("This server is full of factories. Please try another server!")

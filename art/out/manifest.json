@@ -829,7 +829,7 @@
  "bld1_3": {
   "base": [
    0.0,
-   9.5333,
+   7.5,
    8.5
   ],
   "parts": [
@@ -850,17 +850,133 @@
     "material": "Brick",
     "name": "Brick",
     "tris": 160
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 328
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 96
    }
   ],
-  "sha256": "9fa20df115b3fad180e35f2e451a7cea93e575878b067cf86f58c9535b396aec",
+  "sha256": "099aa0d0b3b128efa3e6eff634c4657ad1763fcca8322c286aa7978443794b4c",
   "size": [
    29.7,
-   6.4591,
+   8.4924,
    19.511
   ],
-  "tris": 516
+  "tris": 964
  },
- "bld1_4": {
+ "bld1_in1": {
+  "base": [
+   0.0,
+   0.72,
+   11.795
+  ],
+  "parts": [
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 204
+   },
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 12
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 72
+   },
+   {
+    "color": "#D9A066",
+    "material": "Wood",
+    "name": "Wood",
+    "tris": 1240
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 180
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 168
+   }
+  ],
+  "sha256": "f698571e25a0058b0afd194448782bbaf6f853d8b92b4cd161d8394dc572c470",
+  "size": [
+   22.8,
+   8.58,
+   4.61
+  ],
+  "tris": 1876
+ },
+ "bld1_in2": {
+  "base": [
+   -4.3063,
+   0.72,
+   6.5
+  ],
+  "parts": [
+   {
+    "color": "#D9A066",
+    "material": "Wood",
+    "name": "Wood",
+    "tris": 44
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 112
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 156
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 288
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 216
+   }
+  ],
+  "sha256": "5aed31532e6d27abd807dc87b3db1f03863ab886c16edbe60a2c0354904cea34",
+  "size": [
+   13.5875,
+   2.626,
+   3.3
+  ],
+  "tris": 816
+ },
+ "bld1_in3": {
   "base": [
    0.0225,
    0.675,
@@ -871,13 +987,13 @@
     "color": "#B56F4E",
     "material": "Wood",
     "name": "WoodDark",
-    "tris": 580
+    "tris": 288
    },
    {
     "color": "#D9A066",
     "material": "Wood",
     "name": "Wood",
-    "tris": 1512
+    "tris": 228
    },
    {
     "color": "#FF5C7A",
@@ -916,28 +1032,10 @@
     "tris": 144
    },
    {
-    "color": "#2B1B4A",
-    "material": null,
-    "name": "Ink",
-    "tris": 192
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 328
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 96
-   },
-   {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 580
+    "tris": 160
    },
    {
     "color": "#3E9E4A",
@@ -955,28 +1053,16 @@
     "color": "#FFF1DA",
     "material": null,
     "name": "Cream",
-    "tris": 280
-   },
-   {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 360
-   },
-   {
-    "color": "#A9BAD6",
-    "material": null,
-    "name": "SteelLight",
-    "tris": 156
+    "tris": 268
    }
   ],
-  "sha256": "c1412dc5ff1f97772d57a2637df9aacc5a03bee23331fcafee5658d6013804f3",
+  "sha256": "853a0aa6592cb99a7b7e924d5a889d18d618ad65e29fe34cd57240f15d00fffb",
   "size": [
    24.795,
-   8.725,
+   5.545,
    15.032
   ],
-  "tris": 5564
+  "tris": 2424
  },
  "bld2_1": {
   "base": [
@@ -1067,7 +1153,7 @@
  "bld2_3": {
   "base": [
    0.0,
-   9.8,
+   8.0,
    8.5
   ],
   "parts": [
@@ -1088,17 +1174,121 @@
     "material": null,
     "name": "Cream",
     "tris": 44
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 328
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 96
    }
   ],
-  "sha256": "f5694b6ca817488b718e16e1c7f9b5772517f2a0a1f45840f0bb3014a135436d",
+  "sha256": "495236d867cc0ad90aa12db8980d8c1719aab2926a6e819693f1fd2745cef76f",
   "size": [
    29.4,
-   3.3,
+   5.1,
    17.6
   ],
-  "tris": 124
+  "tris": 572
  },
- "bld2_4": {
+ "bld2_in1": {
+  "base": [
+   -9.2,
+   0.72,
+   10.2
+  ],
+  "parts": [
+   {
+    "color": "#D9A066",
+    "material": "Wood",
+    "name": "Wood",
+    "tris": 240
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 768
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 132
+   }
+  ],
+  "sha256": "be324897c31c0c963fc38449ad6d4fdf908535201052d05a81e2126066ee6e9c",
+  "size": [
+   4.72,
+   3.55,
+   1.32
+  ],
+  "tris": 1140
+ },
+ "bld2_in2": {
+  "base": [
+   1.1,
+   0.72,
+   7.98
+  ],
+  "parts": [
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 44
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 112
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 216
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 48
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 168
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 280
+   }
+  ],
+  "sha256": "4e8279ca2a140613e12b565dc98481687b30a7649782fc1094cd9246ede01fc1",
+  "size": [
+   7.8,
+   3.85,
+   7.32
+  ],
+  "tris": 868
+ },
+ "bld2_in3": {
   "base": [
    0.0225,
    0.675,
@@ -1109,13 +1299,13 @@
     "color": "#B56F4E",
     "material": "Wood",
     "name": "WoodDark",
-    "tris": 628
+    "tris": 384
    },
    {
     "color": "#D9A066",
     "material": "Wood",
     "name": "Wood",
-    "tris": 468
+    "tris": 228
    },
    {
     "color": "#FF5C7A",
@@ -1127,7 +1317,7 @@
     "color": "#FFD23F",
     "material": null,
     "name": "Gold",
-    "tris": 816
+    "tris": 648
    },
    {
     "color": "#3EC5FF",
@@ -1154,28 +1344,10 @@
     "tris": 144
    },
    {
-    "color": "#2B1B4A",
-    "material": null,
-    "name": "Ink",
-    "tris": 72
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 608
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 96
-   },
-   {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 1144
+    "tris": 160
    },
    {
     "color": "#3E9E4A",
@@ -1188,21 +1360,15 @@
     "material": null,
     "name": "LeafLight",
     "tris": 192
-   },
-   {
-    "color": "#FFF1DA",
-    "material": null,
-    "name": "Cream",
-    "tris": 44
    }
   ],
-  "sha256": "347389742aa65b709c8aaa6a3dda17830b452927cdeccf9b346b321c8e26235b",
+  "sha256": "a5a5756bcd0e1d43c537eefe4f9ca0dfb46de366b37b625194fbcc9bc36384da",
   "size": [
    25.795,
-   9.225,
+   5.545,
    15.032
   ],
-  "tris": 5244
+  "tris": 2788
  },
  "bld3_1": {
   "base": [
@@ -1281,7 +1447,7 @@
  "bld3_3": {
   "base": [
    0.0,
-   10.6,
+   8.5,
    8.1
   ],
   "parts": [
@@ -1302,17 +1468,151 @@
     "material": "Glass",
     "name": "Glass",
     "tris": 156
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 328
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 96
    }
   ],
-  "sha256": "58cda1d019463fa75f1a20507022f92b635a4fc87ccf9b9f3dc9f5e466eaf02f",
+  "sha256": "c3dfa9c22622693ec7a597c7121a358a42af90422414d2f73c786abed9484b5c",
   "size": [
    36.2,
-   5.3,
+   7.4,
    19.7
   ],
-  "tris": 548
+  "tris": 996
  },
- "bld3_4": {
+ "bld3_in1": {
+  "base": [
+   0.0,
+   0.72,
+   7.585
+  ],
+  "parts": [
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 540
+   },
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 12
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 252
+   },
+   {
+    "color": "#BFE8FF",
+    "material": "Glass",
+    "name": "Glass",
+    "tris": 360
+   },
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 36
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 36
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 36
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 36
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 36
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 36
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 288
+   }
+  ],
+  "sha256": "0dce02a4aa2354fadacd9eda3c4a520988aa3a56f925a62b000ce645680d3ba5",
+  "size": [
+   16.8,
+   4.1,
+   3.93
+  ],
+  "tris": 1668
+ },
+ "bld3_in2": {
+  "base": [
+   -3.32,
+   0.72,
+   11.4179
+  ],
+  "parts": [
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 360
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 180
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 256
+   }
+  ],
+  "sha256": "abb4dd13f212fa09992d0b57894cd74aa9c78ce16c109eb5f1600d3d02d3ec09",
+  "size": [
+   22.76,
+   2.1,
+   3.9957
+  ],
+  "tris": 796
+ },
+ "bld3_in3": {
   "base": [
    0.0325,
    0.72,
@@ -1335,61 +1635,43 @@
     "color": "#FF5C7A",
     "material": null,
     "name": "Coral",
-    "tris": 268
+    "tris": 232
    },
    {
     "color": "#FFD23F",
     "material": null,
     "name": "Gold",
-    "tris": 148
+    "tris": 112
    },
    {
     "color": "#3EC5FF",
     "material": null,
     "name": "Sky",
-    "tris": 348
+    "tris": 312
    },
    {
     "color": "#7CF25A",
     "material": null,
     "name": "Lime",
-    "tris": 180
+    "tris": 144
    },
    {
     "color": "#9B5CFF",
     "material": null,
     "name": "Grape",
-    "tris": 268
+    "tris": 232
    },
    {
     "color": "#FF4FA3",
     "material": null,
     "name": "Pink",
-    "tris": 180
-   },
-   {
-    "color": "#2B1B4A",
-    "material": null,
-    "name": "Ink",
-    "tris": 204
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 584
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 96
+    "tris": 144
    },
    {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 700
+    "tris": 160
    },
    {
     "color": "#3E9E4A",
@@ -1402,39 +1684,15 @@
     "material": null,
     "name": "LeafLight",
     "tris": 288
-   },
-   {
-    "color": "#FFF1DA",
-    "material": null,
-    "name": "Cream",
-    "tris": 12
-   },
-   {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 252
-   },
-   {
-    "color": "#BFE8FF",
-    "material": "Glass",
-    "name": "Glass",
-    "tris": 360
-   },
-   {
-    "color": "#A9BAD6",
-    "material": null,
-    "name": "SteelLight",
-    "tris": 648
    }
   ],
-  "sha256": "9c44a3685b372855d7e1f31fb4894aa362f61d3179a8d94dfed85dc3c757d902",
+  "sha256": "f9afb0990c2e66cc898553acf590679ceba661caa9efce948d96053d0e6ea857",
   "size": [
    30.815,
-   9.68,
+   5.5,
    15.032
   ],
-  "tris": 4968
+  "tris": 2056
  },
  "bld4_1": {
   "base": [
@@ -1531,7 +1789,7 @@
  "bld4_3": {
   "base": [
    0.0,
-   10.6,
+   8.5,
    8.5
   ],
   "parts": [
@@ -1552,17 +1810,109 @@
     "material": null,
     "name": "Gold",
     "tris": 612
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 328
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 96
    }
   ],
-  "sha256": "83e0ecdaa665a7c44a8d660f7f5afa95ac37a58bcc201d8aa2ef4b4ab8b4fecd",
+  "sha256": "83af1dd93f5161112c9de5c91c9a63895563ea45f3b44c959b184e9dd9c56875",
   "size": [
    35.8795,
-   7.8,
+   9.9,
    21.8795
   ],
-  "tris": 2912
+  "tris": 3360
  },
- "bld4_4": {
+ "bld4_in1": {
+  "base": [
+   0.0,
+   0.72,
+   7.65
+  ],
+  "parts": [
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 312
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 24
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 576
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 176
+   }
+  ],
+  "sha256": "35b4bea51bb81c6665240b731cf9433a1e4db44acfc52f09c7c426096e203cdb",
+  "size": [
+   18.1,
+   1.526,
+   2.2
+  ],
+  "tris": 1088
+ },
+ "bld4_in2": {
+  "base": [
+   0.0,
+   0.72,
+   8.385
+  ],
+  "parts": [
+   {
+    "color": "#D9A066",
+    "material": "Wood",
+    "name": "Wood",
+    "tris": 120
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 400
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 252
+   }
+  ],
+  "sha256": "22dee283997a65331ad41a1555675c334c8553d37a17b323566f00a558496688",
+  "size": [
+   19.6,
+   9.78,
+   9.27
+  ],
+  "tris": 772
+ },
+ "bld4_in3": {
   "base": [
    0.0225,
    0.72,
@@ -1573,13 +1923,13 @@
     "color": "#B56F4E",
     "material": "Wood",
     "name": "WoodDark",
-    "tris": 872
+    "tris": 560
    },
    {
     "color": "#D9A066",
     "material": "Wood",
     "name": "Wood",
-    "tris": 216
+    "tris": 96
    },
    {
     "color": "#FF5C7A",
@@ -1618,28 +1968,10 @@
     "tris": 240
    },
    {
-    "color": "#2B1B4A",
-    "material": null,
-    "name": "Ink",
-    "tris": 364
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 328
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 96
-   },
-   {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 736
+    "tris": 160
    },
    {
     "color": "#3E9E4A",
@@ -1654,16 +1986,10 @@
     "tris": 192
    },
    {
-    "color": "#A9BAD6",
+    "color": "#2B1B4A",
     "material": null,
-    "name": "SteelLight",
-    "tris": 24
-   },
-   {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 576
+    "name": "Ink",
+    "tris": 88
    },
    {
     "color": "#FF9EC7",
@@ -1672,13 +1998,13 @@
     "tris": 96
    }
   ],
-  "sha256": "db5652d6abae4fdb099acea2871a058b67e75059eeac2ad750d4500a91511eac",
+  "sha256": "1f68d8e7fbd9856fd9b7e5d97ff0c4bfe6914934940b960110bcb45675259e89",
   "size": [
    28.795,
-   9.78,
+   5.5,
    15.032
   ],
-  "tris": 4884
+  "tris": 2576
  },
  "bld5_1": {
   "base": [
@@ -1757,7 +2083,7 @@
  "bld5_3": {
   "base": [
    0.0,
-   10.1,
+   8.0,
    8.5
   ],
   "parts": [
@@ -1784,70 +2110,6 @@
     "material": null,
     "name": "SteelLight",
     "tris": 108
-   }
-  ],
-  "sha256": "cc06e4ff3691932977a360a05d90061c4a7daf62e5afa6d682ed8f73457d03c0",
-  "size": [
-   38.8,
-   4.55,
-   18.6
-  ],
-  "tris": 1916
- },
- "bld5_4": {
-  "base": [
-   0.0225,
-   0.72,
-   8.534
-  ],
-  "parts": [
-   {
-    "color": "#B56F4E",
-    "material": "Wood",
-    "name": "WoodDark",
-    "tris": 192
-   },
-   {
-    "color": "#D9A066",
-    "material": "Wood",
-    "name": "Wood",
-    "tris": 228
-   },
-   {
-    "color": "#FF5C7A",
-    "material": null,
-    "name": "Coral",
-    "tris": 604
-   },
-   {
-    "color": "#FFD23F",
-    "material": null,
-    "name": "Gold",
-    "tris": 348
-   },
-   {
-    "color": "#3EC5FF",
-    "material": null,
-    "name": "Sky",
-    "tris": 444
-   },
-   {
-    "color": "#7CF25A",
-    "material": null,
-    "name": "Lime",
-    "tris": 356
-   },
-   {
-    "color": "#9B5CFF",
-    "material": null,
-    "name": "Grape",
-    "tris": 328
-   },
-   {
-    "color": "#FF4FA3",
-    "material": null,
-    "name": "Pink",
-    "tris": 232
    },
    {
     "color": "#2B1B4A",
@@ -1859,13 +2121,205 @@
     "color": "#46557A",
     "material": null,
     "name": "SteelDark",
-    "tris": 348
+    "tris": 328
    },
    {
     "color": "#FFE58A",
     "material": "Neon",
     "name": "Glow",
     "tris": 96
+   }
+  ],
+  "sha256": "b23daf4b6adf6c1fb150e320d8757bc272b0f072c889c077971e700b2bc195cd",
+  "size": [
+   38.8,
+   6.65,
+   18.6
+  ],
+  "tris": 2364
+ },
+ "bld5_in1": {
+  "base": [
+   -3.145,
+   0.72,
+   8.5
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 88
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 224
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 88
+   },
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 96
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 96
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 96
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 96
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 96
+   },
+   {
+    "color": "#FF8A3D",
+    "material": null,
+    "name": "Orange",
+    "tris": 96
+   }
+  ],
+  "sha256": "e211fd74f2dc00441e37128c795f135e05fe05d9e89e174714ff3f9089a8fb5d",
+  "size": [
+   14.99,
+   2.964,
+   2.2
+  ],
+  "tris": 976
+ },
+ "bld5_in2": {
+  "base": [
+   13.4823,
+   0.72,
+   6.3386
+  ],
+  "parts": [
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 108
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 216
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 80
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 20
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 24
+   },
+   {
+    "color": "#D9A066",
+    "material": "Wood",
+    "name": "Wood",
+    "tris": 132
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 144
+   }
+  ],
+  "sha256": "3d4c83042214731e78b54421d49b78ce9e3806351cc6b19a710964e7c3de8511",
+  "size": [
+   6.6646,
+   3.7,
+   7.4493
+  ],
+  "tris": 724
+ },
+ "bld5_in3": {
+  "base": [
+   0.0225,
+   0.72,
+   8.534
+  ],
+  "parts": [
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 48
+   },
+   {
+    "color": "#D9A066",
+    "material": "Wood",
+    "name": "Wood",
+    "tris": 96
+   },
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 508
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 228
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 348
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 260
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 232
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 144
    },
    {
     "color": "#3E9E4A",
@@ -1880,43 +2334,19 @@
     "tris": 192
    },
    {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 168
-   },
-   {
-    "color": "#A9BAD6",
-    "material": null,
-    "name": "SteelLight",
-    "tris": 332
-   },
-   {
-    "color": "#FF8A3D",
-    "material": null,
-    "name": "Orange",
-    "tris": 96
-   },
-   {
-    "color": "#BBBBBB",
-    "material": null,
-    "name": "Accent",
-    "tris": 216
-   },
-   {
     "color": "#BFE8FF",
     "material": "Glass",
     "name": "Glass",
     "tris": 400
    }
   ],
-  "sha256": "091a1abf246299c7c98f4824e3a03e8fff09c6b04b31edbd665c7b254c0217eb",
+  "sha256": "340cb98269319de4122dccc28d7e0364e5db1779f384526450247f5e3f73d126",
   "size": [
    34.795,
-   9.18,
+   5.5,
    15.032
   ],
-  "tris": 4796
+  "tris": 2648
  },
  "bld6_1": {
   "base": [
@@ -1995,7 +2425,7 @@
  "bld6_3": {
   "base": [
    0.0,
-   14.6,
+   12.5,
    8.5
   ],
   "parts": [
@@ -2021,24 +2451,122 @@
     "color": "#46557A",
     "material": null,
     "name": "SteelDark",
-    "tris": 28
+    "tris": 356
    },
    {
     "color": "#FFE58A",
     "material": "Neon",
     "name": "Glow",
-    "tris": 120
+    "tris": 216
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
    }
   ],
-  "sha256": "0e8282508ddf7e98dd513dca6606bd93918d8d7c21314be2ac181a0ae8c86e24",
+  "sha256": "f734bea0cf1efc78b0e2222d45e3e4b2f603c8f9c19dbce08a9522d17fa04f81",
   "size": [
    23.6,
-   13.64,
+   15.74,
    18.4
   ],
-  "tris": 1272
+  "tris": 1720
  },
- "bld6_4": {
+ "bld6_in1": {
+  "base": [
+   0.0,
+   0.72,
+   7.75
+  ],
+  "parts": [
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 432
+   },
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 176
+   },
+   {
+    "color": "#FF9EC7",
+    "material": null,
+    "name": "Blush",
+    "tris": 432
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 44
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 112
+   }
+  ],
+  "sha256": "663afb5a48486a889fd3ffe13a9540b5b6d97c820d971975ac1efc242f95e995",
+  "size": [
+   13.8,
+   2.4,
+   5.2
+  ],
+  "tris": 1196
+ },
+ "bld6_in2": {
+  "base": [
+   7.8913,
+   0.72,
+   11.8817
+  ],
+  "parts": [
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 108
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 216
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 80
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 20
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 24
+   }
+  ],
+  "sha256": "31a6b9a833e31b6d19890dfa831e682ff4691cda29c0dac5b08ff6c62bd95506",
+  "size": [
+   1.8825,
+   3.7,
+   1.4632
+  ],
+  "tris": 448
+ },
+ "bld6_in3": {
   "base": [
    0.0225,
    0.72,
@@ -2067,13 +2595,13 @@
     "color": "#FFD23F",
     "material": null,
     "name": "Gold",
-    "tris": 184
+    "tris": 160
    },
    {
     "color": "#3EC5FF",
     "material": null,
     "name": "Sky",
-    "tris": 624
+    "tris": 192
    },
    {
     "color": "#7CF25A",
@@ -2094,28 +2622,10 @@
     "tris": 192
    },
    {
-    "color": "#2B1B4A",
-    "material": null,
-    "name": "Ink",
-    "tris": 2072
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 348
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 96
-   },
-   {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 376
+    "tris": 160
    },
    {
     "color": "#3E9E4A",
@@ -2130,37 +2640,25 @@
     "tris": 192
    },
    {
-    "color": "#FFF1DA",
+    "color": "#2B1B4A",
     "material": null,
-    "name": "Cream",
-    "tris": 176
-   },
-   {
-    "color": "#FF9EC7",
-    "material": null,
-    "name": "Blush",
-    "tris": 432
+    "name": "Ink",
+    "tris": 2048
    },
    {
     "color": "#FFFFFF",
     "material": null,
     "name": "White",
-    "tris": 268
-   },
-   {
-    "color": "#A9BAD6",
-    "material": null,
-    "name": "SteelLight",
-    "tris": 220
+    "tris": 144
    }
   ],
-  "sha256": "149e1c724f7d850560e802552b59ff63456a819ca9146cc0af182306dcffef3f",
+  "sha256": "585bffb4a2e1e34ebcac8e6931422420f9560dd9a36a77379605d0b03559025c",
   "size": [
    19.795,
-   13.68,
+   12.729,
    15.032
   ],
-  "tris": 6076
+  "tris": 3984
  },
  "bld7_1": {
   "base": [
@@ -2239,7 +2737,7 @@
  "bld7_3": {
   "base": [
    0.0,
-   11.6,
+   9.5,
    8.5
   ],
   "parts": [
@@ -2265,26 +2763,160 @@
     "color": "#46557A",
     "material": null,
     "name": "SteelDark",
-    "tris": 544
+    "tris": 872
    },
    {
     "color": "#9B5CFF",
     "material": null,
     "name": "Grape",
     "tris": 1312
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 96
    }
   ],
-  "sha256": "53d019b45b420c6284a6d17b6e5cdae91151662dad133fa885bace9ea67ce48b",
+  "sha256": "2ebad97b5d82f8c24a2a0facbf97d9b5d7bda02d540fda07e7d23ea75a7f6390",
   "size": [
    40.6,
-   4.496,
+   6.596,
    18.4
   ],
-  "tris": 2024
+  "tris": 2472
  },
- "bld7_4": {
+ "bld7_in1": {
   "base": [
-   0.0725,
+   -1.95,
+   0.72,
+   7.65
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 88
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 224
+   },
+   {
+    "color": "#BFE8FF",
+    "material": "Glass",
+    "name": "Glass",
+    "tris": 960
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 160
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 160
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 160
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 160
+   }
+  ],
+  "sha256": "1b83745f7f2f9eee839ade7bf9ab0982c9276aeabb8ceec591cd07b58c390a8a",
+  "size": [
+   18.26,
+   3.5,
+   2.0
+  ],
+  "tris": 1912
+ },
+ "bld7_in2": {
+  "base": [
+   1.25,
+   0.72,
+   7.545
+  ],
+  "parts": [
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 296
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 248
+   },
+   {
+    "color": "#2E2468",
+    "material": null,
+    "name": "Night",
+    "tris": 24
+   },
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 48
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 48
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 48
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 48
+   },
+   {
+    "color": "#BFE8FF",
+    "material": "Glass",
+    "name": "Glass",
+    "tris": 48
+   }
+  ],
+  "sha256": "a3009b2fb37c97b64ada34e183c70a449d712082623016bb26bcb177275e8fd7",
+  "size": [
+   34.54,
+   4.0,
+   7.19
+  ],
+  "tris": 808
+ },
+ "bld7_in3": {
+  "base": [
+   0.0225,
    0.6213,
    8.534
   ],
@@ -2305,61 +2937,43 @@
     "color": "#FF5C7A",
     "material": null,
     "name": "Coral",
-    "tris": 280
+    "tris": 232
    },
    {
     "color": "#FFD23F",
     "material": null,
     "name": "Gold",
-    "tris": 160
+    "tris": 112
    },
    {
     "color": "#3EC5FF",
     "material": null,
     "name": "Sky",
-    "tris": 1752
+    "tris": 1544
    },
    {
     "color": "#7CF25A",
     "material": null,
     "name": "Lime",
-    "tris": 352
+    "tris": 144
    },
    {
     "color": "#9B5CFF",
     "material": null,
     "name": "Grape",
-    "tris": 1704
+    "tris": 1544
    },
    {
     "color": "#FF4FA3",
     "material": null,
     "name": "Pink",
-    "tris": 304
-   },
-   {
-    "color": "#2B1B4A",
-    "material": null,
-    "name": "Ink",
-    "tris": 24
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 328
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 96
+    "tris": 144
    },
    {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 408
+    "tris": 160
    },
    {
     "color": "#3E9E4A",
@@ -2372,39 +2986,15 @@
     "material": null,
     "name": "LeafLight",
     "tris": 192
-   },
-   {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 88
-   },
-   {
-    "color": "#A9BAD6",
-    "material": null,
-    "name": "SteelLight",
-    "tris": 520
-   },
-   {
-    "color": "#BFE8FF",
-    "material": "Glass",
-    "name": "Glass",
-    "tris": 1008
-   },
-   {
-    "color": "#2E2468",
-    "material": null,
-    "name": "Night",
-    "tris": 24
    }
   ],
-  "sha256": "e58f998d4228c7d71bdd54420c1ed06c70e7d834be0e05dcdf2caa2eb5b186b0",
+  "sha256": "784fa613b272aa3cb1b0249c35515739ee81e21534a90024a9c0298d0db555c6",
   "size": [
-   36.895,
-   10.7787,
+   36.795,
+   5.5987,
    15.032
   ],
-  "tris": 7576
+  "tris": 4408
  },
  "bld8_1": {
   "base": [
@@ -2483,7 +3073,7 @@
  "bld8_3": {
   "base": [
    0.0,
-   11.1,
+   9.0,
    8.5
   ],
   "parts": [
@@ -2510,28 +3100,156 @@
     "material": null,
     "name": "White",
     "tris": 124
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 24
+   },
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 328
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 96
    }
   ],
-  "sha256": "719f01b6705bd44aca804eda17cbfa8643acfcfe52c950e54be64e11e2b817f3",
+  "sha256": "3ea2dd294172d41d1137d30ecbf11a89379cc0cd86923f2cf2ecbd2e06d91da7",
   "size": [
    42.4,
-   10.9044,
+   13.0044,
    18.2
   ],
-  "tris": 2124
+  "tris": 2572
  },
- "bld8_4": {
+ "bld8_in1": {
+  "base": [
+   0.0,
+   0.6912,
+   13.5525
+  ],
+  "parts": [
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 108
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 124
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 172
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 160
+   }
+  ],
+  "sha256": "58c0b60ab46f05a6da31764e8e27f822e6c8cb3d04b1755f054d45bae9dcdebb",
+  "size": [
+   30.5586,
+   5.738,
+   14.755
+  ],
+  "tris": 564
+ },
+ "bld8_in2": {
+  "base": [
+   0.0,
+   0.72,
+   7.82
+  ],
+  "parts": [
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 216
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 88
+   },
+   {
+    "color": "#2E2468",
+    "material": null,
+    "name": "Night",
+    "tris": 24
+   },
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 48
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 408
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 48
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 96
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 88
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 48
+   }
+  ],
+  "sha256": "fdb1fac56180ae68eb99d07d032f05bc5f7e6b9386d0884c9d9b1454d573406a",
+  "size": [
+   36.1255,
+   3.5,
+   6.64
+  ],
+  "tris": 1064
+ },
+ "bld8_in3": {
   "base": [
    0.0225,
-   0.6912,
-   10.974
+   0.72,
+   8.534
   ],
   "parts": [
    {
     "color": "#B56F4E",
     "material": "Wood",
     "name": "WoodDark",
-    "tris": 296
+    "tris": 48
    },
    {
     "color": "#D9A066",
@@ -2543,31 +3261,31 @@
     "color": "#FF5C7A",
     "material": null,
     "name": "Coral",
-    "tris": 280
+    "tris": 232
    },
    {
     "color": "#FFD23F",
     "material": null,
     "name": "Gold",
-    "tris": 640
+    "tris": 232
    },
    {
     "color": "#3EC5FF",
     "material": null,
     "name": "Sky",
-    "tris": 448
+    "tris": 352
    },
    {
     "color": "#7CF25A",
     "material": null,
     "name": "Lime",
-    "tris": 192
+    "tris": 144
    },
    {
     "color": "#9B5CFF",
     "material": null,
     "name": "Grape",
-    "tris": 280
+    "tris": 232
    },
    {
     "color": "#FF4FA3",
@@ -2576,28 +3294,10 @@
     "tris": 264
    },
    {
-    "color": "#2B1B4A",
-    "material": null,
-    "name": "Ink",
-    "tris": 72
-   },
-   {
-    "color": "#46557A",
-    "material": null,
-    "name": "SteelDark",
-    "tris": 436
-   },
-   {
-    "color": "#FFE58A",
-    "material": "Neon",
-    "name": "Glow",
-    "tris": 96
-   },
-   {
     "color": "#BBBBBB",
     "material": null,
     "name": "Accent",
-    "tris": 420
+    "tris": 160
    },
    {
     "color": "#3E9E4A",
@@ -2612,37 +3312,25 @@
     "tris": 192
    },
    {
-    "color": "#FFFFFF",
-    "material": null,
-    "name": "White",
-    "tris": 124
-   },
-   {
-    "color": "#A9BAD6",
-    "material": null,
-    "name": "SteelLight",
-    "tris": 216
-   },
-   {
-    "color": "#2E2468",
-    "material": null,
-    "name": "Night",
-    "tris": 24
-   },
-   {
     "color": "#FF8A3D",
     "material": null,
     "name": "Orange",
     "tris": 120
+   },
+   {
+    "color": "#2B1B4A",
+    "material": null,
+    "name": "Ink",
+    "tris": 48
    }
   ],
-  "sha256": "c4aaafc02e037908f27ab3384b77135107eb03253e8dc0236c137a60135a5a55",
+  "sha256": "975aaaa86121e239775d42f5fbaa49c05fba3509902385238f682f57e39dde5d",
   "size": [
    38.795,
-   10.2088,
-   19.912
+   10.18,
+   15.032
   ],
-  "tris": 4388
+  "tris": 2312
  },
  "body_bean": {
   "parts": [
@@ -3092,6 +3780,446 @@
    2.4181
   ],
   "tris": 640
+ },
+ "d_feat1": {
+  "base": [
+   -0.0113,
+   -0.153,
+   0.06
+  ],
+  "parts": [
+   {
+    "color": "#C9C2D6",
+    "material": "Slate",
+    "name": "Stone",
+    "tris": 816
+   },
+   {
+    "color": "#7FD8FF",
+    "material": "Glass",
+    "name": "Water",
+    "tris": 124
+   },
+   {
+    "color": "#5CC95A",
+    "material": null,
+    "name": "LeafLight",
+    "tris": 268
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 144
+   },
+   {
+    "color": "#FF8A3D",
+    "material": null,
+    "name": "Orange",
+    "tris": 488
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 244
+   },
+   {
+    "color": "#3E9E4A",
+    "material": null,
+    "name": "Leaf",
+    "tris": 96
+   }
+  ],
+  "sha256": "7a1ea35ee938b6b569565921ebe19d72d7249dbdf973727173dd44499db0ddeb",
+  "size": [
+   10.1426,
+   4.653,
+   10.1263
+  ],
+  "tris": 2180
+ },
+ "d_feat2": {
+  "base": [
+   -0.04,
+   0.0,
+   -0.0195
+  ],
+  "parts": [
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 324
+   },
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 84
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 232
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 240
+   },
+   {
+    "color": "#D9A066",
+    "material": "Wood",
+    "name": "Wood",
+    "tris": 32
+   }
+  ],
+  "sha256": "ce0ec23d3accff00c5d8c60576e3de9ba4cf212ce7981731dfc00c212e187160",
+  "size": [
+   8.52,
+   3.36,
+   2.4009
+  ],
+  "tris": 912
+ },
+ "d_feat3": {
+  "base": [
+   0.0,
+   -0.2,
+   -0.1178
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 472
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 92
+   },
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 72
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 24
+   },
+   {
+    "color": "#BFE8FF",
+    "material": "Glass",
+    "name": "Glass",
+    "tris": 60
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 36
+   },
+   {
+    "color": "#7FD8FF",
+    "material": "Glass",
+    "name": "Water",
+    "tris": 80
+   }
+  ],
+  "sha256": "bf2329147e9f121cf80ff5f26646e00671699e5df2c4ee0eea8ce56d68666068",
+  "size": [
+   7.1,
+   6.3,
+   6.9057
+  ],
+  "tris": 836
+ },
+ "d_feat4": {
+  "base": [
+   -0.019,
+   0.0,
+   0.019
+  ],
+  "parts": [
+   {
+    "color": "#B56F4E",
+    "material": "Wood",
+    "name": "WoodDark",
+    "tris": 44
+   },
+   {
+    "color": "#F2D3A0",
+    "material": null,
+    "name": "Path",
+    "tris": 12
+   },
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 660
+   },
+   {
+    "color": "#C9C2D6",
+    "material": "Slate",
+    "name": "Stone",
+    "tris": 464
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 12
+   }
+  ],
+  "sha256": "57c51290c0806e00a34d8d5f4c937ea7bee43f3ecd4b159aea1ed0547452d3cc",
+  "size": [
+   8.038,
+   3.9,
+   6.038
+  ],
+  "tris": 1192
+ },
+ "d_feat5": {
+  "base": [
+   0.05,
+   0.0,
+   0.1
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 1264
+   },
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 188
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 188
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 188
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 188
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 112
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 112
+   },
+   {
+    "color": "#FF8A3D",
+    "material": null,
+    "name": "Orange",
+    "tris": 112
+   }
+  ],
+  "sha256": "d8e75776b6f831f26250b4357c331da669b80952192760a48b233fa7e0debc9c",
+  "size": [
+   6.7,
+   7.96,
+   4.5699
+  ],
+  "tris": 2352
+ },
+ "d_feat6": {
+  "base": [
+   0.0,
+   -0.6,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#FF5C7A",
+    "material": null,
+    "name": "Coral",
+    "tris": 216
+   },
+   {
+    "color": "#FF8A3D",
+    "material": null,
+    "name": "Orange",
+    "tris": 216
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 216
+   },
+   {
+    "color": "#7CF25A",
+    "material": null,
+    "name": "Lime",
+    "tris": 216
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 216
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 216
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 960
+   }
+  ],
+  "sha256": "b457431737a4d3589eca6dafe1467f8f115fc2c9355476e2b451bfc28fbad5e2",
+  "size": [
+   10.8,
+   5.8092,
+   2.4
+  ],
+  "tris": 2256
+ },
+ "d_feat7": {
+  "base": [
+   0.05,
+   -0.2,
+   -0.4023
+  ],
+  "parts": [
+   {
+    "color": "#FFF1DA",
+    "material": null,
+    "name": "Cream",
+    "tris": 320
+   },
+   {
+    "color": "#9B5CFF",
+    "material": null,
+    "name": "Grape",
+    "tris": 144
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 384
+   },
+   {
+    "color": "#3EC5FF",
+    "material": null,
+    "name": "Sky",
+    "tris": 144
+   },
+   {
+    "color": "#3ED68A",
+    "material": null,
+    "name": "Mint",
+    "tris": 144
+   },
+   {
+    "color": "#FF4FA3",
+    "material": null,
+    "name": "Pink",
+    "tris": 144
+   },
+   {
+    "color": "#C9C2D6",
+    "material": "Slate",
+    "name": "Stone",
+    "tris": 80
+   }
+  ],
+  "sha256": "ef3c41808f8907646f1c9ddcb98b9b69b838c91fdaa633aa7bea8eeb6f63b56c",
+  "size": [
+   6.5,
+   4.96,
+   4.3711
+  ],
+  "tris": 1360
+ },
+ "d_feat8": {
+  "base": [
+   0.0,
+   0.0,
+   -0.4
+  ],
+  "parts": [
+   {
+    "color": "#46557A",
+    "material": null,
+    "name": "SteelDark",
+    "tris": 44
+   },
+   {
+    "color": "#A9BAD6",
+    "material": null,
+    "name": "SteelLight",
+    "tris": 232
+   },
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 192
+   },
+   {
+    "color": "#FFE58A",
+    "material": "Neon",
+    "name": "Glow",
+    "tris": 72
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 400
+   },
+   {
+    "color": "#2E2468",
+    "material": null,
+    "name": "Night",
+    "tris": 88
+   }
+  ],
+  "sha256": "9a811afd0c520200884083a0e50a700d267d4dfca00f1d7f1d95e42ec0afb539",
+  "size": [
+   5.86,
+   7.1,
+   5.86
+  ],
+  "tris": 1028
  },
  "d_fence": {
   "base": [

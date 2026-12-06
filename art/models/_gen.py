@@ -30,8 +30,10 @@ def main():
     for n in ("up_hood", "up_gantry", "up_sprinkler", "up_portal", "hopper", "catch_mat", "thrower_base", "path_stone", "path_arrow"):
         write(n, "Line piece " + n, "_line", f'_m.BUILDERS["{n}"](bpy, kit)')
     for k in range(1, 9):
-        for step, label in ((1, "floor"), (2, "walls"), (3, "roof"), (4, "inside")):
+        for step, label in ((1, "floor"), (2, "walls"), (3, "roof")):
             write(f"bld{k}_{step}", f"Stage {k} building, step {step}: {label}", "_bld", f"_m.build(bpy, kit, {k}, {step})")
+        for g in (1, 2, 3):
+            write(f"bld{k}_in{g}", f"Stage {k} building, furniture set {g}", "_bld", f"_m.build_inside(bpy, kit, {k}, {g})")
     import _decor
     for n in _decor.BUILDERS:
         write(n, "Yard decor " + n, "_decor", f'_m.build(bpy, kit, "{n}")')

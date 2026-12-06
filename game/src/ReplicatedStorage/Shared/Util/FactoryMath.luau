@@ -130,7 +130,7 @@ export type StageState = {
 
 -- tier of a kind owned (belt/squeezer/storage start at tier 1, free)
 function M.tier(st: StageState, kind: string): number
-	local best = if kind == "upgrader" or kind == "decor" then 0 else 1
+	local best = if kind == "upgrader" or kind == "inside" or kind == "outside" then 0 else 1
 	for key in st.owned do
 		local it = itemByKey[key]
 		if it and it.kind == kind and it.tier > best then
@@ -163,7 +163,7 @@ function M.machineMult(st: StageState): number
 	if st.owned.building then
 		mult *= F.BuildingMult
 	end
-	mult *= F.DecorMult ^ M.count(st, "decor")
+	mult *= F.DecorMult ^ (M.count(st, "inside") + M.count(st, "outside"))
 	return mult * M.milestoneMult(st.level)
 end
 
@@ -240,7 +240,7 @@ function M.visibleModels(st: StageState): { string }
 	end
 	for key in st.owned do
 		local it = itemByKey[key]
-		if it and (it.kind == "upgrader" or it.kind == "building" or it.kind == "decor") then
+		if it and (it.kind == "upgrader" or it.kind == "building" or it.kind == "inside" or it.kind == "outside") then
 			table.insert(out, key)
 		end
 	end
@@ -289,8 +289,10 @@ function M.itemName(stage: number, key: string): string
 		return ({ "Basket", "Big Bin", "Silo" })[it.tier] .. " (" .. F.StorageCap[it.tier] .. ")"
 	elseif it.kind == "building" then
 		return st.building
-	elseif it.kind == "decor" then
-		return st.decor[it.tier]
+	elseif it.kind == "inside" then
+		return st.inside[it.tier]
+	elseif it.kind == "outside" then
+		return st.outside[it.tier]
 	elseif it.kind == "gate" then
 		local nxt = F.Stages[stage + 1]
 		return "Unlock " .. (if nxt then nxt.name else "?")
@@ -316,7 +318,7 @@ function M.itemEffect(key: string): string
 		return "Holds " .. F.StorageCap[it.tier]
 	elseif it.kind == "building" then
 		return "x" .. F.BuildingMult .. " value"
-	elseif it.kind == "decor" then
+	elseif it.kind == "inside" or it.kind == "outside" then
 		return "+" .. math.floor((F.DecorMult - 1) * 100 + 0.5) .. "% value"
 	elseif it.kind == "gate" then
 		return "A new squishy!"
