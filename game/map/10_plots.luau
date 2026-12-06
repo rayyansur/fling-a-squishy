@@ -42,7 +42,6 @@ local function tint(hex, t)
 end
 
 local FLOOR = "#D9AE7E" -- every yard's floor: a warm wooden deck (critic: grey concrete read as a parking lot)
-local TERRACE = "#E8B48A" -- the terrace walls: warm biscuit
 local MOWN = "#7DA562" -- the light stripes of the yards' mowed lawn
 
 local ctx_assets = nil
@@ -413,7 +412,7 @@ return function(B, ctx)
 			end
 			-- a retaining wall where the bank rises behind the yard, capped with icing in the
 			-- stage colour: from below, each yard reads as a solid terrace, not a strip on a lawn
-			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, TERRACE, "SmoothPlastic")
+			box(yard, "TerraceWall", tcf, -W, -1, M.TerraceDepth, W, 6, M.TerraceDepth + 2, "#FFC9A0", "Sandstone") -- stone, not a flat slab (critic R68). Textured materials render far darker than their colour here: Slate/Rock in DESIGN "rock" read maroon or grey, so the colour is lifted
 			box(yard, "TerraceHedge", tcf, -W - 0.4, 6, M.TerraceDepth - 0.3, W + 0.4, 7.4, M.TerraceDepth + 2.3, st.color, "SmoothPlastic") -- an icing cap in the stage colour (the grass hedge read as a dark slab)
 			-- the stage's number, big, on its retaining wall: from below the hill reads as a ladder
 			-- 1..8 (critic's 10-list #8)
