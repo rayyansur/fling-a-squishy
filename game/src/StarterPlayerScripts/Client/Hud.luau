@@ -482,7 +482,7 @@ function Hud.start()
 		st.Parent = cashBox
 	end
 	local rate = Theme.label(cashBox, "$0/s", { Name = "Rate", Size = UDim2.new(1, -90, 0, 28), Position = UDim2.fromOffset(84, 60), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = P.white })
-	local shown, shownInc = 0, 0
+	local shown = 0
 	local function cashNow(): number
 		return Attr.num(player, "cash", 0)
 	end
@@ -498,23 +498,17 @@ function Hud.start()
 		if cash.Text ~= text then
 			cash.Text = text
 		end
-		-- the server's figure flips between the press's full speed (hopper stocked) and the feed
-		-- rate (hopper dry), so "$1.74K / sec" blinked to "$396 / sec"; show a ~4 s running average
+		-- the factory's steady rate from the server (it moves only when you buy or upgrade)
 		local raw = Attr.num(player, "Income", 0)
-		if raw <= 0 or shownInc <= 0 then
-			shownInc = raw
-		else
-			shownInc += (raw - shownInc) * math.min(1, dt / 4)
-		end
-		local inc = if shownInc >= 10 then math.floor(shownInc + 0.5) else math.floor(shownInc * 10 + 0.5) / 10
+		local inc = if raw >= 10 then math.floor(raw + 0.5) else math.floor(raw * 10 + 0.5) / 10
 		-- no dead "$0 / sec" before the first machine runs (UI critic)
-		local r = if inc > 0 then "$" .. Format.abbrev(inc) .. " / sec" else "Throw to earn!"
+		local r = if inc > 0 then "$" .. Format.abbrev(inc) .. " / sec" else "Buy a thrower!"
 		if rate.Text ~= r then
 			rate.Text = r
 		end
 	end)
 	-- every income tick floats a "+$" up from the cash box (added up, at most ~3 a second)
-	local lastCash, gainAcc, lastFloat, floatStart = cashNow(), 0, 0, os.clock()
+	local lastCash, gainAcc, lastFloat = cashNow(), 0, 0
 	player:GetAttributeChangedSignal("cash"):Connect(function()
 		local c = cashNow()
 		if c > lastCash then
@@ -522,8 +516,7 @@ function Hud.start()
 		end
 		lastCash = c
 		-- (held until your first throw: a stray "+$5" from the auto-thrower crowded the first shot; it adds up meanwhile)
-		local quiet = not player:GetAttribute("HasThrown") and os.clock() - floatStart < 45
-		if not quiet and gainAcc >= 1 and os.clock() - lastFloat > 1.4 then -- (never a "+$0") -- one at a time (critic: two overlapped)
+		if gainAcc >= 1 and os.clock() - lastFloat > 1.4 then -- (never a "+$0") -- one at a time (critic: two overlapped)
 			lastFloat = os.clock()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
@@ -596,9 +589,9 @@ function Hud.start()
 	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -32, 1, -14), Position = UDim2.fromOffset(16, 7), ZIndex = 2 })
 	task.spawn(function()
 		while gui.Parent do
-			-- the goal shows from second 0 so a new player sees what the throwing is for (Rayyan's
-			-- call, round 75); it still steps aside for a throw in flight, cards, the buy cut and panels
-			if player:GetAttribute("Throwing") or player:GetAttribute("TitleCard") or player:GetAttribute("BuyCut") or panelOpen() then
+			-- the goal shows from second 0 (Rayyan's call, round 75); it steps aside for title cards,
+			-- the buy cut, the egg opening and panels
+			if player:GetAttribute("EggOpen") or player:GetAttribute("TitleCard") or player:GetAttribute("BuyCut") or panelOpen() then
 				pill.Visible = false
 				task.wait(0.25)
 				continue
@@ -708,9 +701,8 @@ function Hud.start()
 	task.spawn(function()
 		local joined = os.clock()
 		while gui.Parent do
-			-- nothing competes with the first throw (critic: four prompts on the first screen);
-			-- a returning player who doesn't throw still sees them after 45 s
-			local thrown = player:GetAttribute("HasThrown") == true or os.clock() - joined > 45
+			-- nothing competes with the first buys (critic: four prompts on the first screen)
+			local thrown = os.clock() - joined > 30
 			-- one "!" at a time (critic: two lit at once): something to claim first, then the Dex
 			local w = Panels.rewardsWaiting()
 			local claim = thrown and (w.daily or w.gifts or w.quests) == true
@@ -770,14 +762,6 @@ function Hud.start()
 	Net.listen("Notify", function(kind: string, text: string)
 		local color = if kind == "money" then P.money elseif kind == "party" then P.pink elseif kind == "bad" then P.coral else P.white
 		Hud.toast(text, color)
-	end)
-	Net.listen("FirstCatch", function(bonus: number)
-		-- after the catch banner has had its moment; the screen is held clear for it meanwhile
-		player:SetAttribute("TitleCard", true)
-		task.delay(2.4, function()
-			Sound.sting("unlock_sting")
-			Hud.titleCard("FIRST CATCH! +$" .. Format.abbrev(bonus), "Spend it on the glowing pads and start your factory!", P.lime)
-		end)
 	end)
 	Net.listen("StageUnlocked", function(stage: number)
 		local st = F.Stages[stage]

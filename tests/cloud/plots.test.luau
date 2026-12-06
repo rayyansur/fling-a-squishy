@@ -107,7 +107,7 @@ return function(t)
 			for _, it in F.Items do
 				all.owned[it.key] = true
 			end
-			local keys = FM.visibleModels({ owned = {}, level = 0 })
+			local keys = FM.visibleModels({ owned = { auto = true }, level = 0 })
 			for _, key in FM.visibleModels(all) do
 				table.insert(keys, key)
 			end
@@ -129,9 +129,11 @@ return function(t)
 			if Plots.owner(i) == nil then
 				local f = workspace.Plots["Plot" .. i].Items:FindFirstChild("Stage1")
 				t.expect(f, "Stage1 folder on free plot " .. i)
-				for _, key in { "thrower", "store1", "belt1", "sqz1" } do
+				for _, key in { "store1", "belt1", "sqz1" } do
 					t.expect(f:FindFirstChild(key), ("plot %d shows %s"):format(i, key))
 				end
+				-- the thrower is the first thing you buy
+				t.expect(f:FindFirstChild("thrower") == nil, ("plot %d has no thrower before its pad"):format(i))
 			end
 		end
 	end)

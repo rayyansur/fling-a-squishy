@@ -29,11 +29,11 @@ local Rewards = {
 		daily = {
 			count = 3,
 			pool = {
-				{ id = "throw25", stat = "Throws", goal = 25, text = "Throw 25 times", reward = { Minutes = 4 } },
-				{ id = "throw60", stat = "Throws", goal = 60, text = "Throw 60 times", reward = { Minutes = 7 } },
+				{ id = "catch300", stat = "Caught", goal = 300, text = "Catch 300 squishies", reward = { Minutes = 4 } },
+				{ id = "catch1k", stat = "Caught", goal = 1000, text = "Catch 1,000 squishies", reward = { Minutes = 7 } },
 				{ id = "squeeze500", stat = "Squeezed", goal = 500, text = "Squeeze 500 squishies", reward = { Minutes = 5 } },
 				{ id = "squeeze2k", stat = "Squeezed", goal = 2000, text = "Squeeze 2,000 squishies", reward = { Minutes = 8 } },
-				{ id = "level10", stat = "Levels", goal = 10, text = "Level up a slingshot or belt 10 times", reward = { Minutes = 5 } },
+				{ id = "level10", stat = "Levels", goal = 10, text = "Level up a thrower or belt 10 times", reward = { Minutes = 5 } },
 				{ id = "new2", stat = "NewSquishies", goal = 2, text = "Find 2 new squishies", reward = { Minutes = 6 } },
 			},
 		},
@@ -41,7 +41,7 @@ local Rewards = {
 			count = 1,
 			pool = {
 				{ id = "stages2", stat = "Stages", goal = 2, text = "Unlock 2 new stages", reward = { Minutes = 30 } },
-				{ id = "throw400", stat = "Throws", goal = 400, text = "Throw 400 times", reward = { Minutes = 30 } },
+				{ id = "catch10k", stat = "Caught", goal = 10000, text = "Catch 10,000 squishies", reward = { Minutes = 30 } },
 				{ id = "new8", stat = "NewSquishies", goal = 8, text = "Find 8 new squishies", reward = { Minutes = 40 } },
 			},
 		},

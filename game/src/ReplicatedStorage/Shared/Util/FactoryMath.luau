@@ -230,11 +230,11 @@ function M.rollRarity(luck: number, u: number): number
 end
 
 
--- model keys shown on an open stage: the thrower, the zipline, the highest owned tier of each
--- tiered machine, every owned upgrader, the building and decor
+-- model keys shown on an open stage: the thrower and its zipline once bought (the stage's first
+-- pad), the highest owned tier of each tiered machine, every owned upgrader, the building and decor
 local TIERED: { [string]: string } = { storage = "store", belt = "belt", squeezer = "sqz" }
 function M.visibleModels(st: StageState): { string }
-	local out = { "thrower", "zipline" }
+	local out = if st.owned.auto then { "thrower", "zipline" } else {}
 	for kind, prefix in TIERED do
 		table.insert(out, prefix .. M.tier(st, kind))
 	end
@@ -278,7 +278,7 @@ function M.itemName(stage: number, key: string): string
 		return key
 	end
 	if it.kind == "auto" then
-		return "Auto " .. st.thrower
+		return st.thrower
 	elseif it.kind == "upgrader" then
 		return st.upgraders[it.tier]
 	elseif it.kind == "squeezer" then
@@ -305,7 +305,7 @@ function M.itemEffect(key: string): string
 		return ""
 	end
 	if it.kind == "auto" then
-		return "Throws for you, nonstop"
+		return "Catches squishies for you"
 	elseif it.kind == "upgrader" then
 		return "x" .. F.UpgraderMult[it.tier] .. " value"
 	elseif it.kind == "squeezer" then

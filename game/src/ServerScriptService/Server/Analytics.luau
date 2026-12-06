@@ -6,7 +6,7 @@ local Analytics = {}
 
 Analytics.Funnel = {
 	"Joined",
-	"FirstThrow",
+	"FirstThrower",
 	"FirstBuy",
 	"FirstLevel",
 	"Stage2",

@@ -9,11 +9,10 @@ return function(t)
 	local Format = require(RS.Shared.Util.Format)
 	local F = Config.Factory
 
-	t.test("the first catch pays a one-time bonus that covers the first pad, which says what it does", function()
-		local G = Config.Game
-		t.expect(type(G.FirstCatchBonus) == "number" and Config.Data.defaults.cash + G.FirstCatchBonus >= FM.price(1, "auto") + FM.price(1, "upg1"), "start cash + bonus buys the first two pads")
-		t.expect(FM.itemName(1, "auto"):find("^Auto ") ~= nil, "first pad names itself Auto")
-		t.expect(FM.itemEffect("auto"):find("for you") ~= nil, "first pad says it throws for you")
+	t.test("a new player can buy the first thrower at once, and its pad says what it does", function()
+		t.expect(Config.Data.defaults.cash >= FM.price(1, "auto"), "start cash buys the first thrower")
+		t.expect(FM.itemName(1, "auto") == F.Stages[1].thrower, "first pad names the thrower")
+		t.expect(FM.itemEffect("auto"):find("for you") ~= nil, "first pad says it catches for you")
 	end)
 
 	t.test("prices rise along each stage's ramp and every stage costs more than the last", function()
