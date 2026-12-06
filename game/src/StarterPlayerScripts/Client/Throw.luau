@@ -469,6 +469,7 @@ local function showCard(sub: string, rarity: number, giant: boolean, new: boolea
 	card:Destroy()
 end
 
+local joinedAt = os.clock()
 local function pumpCards()
 	if cardBusy then
 		return
@@ -482,6 +483,11 @@ local function pumpCards()
 			local c = table.remove(cardQueue, 1) :: { string }
 			-- one thing at a time: reveal cards wait for the catch banner and any title card
 			local me = Players.LocalPlayer
+			-- before your first throw the screen says one thing: "hold to throw" (critic R68: a NEW
+			-- card from the auto-thrower crowded the first shot)
+			while not me:GetAttribute("HasThrown") and os.clock() - joinedAt < 45 do
+				task.wait(0.25)
+			end
 			local waited = 0
 			while (me:GetAttribute("Throwing") or me:GetAttribute("TitleCard")) and waited < 8 do
 				waited += task.wait(0.1)
