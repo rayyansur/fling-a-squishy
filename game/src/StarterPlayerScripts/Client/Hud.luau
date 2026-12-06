@@ -586,11 +586,11 @@ function Hud.start()
 	fill.BackgroundTransparency = 0.25
 	fill.Parent = track
 	local goalText = Theme.label(pill, "", { Name = "Text", Size = UDim2.new(1, -32, 1, -14), Position = UDim2.fromOffset(16, 7), ZIndex = 2 })
-	local pillStart = os.clock()
 	task.spawn(function()
 		while gui.Parent do
-			-- one instruction at a time: the throw hint first, the pill after the first throw (or 45 s), and never over a throw in flight
-			if (not player:GetAttribute("HasThrown") and os.clock() - pillStart < 45) or player:GetAttribute("Throwing") or player:GetAttribute("TitleCard") or player:GetAttribute("BuyCut") or panelOpen() then
+			-- the goal shows from second 0 so a new player sees what the throwing is for (Rayyan's
+			-- call, round 75); it still steps aside for a throw in flight, cards, the buy cut and panels
+			if player:GetAttribute("Throwing") or player:GetAttribute("TitleCard") or player:GetAttribute("BuyCut") or panelOpen() then
 				pill.Visible = false
 				task.wait(0.25)
 				continue
