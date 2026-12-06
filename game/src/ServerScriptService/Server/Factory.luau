@@ -19,6 +19,7 @@ local Rewards = require(ServerScriptService.Kit.Rewards)
 local State = require(script.Parent.State)
 local Plots = require(script.Parent.Plots)
 local Analytics = require(script.Parent.Analytics)
+local Pets = require(script.Parent.Pets)
 
 local G = Config.Game
 local F = Config.Factory
@@ -81,6 +82,7 @@ function Factory.globalMult(player: Player, d: any, stage: number): number
 	if Factory.setComplete(d, stage) then
 		mult *= F.SetBonus
 	end
+	mult *= 1 + Pets.buff(player, "cash")
 	local below = 0
 	local recs = stages(d)
 	for j = 1, stage - 1 do
@@ -94,7 +96,8 @@ end
 
 local function processRate(player: Player, rec: any): number
 	-- Turbo Squeezers speed the squeezer; the belt still caps it
-	return FM.processRate(stageState(rec), if Shop.owns(player, "auto_squeeze") then Mon.TurboSqueeze else 1)
+	local boost = (if Shop.owns(player, "auto_squeeze") then Mon.TurboSqueeze else 1) * (1 + Pets.buff(player, "squeeze"))
+	return FM.processRate(stageState(rec), boost)
 end
 
 local function autoPeriod(player: Player, rec: any): number
@@ -102,14 +105,20 @@ local function autoPeriod(player: Player, rec: any): number
 	if Shop.owns(player, "auto_fling") then
 		p /= Mon.SuperThrowSpeed
 	end
-	return p
+	return p / (1 + Pets.buff(player, "throw"))
+end
+
+-- rarity luck: the thrower's level, then pets
+local function luckOf(player: Player, rec: any): number
+	return FM.luck(rec.L) * (1 + Pets.buff(player, "luck"))
 end
 
 -- squishies per auto throw (Super Throw catches more)
 local function catchOf(player: Player, rec: any): number
 	local n = FM.catch(rec.L)
-	if Shop.owns(player, "auto_fling") then
-		n = math.floor(n * Mon.SuperThrowCatch + 0.5)
+	local m = (if Shop.owns(player, "auto_fling") then Mon.SuperThrowCatch else 1) * (1 + Pets.buff(player, "catch"))
+	if m ~= 1 then
+		n = math.floor(n * m + 0.5)
 	end
 	return n
 end
@@ -286,7 +295,7 @@ local function step(player: Player, dt: number)
 				for _ = 1, math.min(due, 4) do
 					run.autoDone += 1
 					if rec.n < FM.storageCap(st) then
-						local catches = roll(player, data, k, catchOf(player, rec), FM.luck(rec.L))
+						local catches = roll(player, data, k, catchOf(player, rec), luckOf(player, rec))
 						store(rec, catches)
 						data.stats.caught += #catches
 						count(player, "Caught", #catches)
@@ -305,7 +314,7 @@ local function step(player: Player, dt: number)
 			local rate = processRate(player, rec)
 			local take = math.min(rec.n, rate * dt)
 			local mult = FM.machineMult(st) * Factory.globalMult(player, data, k)
-			local avg = if rec.n > 0 then rec.v / rec.n else FM.baseValue(k) * FM.expectedRarityMult(FM.luck(rec.L))
+			local avg = if rec.n > 0 then rec.v / rec.n else FM.baseValue(k) * FM.expectedRarityMult(luckOf(player, rec))
 			if take > 0 then
 				local valueTaken = take * avg
 				rec.n -= take
@@ -326,7 +335,7 @@ local function step(player: Player, dt: number)
 			run.value = avg * mult
 			-- $/sec is the factory's steady rate (what the machines make per second once running),
 			-- not how fast cash happened to move this tick, so it only changes when you upgrade
-			income += math.min(rate, feed) * FM.baseValue(k) * FM.expectedRarityMult(FM.luck(rec.L)) * mult
+			income += math.min(rate, feed) * FM.baseValue(k) * FM.expectedRarityMult(luckOf(player, rec)) * mult
 		end
 	end)
 	s.income = income

@@ -5161,6 +5161,40 @@
   ],
   "tris": 123
  },
+ "egg_pedestal": {
+  "base": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#FFFFFF",
+    "material": null,
+    "name": "White",
+    "tris": 556
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 556
+   },
+   {
+    "color": "#FFD23F",
+    "material": null,
+    "name": "Gold",
+    "tris": 336
+   }
+  ],
+  "sha256": "dacf9f2c09318421d8962c344d074a64403328c577c1bf3258739fc5cd3917c4",
+  "size": [
+   3.8,
+   3.2866,
+   3.8
+  ],
+  "tris": 1448
+ },
  "frosted_peak": {
   "parts": [
    {
@@ -6211,6 +6245,90 @@
    2.24
   ],
   "tris": 288
+ },
+ "pet_egg": {
+  "base": [
+   0.0069,
+   0.0,
+   -0.0242
+  ],
+  "parts": [
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Shell",
+    "tris": 832
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Spot",
+    "tris": 1080
+   }
+  ],
+  "sha256": "42795b1f572a7039fe8da77451e33af7cafb933c0758cc10213743852126bb0c",
+  "size": [
+   2.1136,
+   3.0,
+   2.1484
+  ],
+  "tris": 1912
+ },
+ "pet_egg_bot": {
+  "base": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Shell",
+    "tris": 2328
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Spot",
+    "tris": 360
+   }
+  ],
+  "sha256": "ca17d5523702c36de940fcf4b8ad33d1f8428b680d882ff0a8e0546a349c5a46",
+  "size": [
+   2.4181,
+   1.8,
+   2.322
+  ],
+  "tris": 2688
+ },
+ "pet_egg_top": {
+  "base": [
+   0.0,
+   1.2,
+   0.0
+  ],
+  "parts": [
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Shell",
+    "tris": 2376
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Spot",
+    "tris": 720
+   }
+  ],
+  "sha256": "25a0d6217d07558d25cb3999ad4146dad41ee119b336ff9d131791fbad3e75e5",
+  "size": [
+   2.3447,
+   1.8,
+   2.4408
+  ],
+  "tris": 3096
  },
  "rainbow_arch": {
   "parts": [

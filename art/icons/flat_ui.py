@@ -106,6 +106,16 @@ def dex(c):
     c.fill(c.star(70, 20, 7, 3.2), LEMON, line=2, gloss=False)
 
 
+@flat("pets")
+def pets(c):
+    # a spotted egg, cracked open at the top, a squishy pet peeking out
+    c.fill(c.ellipse(50, 60, 32, 36), CREAM)
+    for x, y, r in ((34, 70, 6), (62, 82, 5), (68, 58, 4.5), (40, 88, 3.5)):
+        c.fill(c.circle(x, y, r), LIME, line=1.6, shade=0, shine=0, gloss=False)
+    c.paint(c.thick([(20, 46), (30, 40), (38, 48), (48, 38), (58, 47), (68, 39), (80, 46)], 2.4), INK)
+    squishy(c, 50, 34, 0.5, "#FFE3EF")
+
+
 @flat("rewards")
 def rewards(c):
     c.fill(c.ellipse(36, 22, 13, 8.5, rot=-28), LEMON, gloss=False)

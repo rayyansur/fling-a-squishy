@@ -7,6 +7,7 @@ Config.Game = require(script.Game)
 Config.Map = require(script.Map)
 Config.Factory = require(script.Factory)
 Config.Squishies = require(script.Squishies)
+Config.Pets = require(script.Pets)
 Config.Monetization = require(script.Monetization)
 Config.Audio = require(script.Audio)
 Config.UI = require(script.UI)
@@ -26,6 +27,11 @@ Config.Data = {
 		stats = { throws = 0, caught = 0, squeezed = 0, playSeconds = 0 },
 		settings = { music = true, sfx = true, offers = true, musicVol = 1, sfxVol = 1 },
 		offerShown = false,
+		-- pets: each { id, s = species, r = rarity, t = tier, m = mutation }; equipped = ids
+		pets = {} :: { any },
+		petNext = 1,
+		equipped = {} :: { number },
+		hatched = 0,
 	},
 	mirror = { "cash" },
 	leaderstats = {},

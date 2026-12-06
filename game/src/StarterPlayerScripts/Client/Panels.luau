@@ -223,7 +223,7 @@ local function dexCard(parent: Instance, stage: number, sub: any, have: boolean,
 	end
 	vp.Parent = card
 	local m = SquishyModel.new(sub.id, 2)
-	m:PivotTo(CFrame.Angles(0, math.rad(200), 0))
+	m:PivotTo(CFrame.Angles(0, math.rad(20), 0)) -- squishies face -Z: towards the camera
 	m.Parent = vp
 	local cam = Instance.new("Camera")
 	-- frame the model itself (its pivot isn't its middle)
