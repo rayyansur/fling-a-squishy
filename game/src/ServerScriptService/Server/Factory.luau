@@ -1,7 +1,7 @@
 --!strict
--- The factory (DESIGN "Core loop"): per player and stage, throws fill the hopper, the belt and
--- squeezer process what's stored and pay cash. Buy buttons (stand on one), thrower levels (the
--- held E prompt), manual power throws and auto throws all land here. The save holds the truth
+-- The factory (DESIGN "Core loop"): per player and stage, the thrower's auto throws fill the
+-- hopper, the belt and squeezer process what's stored and pay cash. Buy buttons (stand on one),
+-- thrower levels (the held E prompt) and auto throws all land here. The save holds the truth
 -- (`data.stages[k] = { o = owned keys, L = thrower level, b = belt level, n = stored count,
 -- v = stored value }`); the
 -- stage folders in the plot carry attributes every client draws from (no per-squishy traffic).
@@ -12,7 +12,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Attr = require(ReplicatedStorage.Shared.Util.Attr)
 local FM = require(ReplicatedStorage.Shared.Util.FactoryMath)
-local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Data = require(ServerScriptService.Kit.Data)
 local Net = require(ReplicatedStorage.Kit.Net)
 local Shop = require(ServerScriptService.Kit.Shop)
@@ -106,6 +105,15 @@ local function autoPeriod(player: Player, rec: any): number
 	return p
 end
 
+-- squishies per auto throw (Super Throw catches more)
+local function catchOf(player: Player, rec: any): number
+	local n = FM.catch(rec.L)
+	if Shop.owns(player, "auto_fling") then
+		n = math.floor(n * Mon.SuperThrowCatch + 0.5)
+	end
+	return n
+end
+
 ------------------------------------------------------------------ attributes
 local function stageFolder(player: Player, stage: number): Folder?
 	local i = Plots.of(player)
@@ -131,7 +139,7 @@ local function writeStage(player: Player, d: any, stage: number)
 	setAttr(f, "BeltLevel", rec.b or 0)
 	setAttr(f, "Stored", math.floor(rec.n))
 	setAttr(f, "Cap", FM.storageCap(st))
-	setAttr(f, "Catch", FM.catch(rec.L))
+	setAttr(f, "Catch", catchOf(player, rec))
 	setAttr(f, "BeltTier", FM.tier(st, "belt"))
 	setAttr(f, "SqueezerTier", FM.tier(st, "squeezer"))
 	setAttr(f, "Auto", st.owned.auto == true)
@@ -278,9 +286,10 @@ local function step(player: Player, dt: number)
 				for _ = 1, math.min(due, 4) do
 					run.autoDone += 1
 					if rec.n < FM.storageCap(st) then
-						local catches = roll(player, data, k, FM.catch(rec.L), FM.luck(rec.L))
+						local catches = roll(player, data, k, catchOf(player, rec), FM.luck(rec.L))
 						store(rec, catches)
 						data.stats.caught += #catches
+						count(player, "Caught", #catches)
 						for _, c in catches do
 							if c.new or c.rarity >= Config.UI.RevealFrom then
 								table.insert(caughtNew, c)
@@ -312,10 +321,12 @@ local function step(player: Player, dt: number)
 				count(player, "Squeezed", whole)
 			end
 			-- what the belt shows
-			local feed = if st.owned.auto then FM.catch(rec.L) / autoPeriod(player, rec) else 0
+			local feed = if st.owned.auto then catchOf(player, rec) / autoPeriod(player, rec) else 0
 			run.flow = if rec.n >= 1 then rate else math.min(rate, feed)
 			run.value = avg * mult
-			income += run.flow * run.value
+			-- $/sec is the factory's steady rate (what the machines make per second once running),
+			-- not how fast cash happened to move this tick, so it only changes when you upgrade
+			income += math.min(rate, feed) * FM.baseValue(k) * FM.expectedRarityMult(FM.luck(rec.L)) * mult
 		end
 	end)
 	s.income = income
@@ -346,9 +357,6 @@ function Factory.packCatches(list: { Catch }): string
 end
 
 ------------------------------------------------------------------ buying
-local function notify(player: Player, kind: string, text: string)
-	Net.fire(player, "Notify", kind, text)
-end
 
 function Factory.buy(player: Player, id: string): (boolean, string)
 	local stage, key = FM.parse(id)
@@ -385,6 +393,9 @@ function Factory.buy(player: Player, id: string): (boolean, string)
 		end
 	end)
 	Analytics.sink(player, price, d.cash, id)
+	if key == "auto" and stage == 1 then
+		Analytics.funnel(player, 2)
+	end
 	Factory.render(player)
 	if opened then
 		Net.fire(player, "StageUnlocked", stage + 1)
@@ -497,113 +508,6 @@ local function onPrompt(prompt: ProximityPrompt, player: Player)
 	Factory.levelUp(player, stage, spec.kind, spec.times)
 end
 
------------------------------------------------------------------- manual power throw
-local function chargeTier(hold: number): number
-	local cs = G.ChargeStages
-	if hold < cs[1] then
-		return 0
-	elseif hold < cs[2] then
-		return 1
-	elseif hold < cs[3] then
-		return 2
-	elseif hold < cs[3] + G.OverchargeAfter then
-		return 3
-	end
-	return 2 -- held too long: fizzled back to gold
-end
-Factory.chargeTier = chargeTier
-
-local function nearThrower(player: Player, stage: number): boolean
-	local i = Plots.of(player)
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not i or not root then
-		return false
-	end
-	local p = Map.at(i, stage, Map.ThrowPoint[1], 0, Map.ThrowPoint[2])
-	local dv = root.Position - p
-	return Vector3.new(dv.X, 0, dv.Z).Magnitude <= G.ThrowReach and math.abs(dv.Y) < 10
-end
-
-function Factory.throwBegin(player: Player, stage: number)
-	local d = Data.get(player)
-	local s = State.get(player)
-	if not d or not stages(d)[stage] or os.clock() < s.nextThrow - 0.1 or not nearThrower(player, stage) then
-		return
-	end
-	s.chargeStart = os.clock()
-	s.chargeStage = stage
-end
-
-function Factory.throwRelease(player: Player, stage: number, claimed: number, aimX: number, aimZ: number)
-	local s = State.get(player)
-	local d = Data.get(player)
-	if not d or s.chargeStage ~= stage or not s.chargeStart then
-		return
-	end
-	local measured = os.clock() - s.chargeStart
-	s.chargeStart, s.chargeStage = nil, nil
-	local hold = if math.abs(claimed - measured) <= G.ChargeTolerance then claimed else measured
-	local tier = chargeTier(hold)
-	if tier == 0 then
-		Net.fire(player, "Notify", "hint", "Hold to charge your throw!")
-		return
-	end
-	s.nextThrow = os.clock() + G.ThrowCooldown
-	local fx = Map.Field
-	aimX = math.clamp(aimX, fx.x0 + Map.AimMargin, fx.x1 - Map.AimMargin)
-	aimZ = math.clamp(aimZ, fx.z0 + Map.AimMargin, fx.z1 - Map.AimMargin)
-	local rec = stages(d)[stage]
-	local n = math.max(1, math.floor(FM.catch(rec.L) * G.ChargeCatchMult[tier] + 0.5))
-	if Shop.owns(player, "auto_fling") then
-		n *= Mon.SuperThrowCatch
-	end
-	local luck = FM.luck(rec.L) * (if tier == 3 then G.RainbowLuck else 1)
-	Net.fireAll("Thrown", Plots.of(player), stage, tier, aimX, aimZ, n)
-	task.delay(G.ThrowFlight, function()
-		if not player.Parent then
-			return
-		end
-		local catches: { Catch } = {}
-		local soldValue = 0
-		local bonus = 0
-		Data.update(player, function(data)
-			local r = stages(data)[stage]
-			if data.stats.throws == 0 then
-				bonus = G.FirstCatchBonus
-				pay(player, data, bonus)
-			end
-			catches = roll(player, data, stage, n, luck)
-			local lost, lostValue = store(r, catches)
-			if lost > 0 then
-				local mult = FM.machineMult(stageState(r)) * Factory.globalMult(player, data, stage)
-				soldValue = lostValue * G.ManualOverflowSell * mult
-				pay(player, data, soldValue)
-			end
-			data.stats.throws += 1
-			data.stats.caught += #catches
-		end)
-		Net.fire(player, "Caught", Factory.packCatches(catches), true)
-		count(player, "Throws", 1)
-		local found = 0
-		for _, c in catches do
-			found += if c.new then 1 else 0
-		end
-		if found > 0 then
-			Factory.publishDex(player, d)
-			count(player, "NewSquishies", found)
-		end
-		if bonus > 0 then
-			Net.fire(player, "FirstCatch", bonus)
-		end
-		if soldValue > 0 then
-			notify(player, "info", "Storage full! Extra squishies sold for $" .. Format.abbrev(soldValue))
-		end
-		writeStage(player, d, stage)
-		Analytics.funnel(player, 2)
-	end)
-end
-
 ------------------------------------------------------------------ boot
 local function onLoaded(player: Player, _d: any)
 	local i = Plots.claim(player)
@@ -627,17 +531,7 @@ local function onLoaded(player: Player, _d: any)
 end
 
 function Factory.start()
-	Net.declare({ "Notify", "Caught", "Thrown", "Bought", "CantAfford", "LevelUp", "StageUnlocked", "FirstCatch" })
-	Net.on("ThrowBegin", { args = { "int" }, rate = G.ThrowRate }, function(player, stage)
-		if stage >= 1 and stage <= #F.Stages then
-			Factory.throwBegin(player, stage)
-		end
-	end)
-	Net.on("ThrowRelease", { args = { "int", "number", "number", "number" }, rate = G.ThrowRate }, function(player, stage, hold, x, z)
-		if stage >= 1 and stage <= #F.Stages then
-			Factory.throwRelease(player, stage, hold, x, z)
-		end
-	end)
+	Net.declare({ "Notify", "Caught", "Bought", "CantAfford", "LevelUp", "StageUnlocked" })
 	Net.on("GoHome", { args = {}, rate = 1 }, function(player)
 		Plots.sendHome(player)
 	end)

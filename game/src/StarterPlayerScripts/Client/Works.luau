@@ -21,7 +21,6 @@ local Attr = require(ReplicatedStorage.Shared.Util.Attr)
 local FM = require(ReplicatedStorage.Shared.Util.FactoryMath)
 local Format = require(ReplicatedStorage.Shared.Util.Format)
 local Theme = require(ReplicatedStorage.Shared.Theme)
-local Net = require(ReplicatedStorage.Kit.Net)
 local SquishyModel = require(script.Parent.SquishyModel)
 local Fx = require(script.Parent.Fx)
 local Sound = require(script.Parent.Sound)
@@ -294,9 +293,8 @@ local function slam(v: StageView, value: number)
 			-- a screen punch when you're watching your own press (critic, round 76: "no screen
 			-- punch at the squeeze"): a quick FOV kick, at most every 2.5 s, never over a throw
 			local cam = workspace.CurrentCamera
-			local me = Players.LocalPlayer
 			if (cam.CFrame.Position - plate).Magnitude < 50 and os.clock() - lastPunch > 2.5
-				and not me:GetAttribute("Throwing") and not me:GetAttribute("Charging") and cam.CameraType == Enum.CameraType.Custom then
+				and cam.CameraType == Enum.CameraType.Custom then
 				lastPunch = os.clock()
 				local fov0 = cam.FieldOfView
 				local kick = TweenService:Create(cam, TweenInfo.new(0.06, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = fov0 + 3 })
@@ -653,8 +651,8 @@ local function bowlBounce(i: number, k: number, at: Vector3, tier: number)
 	end)
 end
 
------------------------------------------------------------------- throws (auto + manual)
-local throwToken = 0
+------------------------------------------------------------------ auto throws
+local THROW_FLIGHT = 1.1 -- seconds a net flies
 -- the slingshot snaps: a quick pull back away from the bowl, then a springy release past rest
 -- (critics: the frame never moved, so the throw had no physical snap)
 local recoiling: { [Model]: boolean } = {}
@@ -701,103 +699,17 @@ function Works.throw(i: number, k: number, aimX: number, aimZ: number, tier: num
 	local color = if tier >= 3 then Color3.fromHex("#FF4FA3") elseif tier == 2 then Color3.fromHex("#FFD23F") else Color3.fromHex("#7CF25A")
 	task.spawn(function()
 		local height = ({ 10, 14, 18 })[math.clamp(tier, 1, 3)] * math.min(F.Stages[k].scale, 1.6)
-		if mine then
-			-- the catch tally reads this to say "PERFECT! x5" in one line
-			Players.LocalPlayer:SetAttribute("ThrowTier", math.clamp(tier, 1, 3))
-			throwToken += 1
-			local tok = throwToken
-			Players.LocalPlayer:SetAttribute("Throwing", true)
-			task.delay(Config.Game.ThrowFlight + 1.6, function()
-				if tok == throwToken then
-					Players.LocalPlayer:SetAttribute("Throwing", nil)
-				end
-			end)
-			-- your own net: the camera leans to follow it and settles back after it lands (critic: from
-			-- the player's view the net was a small thing far away)
-			local cam = workspace.CurrentCamera
-			local flight = Config.Game.ThrowFlight
-			local t0 = os.clock()
-			local name = "NetFollow" .. tostring(t0)
-			RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 2, function()
-				local el = os.clock() - t0
-				local u = math.min(1, el / flight)
-				-- it holds on the bowl for 0.6 s after the landing, then eases back (critic: the camera
-				-- chased the net into empty hills and the impact was over before you saw it)
-				local w = if el < flight then 0.6 * math.sin(u * math.pi * 0.5) elseif el < flight + 0.6 then 0.6 else 0.6 * math.max(0, 1 - (el - flight - 0.6) / 0.45)
-				if el > flight + 1.05 or not cam then
-					RunService:UnbindFromRenderStep(name)
-					return
-				end
-				local p = (launch:Lerp(land, u) + Vector3.new(0, height * 4 * u * (1 - u), 0)):Lerp(land, 0.45)
-				local cf = cam.CFrame
-				cam.CFrame = cf:Lerp(CFrame.lookAt(cf.Position, p), w)
-			end)
-		end
-		-- your own net is bigger than the auto throwers' (it's the hype moment)
+		-- your own nets are a bit bigger than your neighbours'
 		local netSize = (3 + S.Types[k].size) * (if mine then 1.2 else 1)
-		local net = Fx.net(launch, land, Config.Game.ThrowFlight, color, height, netSize) -- (critic: a bigger one hid the bowl)
+		local net = Fx.net(launch, land, THROW_FLIGHT, color, height, netSize) -- (critic: a bigger one hid the bowl)
 		Sound.at("slam", land, 1, { 10, 80 }, if mine then 0.7 else 0.35)
-		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 22 else 4)
-		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 20 else 5) + (if mine then 7 else 5) * math.clamp(tier, 1, 3))
-		if mine then
-			-- a short camera shake sells the impact (critic: the landing had no weight)
-			local amp = 0.4 + 0.25 * math.clamp(tier, 1, 3)
-			local t0 = os.clock()
-			local name = "LandShake" .. tostring(t0)
-			RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 20, function()
-				local t = os.clock() - t0
-				if t > 0.22 then
-					RunService:UnbindFromRenderStep(name)
-					return
-				end
-				local a = amp * (1 - t / 0.22)
-				local c = workspace.CurrentCamera
-				c.CFrame = c.CFrame * CFrame.new(math.noise(t * 40, 1) * a, math.noise(t * 40, 2) * a, 0)
-			end)
-		end
-		if mine and tier >= 2 then
-			-- the camera punches in on the landing and eases back out
-			local cam = workspace.CurrentCamera
-			local base = cam.FieldOfView
-			local inT = TweenService:Create(cam, TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { FieldOfView = base - 4 * tier })
-			inT:Play()
-			inT.Completed:Once(function()
-				TweenService:Create(cam, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { FieldOfView = base }):Play()
-			end)
-		end
-		if mine then
-			-- the landing plays in beats, one thing at a time (critic: dust, goo, confetti, coins,
-			-- sparkles and a screen flash all fired on the same frame and read as noise):
-			-- the hit (ring, dust, shake) now, the candy splash a beat later, then the payout:
-			-- coins fly to the cash box as the tally (Throw.onCaught) counts up
-			local tc = math.clamp(tier, 1, 3)
-			task.delay(0.14, function()
-				Fx.burst("goo", land + Vector3.new(0, 1, 0), color, 10 + 6 * tc)
-				Fx.burst("confetti", land + Vector3.new(0, 2, 0), nil, 8 * tc)
-			end)
-			task.delay(0.38, function()
-				Fx.coinsToHud(land + Vector3.new(0, 2, 0), math.clamp(3 + count * 2, 5, 18), true)
-				Fx.burst("sparkle", land + Vector3.new(0, 3, 0), color, 8 * tc)
-			end)
-			-- a strong throw kicks the camera a little (Humanoid.CameraOffset, so it never fights the camera)
-			local hum = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-			if hum and tier >= 2 then
-				task.spawn(function()
-					local amp = if tier >= 3 then 0.9 else 0.45
-					for j = 1, 8 do
-						local f = amp * (1 - j / 8)
-						hum.CameraOffset = Vector3.new((math.random() - 0.5) * 2 * f, (math.random() - 0.5) * 2 * f, 0)
-						task.wait(0.03)
-					end
-					hum.CameraOffset = Vector3.zero
-				end)
-			end
-		end
+		Fx.burst("dust", land, Color3.fromHex("#F2D3A0"), if mine then 10 else 4)
+		Fx.shockwave(land + Vector3.new(0, 0.6, 0), color, (if mine then 12 else 5) + 5 * math.clamp(tier, 1, 3))
 		if mine then
 			bowlBounce(i, k, land, tier)
 		end
 		-- your own catch hops into the bag and rides home in it (10-list #2: "squishies visible
-		-- inside the net"); an auto thrower's catch just vanishes, as before
+		-- inside the net"); a neighbour's catch just vanishes
 		local caught = Works.netLanded(i, k, land, count, if mine then 6 else 0)
 		-- heaped up and spilling over the rim, bigger than on the bowl (critic: "the squishies in
 		-- the net are tiny")
@@ -863,7 +775,7 @@ local function updateAuto(v: StageView)
 		if not first and not full then
 			local r = Random.new(v.plot * 7919 + v.stage * 104729 + n)
 			local fx = Map.Field
-			Works.throw(v.plot, v.stage, r:NextNumber(fx.x0 + Map.AimMargin, fx.x1 - Map.AimMargin), r:NextNumber(fx.z0 + Map.AimMargin, fx.z1 - Map.AimMargin), 1, Attr.num(f, "Catch", 2), false)
+			Works.throw(v.plot, v.stage, r:NextNumber(fx.x0 + Map.AimMargin, fx.x1 - Map.AimMargin), r:NextNumber(fx.z0 + Map.AimMargin, fx.z1 - Map.AimMargin), 1, Attr.num(f, "Catch", 2), v.plot == Players.LocalPlayer:GetAttribute("PlotIndex"))
 		end
 	end
 end
@@ -986,12 +898,6 @@ end
 function Works.start()
 	-- belts restart when the server changes the flow
 	local lastFlow: { [string]: number } = {}
-	Net.listen("Thrown", function(i: number, k: number, tier: number, x: number, z: number, n: number)
-		local mine = i == Players.LocalPlayer:GetAttribute("PlotIndex")
-		if not mine then
-			Works.throw(i, k, x, z, tier, n, false)
-		end
-	end)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt

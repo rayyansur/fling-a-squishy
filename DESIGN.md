@@ -37,6 +37,21 @@ The v1 throw-valley design is archived in `docs/DESIGN_v1_throw_valley.md`. Inte
 >   upgrade (make sure the upgrade interaction E has unique UI).
 > - satisfying sounds of squishies when you go near squeezers or just around squishies [...] ASMR.
 
+## Round 89 (Rayyan, 2026-12-06): no manual throwing
+> remove the manual throwing completely, instead for the start make the player begin with enough
+> money to create the first thrower and go from there; make the money/sec static based on earning
+> not a derivative of earning; the throwers aren't able to be upgraded, fix that.
+
+- There is no power throw any more. Every stage starts with no thrower: its first pad (the stage's
+  thrower, $20 on stage 1 = the starting cash) builds it, and it throws on its own from then on.
+  Older text below about manual throws, the Golden Patch and the throw camera is history.
+- **$/sec** is the factory's steady rate: per stage min(belt+squeezer rate, catch rate) × expected
+  squishy value × multipliers. It only moves when you buy or upgrade something.
+- **Super Throw** pass: every thrower catches 50% more and throws 25% faster.
+- Quests count catches instead of throws.
+- The upgrade card bug: the card waited for your first manual throw, and clicking it started a
+  throw charge that hid it again. Both are gone with the throw.
+
 ## Pitch
 Catch squishies, send them down the pipe and SQUISH them for cash. Build your squishy factory up
 the mountain, from Dumpling Dell to the Galaxy Summit.

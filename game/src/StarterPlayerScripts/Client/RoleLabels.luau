@@ -200,7 +200,6 @@ function RoleLabels.start()
 		if not cam then
 			return
 		end
-		local busy = player:GetAttribute("Charging") == true or player:GetAttribute("Throwing") == true
 		local at = cam.CFrame.Position
 		local rects = hudRects()
 		-- nearest first; a label that would overlap one already drawn hides (seen down the line
@@ -216,7 +215,7 @@ function RoleLabels.start()
 		for _, e in order do
 			local p, label, d = e.p, e.label, e.d
 			local v, onScreen = cam:WorldToViewportPoint(p.Position)
-			local show = not busy and onScreen and d > NEAR and d < FAR
+			local show = onScreen and d > NEAR and d < FAR
 			if show then
 				-- about a sign's size in the world, never a speck far off nor huge up close
 				local h = math.clamp(1400 / d, 26, 46) -- one gold style, min 26 (critic R88: "small labels, inconsistent colours"); (critic, round 81: the bigger ones sat heavy on the machines)

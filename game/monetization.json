@@ -1,7 +1,7 @@
 {
   "passes": {
     "coins_2x": { "name": "2x Cash", "description": "Every squeeze pays double cash, forever.", "price": 299 },
-    "auto_fling": { "name": "Super Throw", "description": "Your own throws catch twice as many squishies, and every slingshot throws 25% faster.", "price": 199 },
+    "auto_fling": { "name": "Super Throw", "description": "Every thrower catches 50% more squishies and throws 25% faster.", "price": 199 },
     "auto_squeeze": { "name": "Turbo Squeezers", "description": "Every squeezer works 1.5x faster, so your belts never back up.", "price": 149 },
     "rainbow_trail": { "name": "Rainbow Factory", "description": "Rainbow belts, a rainbow net trail and a rainbow plot sign. Just for looks.", "price": 79 }
   },

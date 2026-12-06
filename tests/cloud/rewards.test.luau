@@ -23,7 +23,7 @@ return function(t)
 	end)
 
 	t.test("quests count stats the factory reports", function()
-		local known = { Throws = true, Squeezed = true, Levels = true, NewSquishies = true, Stages = true }
+		local known = { Caught = true, Squeezed = true, Levels = true, NewSquishies = true, Stages = true }
 		for _, kind in { "daily", "weekly" } do
 			local def = R.quests[kind]
 			t.expect(#def.pool >= def.count, kind .. " pool too small")

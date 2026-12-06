@@ -146,21 +146,18 @@ local function build(prompt: ProximityPrompt, inputType: Enum.ProximityPromptInp
 	bb.ResetOnSpawn = false
 	bb.Active = true
 	bb.Parent = player:WaitForChild("PlayerGui")
-	-- tuck the card away while your own net is in the air so the landing reads (it sat over it)
-	-- and keep it hidden until the first throw, so a new player sees one thing: throw
-	local isSling = kind == "thrower"
-	-- and while a scripted camera (the factory flyover) is away from you: the card stays pinned
-	-- by the slingshot and ends up over the cash box at the screen's edge
+	-- hidden while a scripted camera (the factory flyover) is away from you (the card stays pinned
+	-- by the thrower and ends up over the cash box at the screen's edge) and under title/rare cards.
+	-- (It used to wait for your first manual throw too, and clicking it started a throw charge
+	-- that hid it again, so throwers couldn't be upgraded.)
 	local cam = workspace.CurrentCamera
 	local function refresh()
-		bb.Enabled = cam.CameraType ~= Enum.CameraType.Scriptable and not player:GetAttribute("Throwing") and not player:GetAttribute("Charging") and not player:GetAttribute("TitleCard") and not player:GetAttribute("RareCard") and (not isSling or player:GetAttribute("HasThrown") == true)
+		bb.Enabled = cam.CameraType ~= Enum.CameraType.Scriptable and not player:GetAttribute("TitleCard") and not player:GetAttribute("RareCard") and not player:GetAttribute("EggOpen")
 	end
 	refresh()
-	player:GetAttributeChangedSignal("Throwing"):Connect(refresh)
-	player:GetAttributeChangedSignal("HasThrown"):Connect(refresh)
 	player:GetAttributeChangedSignal("TitleCard"):Connect(refresh)
-	player:GetAttributeChangedSignal("Charging"):Connect(refresh)
 	player:GetAttributeChangedSignal("RareCard"):Connect(refresh)
+	player:GetAttributeChangedSignal("EggOpen"):Connect(refresh)
 	local camConn = cam:GetPropertyChangedSignal("CameraType"):Connect(refresh)
 	bb.Destroying:Once(function()
 		camConn:Disconnect()

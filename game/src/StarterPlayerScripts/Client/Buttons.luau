@@ -133,9 +133,6 @@ local function buyCut(model: Instance, dur: number)
 	if not model:IsA("Model") or os.clock() - lastCut < 2.5 then
 		return
 	end
-	if player:GetAttribute("Charging") or player:GetAttribute("Throwing") then
-		return
-	end
 	local cam = workspace.CurrentCamera
 	if not cam or cam.CameraType ~= Enum.CameraType.Custom then
 		return
@@ -334,7 +331,6 @@ function Buttons.start()
 		end
 	end
 
-	local guideStart = os.clock()
 	-- boards + affordable glow, every frame for the player's own buttons
 	RunService.Heartbeat:Connect(function()
 		local cash = Attr.num(player, "cash", 0)
@@ -358,10 +354,6 @@ function Buttons.start()
 				sign.effect.Visible = (tr.rest.Position - root.Position).Magnitude < 16
 			end
 		end
-		-- one instruction at a time: teach the throw first, then point at pads
-		if not player:GetAttribute("HasThrown") and os.clock() - guideStart < 45 then
-			guide = nil
-		end
 		local title = if guide then Attr.str(guide, "Title") else ""
 		if player:GetAttribute("GuideTitle") ~= title then
 			player:SetAttribute("GuideTitle", title)
@@ -378,8 +370,7 @@ function Buttons.start()
 			pin.CFrame = CFrame.new(tr.rest.Position + Vector3.new(0, 1, 0))
 			local wob = 0.4 * math.abs(math.sin(t * 3))
 			halo.Width0, halo.Width1 = 3.2 + wob, 2 + wob
-			-- the beacon steps aside while you charge or throw (critic: it read as part of the launch)
-			halo.Enabled = not (player:GetAttribute("Charging") or player:GetAttribute("Throwing"))
+			halo.Enabled = true
 			pin.Parent = workspace
 			if root then
 				local a = root:FindFirstChild("GuideFrom") :: Attachment?
@@ -409,9 +400,8 @@ function Buttons.start()
 			-- from afar only the guided pad and road gates keep their sign (critic: overlapping
 			-- holograms crowded the first 30 seconds); the rest show as you walk up
 			if tr.sign and own and root then
-				local near = (tr.rest.Position - root.Position).Magnitude < 20 and not player:GetAttribute("AtSling")
-				local busy = player:GetAttribute("Charging") or player:GetAttribute("Throwing")
-				local on = not busy and ((b == guide and not player:GetAttribute("AtSling")) or b:GetAttribute("Gate") == true or near)
+				local near = (tr.rest.Position - root.Position).Magnitude < 20
+				local on = b == guide or b:GetAttribute("Gate") == true or near
 				if tr.sign.gui.Enabled ~= on then
 					tr.sign.gui.Enabled = on
 				end
@@ -433,9 +423,7 @@ function Buttons.start()
 					tr.glow.Transparency = if can then 0 else 0.35
 				end
 				if tr.beam then
-					-- the light column steps aside during a throw (critic: it read as part of the launch)
-					local busy = player:GetAttribute("Charging") or player:GetAttribute("Throwing")
-					tr.beam.Transparency = if busy then 1 elseif can then 0.72 + 0.1 * glowT else 0.9
+					tr.beam.Transparency = if can then 0.72 + 0.1 * glowT else 0.9
 				end
 			end
 		end

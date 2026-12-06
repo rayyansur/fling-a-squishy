@@ -134,15 +134,11 @@ local function attach(part: Instance)
 		end
 		local function sync()
 			local mine = plot ~= nil and plot.Name == "Plot" .. tostring(me:GetAttribute("PlotIndex"))
-			sign.gui.Enabled = not mine and me:GetAttribute("Throwing") ~= true and me:GetAttribute("Charging") ~= true
+			sign.gui.Enabled = not mine
 		end
 		sync()
-		local c = me:GetAttributeChangedSignal("Throwing"):Connect(sync)
-		local c2 = me:GetAttributeChangedSignal("Charging"):Connect(sync)
 		local c3 = me:GetAttributeChangedSignal("PlotIndex"):Connect(sync)
 		part.Destroying:Connect(function()
-			c:Disconnect()
-			c2:Disconnect()
 			c3:Disconnect()
 		end)
 	end
