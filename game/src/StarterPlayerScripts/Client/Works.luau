@@ -187,18 +187,21 @@ local function cycleLen(v: StageView): number
 end
 
 local WIND, HIT, HOLD = 0.32, 0.12, 0.12 -- shares of the cycle
+-- the wind-up raises the head this share of its travel above rest (critic R85: at 0.14 the stroke
+-- was "a slight difference in the plate's position", not a hard strike)
+local LIFT = 0.4
 
 local function strikeAmount(t: number, cyc: number): number
 	local w, h, d = cyc * WIND, cyc * HIT, cyc * HOLD
 	if t < w then
 		local u = t / w
-		return -0.14 * (1 - (1 - u) * (1 - u))
+		return -LIFT * (1 - (1 - u) * (1 - u))
 	elseif t < w + h then
 		local u = (t - w) / h
-		return -0.14 + 1.14 * u * u
+		return -LIFT + (1 + LIFT) * u * u
 	elseif t < w + h + d then
 		local u = (t - w - h) / d
-		return 1 - 0.06 * math.sin(u * math.pi * 2)
+		return 1 - 0.1 * math.sin(u * math.pi * 2)
 	end
 	local u = math.min(1, (t - w - h - d) / (cyc - w - h - d))
 	return 1 - (1 - (1 - u) * (1 - u))
