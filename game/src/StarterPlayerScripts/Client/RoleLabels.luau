@@ -1,8 +1,8 @@
 --!strict
 -- Role labels over your own factory line (critic: "the pipeline cannot be read at a glance"):
--- "1 HOPPER", "2 BELT", "3 SQUEEZE = $" float by each stage's hopper, belt and press, numbered
--- in the order a squishy travels. Only near (they fade out with distance) and only your own yards,
--- so the overview stays clean. Upgraders already carry their own "x" signs.
+-- "1 HOPPER", "2 BELT", "3 UPGRADE", "4 SQUEEZE = $" float by each stage's hopper, belt, middle
+-- upgrader and press, numbered in the order a squishy travels. Only near (they fade out with
+-- distance) and only your own yards, so the overview stays clean.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -83,7 +83,10 @@ end
 local ROLES = {
 	{ prefix = "store", text = "1  HOPPER", color = Color3.fromHex("#7FE3FF") },
 	{ prefix = "belt", text = "2  BELT", color = Color3.fromHex("#FFE45C") },
-	{ prefix = "sqz", text = "3  SQUEEZE = $", color = Color3.fromHex("#8CFF6B"), front = true },
+	-- the upgraders were the one unnumbered step (critic, round 77: "a first-time player can't tell
+	-- what the arches do"); labelled on the middle one, clear of the belt label
+	{ prefix = "upg", text = "3  UPGRADE", color = Color3.fromHex("#FF9BE0"), pick = 2, maxUp = 11 },
+	{ prefix = "sqz", text = "4  SQUEEZE = $", color = Color3.fromHex("#8CFF6B"), front = true },
 }
 
 local function roleOf(name: string): (number?, number?)
@@ -105,8 +108,16 @@ local function watchStage(stage: Instance, plotIndex: number)
 			local best: Model?, bestTier = nil, 0
 			for _, c in stage:GetChildren() do
 				local ri, tier = roleOf(c.Name)
-				if ri == i and tier and tier > bestTier and c:IsA("Model") then
-					best, bestTier = c, tier
+				if ri == i and tier and c:IsA("Model") then
+					local want = (ROLES[i] :: any).pick
+					if want then
+						-- a fixed member of the family (upg1..3 are three machines, not tiers)
+						if tier == want or (best == nil) or (bestTier ~= want and tier > bestTier) then
+							best, bestTier = c, tier
+						end
+					elseif tier > bestTier then
+						best, bestTier = c, tier
+					end
 				end
 			end
 			local a = anchors[i]
@@ -121,7 +132,7 @@ local function watchStage(stage: Instance, plotIndex: number)
 			-- at most ~22 studs over the machine's base: a tall press put its label up among the
 			-- press's own "+$" pops
 			local base = cf.Position.Y - size.Y / 2
-			local top = Vector3.new(cf.Position.X, base + math.min(size.Y + 2.5, 22), cf.Position.Z)
+			local top = Vector3.new(cf.Position.X, base + math.min(size.Y + 2.5, (ROLES[i] :: any).maxUp or 22), cf.Position.Z)
 			if (ROLES[i] :: any).front then
 				-- a tall press hides a label over it (and an always-on-top one never shows in
 				-- captures): stand it in front, on the walkway side, at head height
@@ -199,7 +210,7 @@ function RoleLabels.start()
 			label.Visible = show
 			if show then
 				-- about a sign's size in the world, never a speck far off nor huge up close
-				local h = math.clamp(1500 / d, 24, 52)
+				local h = math.clamp(1900 / d, 30, 64) -- (bigger: the critic still missed the steps)
 				label.Size = UDim2.fromOffset(h * 7, h)
 				label.Position = UDim2.fromOffset(v.X, v.Y)
 				-- the words' own width (TextScaled centres them in a wider box), anchored bottom-centre
