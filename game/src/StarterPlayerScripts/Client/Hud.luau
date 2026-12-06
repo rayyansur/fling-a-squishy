@@ -609,7 +609,7 @@ function Hud.start()
 			local title, price = goal()
 			if title and price then
 				pill.Visible = true
-				local c = cashNow()
+				local c = math.floor(cashNow()) -- whole dollars, same as the cash card
 				local u = math.clamp(c / price, 0, 1)
 				fill.Size = UDim2.fromScale(math.max(u, 0.08), 1)
 				fill.BackgroundColor3 = if u >= 1 then P.lime else P.lemon
