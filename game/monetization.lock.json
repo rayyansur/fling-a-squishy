@@ -19,10 +19,6 @@
    }
   },
   "products": {
-   "coin_bag": {
-    "hash": "54b4870705d9d1d2",
-    "id": 3734016653
-   },
    "coin_jar": {
     "hash": "3db225a032fd08c9",
     "id": 3734016656
@@ -30,6 +26,10 @@
    "coin_tub": {
     "hash": "c2f2c0e12958c544",
     "id": 3734016659
+   },
+   "egg_star": {
+    "hash": "245ff187f11416d8",
+    "id": 3740840235
    },
    "squish_party": {
     "hash": "131dfe704aec1a14",
