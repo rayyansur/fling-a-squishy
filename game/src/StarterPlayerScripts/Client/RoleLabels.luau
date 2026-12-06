@@ -81,12 +81,12 @@ end
 
 -- family prefix -> label and colour, in travel order
 local ROLES = {
-	{ prefix = "store", text = "1  HOPPER", color = Color3.fromHex("#7FE3FF") },
+	{ prefix = "store", text = "1  HOPPER", color = Color3.fromHex("#FFE45C") },
 	{ prefix = "belt", text = "2  BELT", color = Color3.fromHex("#FFE45C") },
 	-- the upgraders were the one unnumbered step (critic, round 77: "a first-time player can't tell
 	-- what the arches do"); labelled on the middle one, clear of the belt label
-	{ prefix = "upg", text = "3  UPGRADE", color = Color3.fromHex("#FF9BE0"), pick = 2, maxUp = 11 },
-	{ prefix = "sqz", text = "4  SQUEEZE = $", color = Color3.fromHex("#8CFF6B"), front = true },
+	{ prefix = "upg", text = "3  UPGRADE", color = Color3.fromHex("#FFE45C"), pick = 2, maxUp = 11 },
+	{ prefix = "sqz", text = "4  SQUEEZE = $", color = Color3.fromHex("#FFE45C"), front = true },
 }
 
 local function roleOf(name: string): (number?, number?)
@@ -219,7 +219,7 @@ function RoleLabels.start()
 			local show = not busy and onScreen and d > NEAR and d < FAR
 			if show then
 				-- about a sign's size in the world, never a speck far off nor huge up close
-				local h = math.clamp(1400 / d, 22, 46) -- (critic, round 81: the bigger ones sat heavy on the machines)
+				local h = math.clamp(1400 / d, 26, 46) -- one gold style, min 26 (critic R88: "small labels, inconsistent colours"); (critic, round 81: the bigger ones sat heavy on the machines)
 				label.Size = UDim2.fromOffset(h * 7, h)
 				label.Position = UDim2.fromOffset(v.X, v.Y)
 				-- the words' own width (TextScaled centres them in a wider box), anchored bottom-centre
