@@ -242,10 +242,13 @@ anything to protect).
 | auto_fling | Super Throw | pass | manual throws catch ×2; every thrower +25 % speed | 199 |
 | auto_squeeze | Turbo Squeezers | pass | every squeezer ×1.5 speed | 149 |
 | rainbow_trail | Rainbow Factory | pass | rainbow belts, net trail and plot sign; looks only | 79 |
-| coin_bag | Cash Bag | product | 10 min of your income | 49 |
 | coin_jar | Cash Jar | product | 45 min of your income | 149 |
 | coin_tub | Cash Tub | product | 3 h of your income | 399 |
 | squish_party | Squish Party | product | ×2 cash for everyone in the server, 5 min (stacks to 30) | 99 |
+| egg_star | Star Egg | product | hatch one pet: Epic 55 %, Legendary 35 %, Mythic 10 % (odds on its sign and in the Store) | 99 |
+
+Round 90: the Star Egg (Rayyan: "add a robux one") took the Cash Bag's slot (GUIDELINES: at most 4
+products).
 
 **Offer popups:** a friendly in-game card (not a native prompt) with a clear "No thanks": "Double
 your cash?" right after unlocking Stage 2, and Turbo Squeezers after buying the first tier-3
@@ -417,7 +420,7 @@ migration and no veteran gift (v1 was never public); the factory saves to a new 
 - Each decoration ×1.03 (7 per stage ≈ ×1.23, was 2 × 1.05). Old saves: decor1 → out1, decor2 → out2.
 
 ### Round 89 part 4 (Rayyan, 2026-12-06): pets and eggs
-- A podium with three eggs on yard 1, beside where you land (every plot has one). Hold E to hatch.
+- (Round 90 moved the eggs to the hub plaza; see below.) Three eggs, hold E to hatch.
   Prices sit on the ramp of the furthest stage you've opened (Basic p 2.2, Fancy p 5.6, Royal p 9).
   - Basic: Common 64%, Uncommon 28%, Rare 8%.
   - Fancy: Uncommon 48%, Rare 34%, Epic 15%, Legendary 3%.
@@ -436,3 +439,30 @@ migration and no veteran gift (v1 was never public); the factory saves to a new 
   Loud hatches get a tinted vignette, screen shake, a held breath before the crack, extra rings,
   and rainbow rays.
 - HUD: Pets is the fourth big menu button. Settings moved to a small pill beside Home.
+
+### Round 90 (Rayyan, 2026-12-06): eggs in the middle, a Robux egg, nerfed buffs, Tier III specials
+- Rayyan: "eggs should be in the middle not per player, and add a robux one, and make the animation
+  more dramatic. Nerf the eggs... grant the tier IIIs for each pet a special effect".
+- The egg stands moved from every plot's yard 1 to the hub plaza: four stands round the fountain
+  on the diagonals (clear of the avenue and the driveways), each on its own round stage with a big
+  egg, a held prompt and its price + odds sign. The Pets panel has **Go to Eggs** (teleports you
+  in front of the Basic Egg).
+- **Star Egg** (Robux, product `egg_star`, 99 R$): Epic 55%, Legendary 35%, Mythic 10%; mutations
+  as usual. Its prompt opens the purchase; the receipt hatches the pet (even past a full bag).
+- **Nerf:** rarity ×1 / 1.5 / 2.2 / 3.2 / 4.6 / 6.5, tiers I ×1, II ×3.2, III ×10 (a merge still
+  beats the three it eats), Golden ×1.3, Rainbow ×1.7; bases cash 3%, luck 3%, others 2%; caps
+  cash +150%, luck +100%, catch +50%, throw/squeeze/walk +40%.
+- **Tier III specials:** each species' Tier III makes its own squishy pay more on its stage's line
+  (+25% Common .. +150% Mythic, × mutation; capped at +400% a line): Dumpling Rush, Butter Glaze,
+  Boba Burst, Mochi Pound, Gummy Bounce, Cloud Step (also +20% walk speed), Crystal Shine,
+  Galaxy Pull. Cards show the special's name; the selected pet's actions show what it does (or what
+  it will unlock at Tier III).
+- **Hatch drama:** darker scene, a bigger egg, the shake in beats (wobble, still, harder wobble)
+  with a crack drawn on the shell, a ring and a pop each beat; light leaks through the cracks on
+  the last beat; a held breath (the egg swells); the world camera punches out and the screen jolts
+  on the crack; Rare+ or mutated pets show as a dark silhouette with a "?" before their colours
+  flash in; the rarity ("RAINBOW MYTHIC!") slams in big over the pet.
+- Squeezers: uploaded models come back mirrored across X and `Assets:place` used the unmirrored
+  bbox centre, so any model off-centre on X sat 2 × that offset away (the stage 2 waffle iron's
+  griddle lay on the deck and its lid swung about the wrong end). Fixed in `build/lib/Assets`;
+  squeezer art is turned half way round so the spec's hinge/tray/dial positions hold.

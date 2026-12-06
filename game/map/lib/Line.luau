@@ -300,8 +300,12 @@ end
 -- way the squishy arrives.
 
 -- extras every family grows into: side gears (t2+), a tank (t3+), chimneys (t4+), a star (t5)
-local function extras(B, m, at, tier, b, hh, top, accent, noGears)
+local function extras(B, m, at, tier, b, hh, top, accent, noGears, clearX)
 	local CF = B.CF
+	-- the tank and chimneys stand past the art's own parts on that side (`clearX`: the waffle
+	-- iron's body, the gummy mould tray), never through them
+	local tw = 1.68 * (hh * 0.64 + 1.2) / 6.6 -- the tank's half width (mx_tank is 3.36 wide at scale 1)
+	local tx = math.max(b / 2 + 2.8, (clearX or 0) + tw + 0.4)
 	if tier >= 2 and not noGears then
 		local gd = 2.6 + tier * 0.35
 		for _, sz in { -1, 1 } do
@@ -310,15 +314,16 @@ local function extras(B, m, at, tier, b, hh, top, accent, noGears)
 		end
 	end
 	if tier >= 3 then
-		art(m, "mx_tank", at * CF.new(b / 2 + 2.8, 0, -b / 4), (hh * 0.64 + 1.2) / 6.6, accent)
-		zcyl(B, m, "TankPipe", at, b / 2 + 1.4, hh * 0.4, -b / 4, 0.6, 2.4, STEEL, ghost({ rot = CF.Angles(0, math.rad(90), 0) }))
+		art(m, "mx_tank", at * CF.new(tx, 0, -b / 4), (hh * 0.64 + 1.2) / 6.6, accent)
+		local pipeLen = math.max(2.4, tx - tw - b / 2 + 0.3) -- from inside the plinth to the tank's side
+		zcyl(B, m, "TankPipe", at, b / 2 + 0.2 + pipeLen / 2, hh * 0.4, -b / 4, 0.6, pipeLen, STEEL, ghost({ rot = CF.Angles(0, math.rad(90), 0) }))
 	end
 	if tier >= 4 then
 		for _, sz in { -1, 1 } do
 			local ht = hh * 0.64 + 5.4
 			-- slim and light (critic, round 77: two thick dark-steel chimneys read as pillars that hid
 			-- the slam from the yard)
-			local ch = art(m, "mx_chimney", at * CF.new(b / 2 + 2.8, 0, sz * b / 4 + b / 8 + 1.2), { 0.8, ht / 5, 0.8 }, accent)
+			local ch = art(m, "mx_chimney", at * CF.new(tx, 0, sz * b / 4 + b / 8 + 1.2), { 0.8, ht / 5, 0.8 }, accent)
 			for _, p in ch:GetDescendants() do
 				if p:IsA("BasePart") and p.Name == "SteelDark" then
 					p.Color = Assets.B.hex(MACHINE_STEEL.SteelLight)
@@ -341,7 +346,10 @@ function Line.squeezer(B, parent, at, k, tier, accent, sc, size, b)
 	local function T(x, y, z) -- a tier-1 point -> this tier
 		return V3.new(x * f, PLATE_TOP + (y - PLATE_TOP) * f, z * f)
 	end
-	local lift = CF.new(0, PLATE_TOP * (1 - f), 0)
+	-- uploads come back mirrored across X (build/lib/Assets); turning the frame and head half way
+	-- round undoes that for every family that is mirror-symmetric across Z, so the hinge, the tray
+	-- and the dial sit where the spec's numbers say. The mallet (4) is symmetric across X instead.
+	local lift = CF.new(0, PLATE_TOP * (1 - f), 0) * (if k == 4 then CF.new() else CF.Angles(0, math.pi, 0))
 	art(m, "sqz_base", at, { b / 6, 1, b / 6 }, accent)
 	art(m, "sqz" .. k .. "_frame", at * lift, f, accent)
 	local head = art(m, "sqz" .. k .. "_head", at * lift, f, accent, { Move = true })
@@ -439,7 +447,9 @@ function Line.squeezer(B, parent, at, k, tier, accent, sc, size, b)
 		end
 	end
 	local top = PLATE_TOP + (artTop("sqz" .. k .. "_frame") - PLATE_TOP) * f
-	extras(B, m, at, tier, b, h1 * f, top, accent, k == 4 or k == 6)
+	-- how far the family's own art reaches on the tank's side (+X), tier-1 units x f
+	local clearX = if k == 2 then (sp.b / 2 + 2.85) * f elseif k == 5 then (sp.b / 2 + 4.2) * f else nil
+	extras(B, m, at, tier, b, h1 * f, top, accent, k == 4 or k == 6, clearX)
 	-- later stages are grander: the stage's own lamps stand at the plinth's corners (two from
 	-- stage 3, four from stage 6), taller each stage
 	if k >= 3 then

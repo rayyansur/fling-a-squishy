@@ -57,7 +57,11 @@ function Assets:place(parent, name, cf, opts)
 			scale *= m.size[2] / entry.bounds[2]
 		end
 		local sc = axes * scale
-		local base = if m and m.base then V3.new(m.base[1], m.base[2], m.base[3]) * axes else V3.new()
+		-- the upload comes back mirrored across X (the FBX axis swap + Roblox's importer), and the
+		-- probed part offsets are mirrored with it, so the bbox centre's X must be too; without this
+		-- a model that isn't centred on X lands 2 * base.X off (round 90: the waffle press's griddle
+		-- sat out on the deck and its lid swung about the wrong end)
+		local base = if m and m.base then V3.new(-m.base[1], m.base[2], m.base[3]) * axes else V3.new()
 		local at = cf * CF.new(base)
 		for _, p in entry.parts do
 			local mp = B.I.new("MeshPart")
@@ -94,7 +98,7 @@ function Assets:place(parent, name, cf, opts)
 	else
 		local m = self.manifest[name]
 		local size = (m and V3.new(m.size[1], m.size[2], m.size[3]) or V3.new(2, 2, 2)) * axes
-		local base = if m and m.base then V3.new(m.base[1], m.base[2], m.base[3]) * axes else V3.new()
+		local base = if m and m.base then V3.new(-m.base[1], m.base[2], m.base[3]) * axes else V3.new()
 		local p = B.part(model, { name = "Placeholder", size = size, cf = cf * CF.new(base) * CF.new(0, size.Y / 2, 0), color = "#ff3d9a", mat = "SmoothPlastic", t = 0.35 })
 		p:SetAttribute("PendingArt", name)
 		table.insert(self.missing, name)

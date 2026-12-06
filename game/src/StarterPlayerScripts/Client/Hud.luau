@@ -441,9 +441,21 @@ end
 ------------------------------------------------------------------ build
 function Hud.start()
 	-- every store row gets its picture; the best seller is featured
-	local pics: { [string]: string } = { coins_2x = "pass_coins", auto_fling = "pass_fling", auto_squeeze = "pass_squeeze", rainbow_trail = "pass_rainbow", coin_bag = "coin_bag", coin_jar = "coin_jar", coin_tub = "coin_tub", squish_party = "party" }
+	local pics: { [string]: string } = { coins_2x = "pass_coins", auto_fling = "pass_fling", auto_squeeze = "pass_squeeze", rainbow_trail = "pass_rainbow", coin_jar = "coin_jar", coin_tub = "coin_tub", squish_party = "party", egg_star = "pets" }
 	for key, pic in pics do
 		StoreUI.setIcon(key, pic)
+	end
+	-- the Robux eggs' odds in the Store (GUIDELINES: paid random items show their odds)
+	for _, e in Config.Pets.Eggs do
+		if e.product then
+			local w: { [string]: number } = {}
+			for r, wt in e.weights do
+				if wt > 0 then
+					w[Config.Squishies.Rarities[r].name] = wt
+				end
+			end
+			StoreUI.setOdds(e.product, w)
+		end
 	end
 	StoreUI.setFeatured("coins_2x", "BEST VALUE")
 	StoreUI.setFeatured("coin_jar", "MOST POPULAR")

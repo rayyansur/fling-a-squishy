@@ -10,7 +10,6 @@ return {
 	PartyMinutes = 5,
 	PartyMaxMinutes = 30,
 	CashPacks = { -- minutes of the player's current income, with a floor
-		coin_bag = { minutes = 10, floor = 500 },
 		coin_jar = { minutes = 45, floor = 2500 },
 		coin_tub = { minutes = 180, floor = 12000 },
 	},

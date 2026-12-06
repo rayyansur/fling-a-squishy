@@ -2,7 +2,9 @@
 -- The Pets panel (Rayyan, round 89): every pet you've hatched as a card (the pet, its name like
 -- "Mythic: Butter Pet Tier III", its buffs), the three equipped ones first. Tap a card for its
 -- actions: Equip / Unequip, Merge (when you have three of it), Delete. Equip Best fills the three
--- slots with the strongest. The bar at the top adds up what your equipped pets give.
+-- slots with the strongest. The bar at the top adds up what your equipped pets give; Go to Eggs
+-- takes you to the egg stands on the plaza (round 90: the eggs moved to the middle). A Tier III
+-- pet shows its special (Config/Pets Specials) on its card and in its actions.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -122,6 +124,7 @@ end
 local openBody: ScrollingFrame? = nil
 local selected: number? = nil
 local redraw: () -> () = function() end
+local closeModal: (() -> ())? = nil
 
 local function card(parent: Instance, e: Entry, count: number, order: number)
 	local pet = e.pet
@@ -144,14 +147,22 @@ local function card(parent: Instance, e: Entry, count: number, order: number)
 	Theme.label(tag, string.upper((if mut.name ~= "" then mut.name .. " " else "") .. Config.Squishies.Rarities[pet.r].name), { Size = UDim2.new(1, -6, 1, -4), Position = UDim2.fromOffset(3, 2) })
 	petView(b, pet, Vector2.new(110, 92), UDim2.new(0.5, 0, 0, 30))
 	-- its tier, a badge in the corner
-	local tb = Theme.box(b, P.ink, 8, { Size = UDim2.fromOffset(44, 24), Position = UDim2.new(1, -56, 0, 40) })
-	Theme.label(tb, ({ "I", "II", "III" })[pet.t], { Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), TextColor3 = P.lemon })
+	local top3 = pet.t >= #PC.Tiers
+	local tb = Theme.box(b, if top3 then P.lemon else P.ink, 8, { Size = UDim2.fromOffset(44, 24), Position = UDim2.new(1, -56, 0, 40) })
+	local tl = Theme.label(tb, ({ "I", "II", "III" })[pet.t], { Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), TextColor3 = if top3 then P.ink else P.lemon })
+	if top3 then
+		noStroke(tl) -- (ink text in an ink outline read as a black block)
+	end
 	local nm = Theme.label(b, PC.Species[pet.s].name, { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.new(0, 5, 1, -86), TextColor3 = P.ink })
 	noStroke(nm)
 	local lines = PM.describe(PM.buffs(pet))
 	local bl = Theme.label(b, lines[1] or "", { Size = UDim2.new(1, -10, 0, 18), Position = UDim2.new(0, 5, 1, -62), TextColor3 = Color3.fromHex("#2E9E3A") })
 	noStroke(bl)
-	if #lines > 1 then
+	if top3 then
+		-- a Tier III shows its special instead (the full list is in its actions)
+		bl.Text = PC.Specials[pet.s].name .. "!"
+		bl.TextColor3 = Color3.fromHex("#C77800")
+	elseif #lines > 1 then
 		bl.Text ..= "  +" .. (#lines - 1) .. " more"
 	end
 	if e.on then
@@ -170,7 +181,8 @@ local function card(parent: Instance, e: Entry, count: number, order: number)
 end
 
 function PetsPanel.open()
-	local body = UI.modal("Pets", 860, 680)
+	local body, close = UI.modal("Pets", 860, 680)
+	closeModal = close
 	openBody = body
 	selected = nil
 	local pad = Instance.new("UIPadding")
@@ -207,7 +219,7 @@ function PetsPanel.open()
 		top.LayoutOrder = 1
 		top.Size = UDim2.new(1, 0, 0, 84)
 		top.Parent = body
-		local tb = Theme.box(top, P.cream, 16, { Size = UDim2.new(1, -170, 1, -6) })
+		local tb = Theme.box(top, P.cream, 16, { Size = UDim2.new(1, -330, 1, -6) })
 		local head = Theme.label(tb, ("Equipped %d / %d   ·   Bag %d / %d"):format(on, PC.EquipSlots, #all, PC.MaxPets), { Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 6), TextColor3 = P.ink })
 		noStroke(head)
 		local buffs = {}
@@ -219,13 +231,21 @@ function PetsPanel.open()
 			end
 		end
 		local lines = PM.describe(buffs)
-		local bl = Theme.label(tb, if #lines > 0 then table.concat(lines, "   ") else "Hatch eggs at the podium by your base!", { Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 40), TextColor3 = Color3.fromHex("#2E9E3A") })
+		local bl = Theme.label(tb, if #lines > 0 then table.concat(lines, "   ") else "Hatch eggs on the plaza in the middle!", { Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 40), TextColor3 = Color3.fromHex("#2E9E3A") })
 		noStroke(bl)
 		local best = action(top, "Equip Best", P.lime, 1, function()
 			Net.send("PetEquipBest")
 		end)
 		best.AnchorPoint = Vector2.new(1, 0.5)
 		best.Position = UDim2.new(1, 0, 0.5, -3)
+		local go = action(top, "Go to Eggs", P.sky, 2, function()
+			Net.send("GoEggs")
+			if closeModal then
+				closeModal()
+			end
+		end)
+		go.AnchorPoint = Vector2.new(1, 0.5)
+		go.Position = UDim2.new(1, -160, 0.5, -3)
 		-- the selected pet's actions
 		local sel: Entry? = nil
 		for _, e in all do
@@ -238,17 +258,26 @@ function PetsPanel.open()
 			local row = Instance.new("Frame")
 			row.Name = "Actions"
 			row.LayoutOrder = 2
-			row.Size = UDim2.new(1, 0, 0, 104)
+			row.Size = UDim2.new(1, 0, 0, 132)
 			row.BackgroundColor3 = Theme.Rarity[e.pet.r]:Lerp(P.white, 0.85)
 			row.BorderSizePixel = 0
 			corner(row, 16)
 			row.Parent = body
 			local nm = Theme.label(row, PM.name(e.pet), { Size = UDim2.new(1, -16, 0, 30), Position = UDim2.fromOffset(8, 4), TextColor3 = P.ink })
 			noStroke(nm)
+			-- its Tier III special: what it does, or what this pet will unlock at Tier III
+			local sp = PM.special({ id = 0, s = e.pet.s, r = e.pet.r, t = #PC.Tiers, m = e.pet.m }) :: any
+			local spText = PC.Specials[e.pet.s].name .. ": " .. table.concat(PM.describe(sp.buffs), "  ")
+			local spl = Theme.label(row, if e.pet.t >= #PC.Tiers then "SPECIAL  " .. spText else "At Tier III  " .. spText, {
+				Size = UDim2.new(1, -16, 0, 24),
+				Position = UDim2.fromOffset(8, 34),
+				TextColor3 = if e.pet.t >= #PC.Tiers then Color3.fromHex("#C77800") else P.steel,
+			})
+			noStroke(spl)
 			local bx = Instance.new("Frame")
 			bx.BackgroundTransparency = 1
 			bx.Size = UDim2.new(1, -16, 0, 52)
-			bx.Position = UDim2.fromOffset(8, 44)
+			bx.Position = UDim2.fromOffset(8, 70)
 			bx.Parent = row
 			local l = UI.list(bx, 10, true)
 			l.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -289,7 +318,7 @@ function PetsPanel.open()
 			card(g, e, counts[key(e.pet)] or 0, i)
 		end
 		if #all == 0 then
-			local empty = Theme.label(body, "No pets yet. Buy an egg at the podium!", { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 60), TextColor3 = P.ink })
+			local empty = Theme.label(body, "No pets yet. Tap Go to Eggs and hatch one!", { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 60), TextColor3 = P.ink })
 			noStroke(empty)
 		end
 	end
