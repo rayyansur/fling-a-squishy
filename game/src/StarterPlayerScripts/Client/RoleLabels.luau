@@ -140,7 +140,7 @@ local function watchStage(stage: Instance, plotIndex: number)
 				local lp = tcf:PointToObjectSpace(cf.Position)
 				local half = math.max(size.X, size.Z) / 2
 				local z = math.max(Map.WalkwayZ - 3, lp.Z - half - 1.5)
-				top = tcf:PointToWorldSpace(Vector3.new(lp.X, base - tcf.Position.Y + 8, z))
+				top = tcf:PointToWorldSpace(Vector3.new(lp.X, base - tcf.Position.Y + 3.5, z)) -- low, at the press foot: the "+$" pops float above it (they collided at head height)
 			end
 			if not a then
 				local p = Instance.new("Part")
@@ -219,7 +219,7 @@ function RoleLabels.start()
 			local show = not busy and onScreen and d > NEAR and d < FAR
 			if show then
 				-- about a sign's size in the world, never a speck far off nor huge up close
-				local h = math.clamp(1900 / d, 30, 64) -- (bigger: the critic still missed the steps)
+				local h = math.clamp(1400 / d, 22, 46) -- (critic, round 81: the bigger ones sat heavy on the machines)
 				label.Size = UDim2.fromOffset(h * 7, h)
 				label.Position = UDim2.fromOffset(v.X, v.Y)
 				-- the words' own width (TextScaled centres them in a wider box), anchored bottom-centre
