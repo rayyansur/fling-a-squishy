@@ -2835,8 +2835,8 @@
  "catch_mat": {
   "base": [
    0.0,
-   -0.875,
-   0.475
+   0.0,
+   0.6
   ],
   "parts": [
    {
@@ -2849,34 +2849,34 @@
     "color": "#FF9EC7",
     "material": null,
     "name": "Blush",
-    "tris": 1336
-   },
-   {
-    "color": "#BBBBBB",
-    "material": null,
-    "name": "Accent",
-    "tris": 3652
+    "tris": 256
    },
    {
     "color": "#FFFFFF",
     "material": null,
     "name": "White",
-    "tris": 2612
+    "tris": 4628
    },
    {
     "color": "#FFD23F",
     "material": null,
     "name": "Gold",
-    "tris": 1048
+    "tris": 1544
+   },
+   {
+    "color": "#BBBBBB",
+    "material": null,
+    "name": "Accent",
+    "tris": 556
    }
   ],
-  "sha256": "9e57364227ecfdf3d292a28fea013c3b039cfa67f6e812a277d8de935c663804",
+  "sha256": "5aace1ea8ee6f0f59bcd5135965b42e86cc24a4cffbcc20399286d431821a725",
   "size": [
-   33.7,
-   8.975,
-   30.65
+   33.2,
+   8.1,
+   30.4
   ],
-  "tris": 8904
+  "tris": 7240
  },
  "cloud": {
   "parts": [
