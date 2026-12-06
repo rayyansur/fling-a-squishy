@@ -5632,6 +5632,11 @@
   "tris": 400
  },
  "sq_boba": {
+  "base": [
+   0.0,
+   0.0,
+   0.0
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -5670,7 +5675,7 @@
     "tris": 448
    }
   ],
-  "sha256": "24b351f5e492495e5e0a262f4f61b9bccd02b6a66d8d71f93c39493b2f85b4a3",
+  "sha256": "744aa0b772971fa5b2134d4683361bb5159b51fc1b0e85146a2e93ac19276c35",
   "size": [
    2.0,
    1.92,
@@ -5679,6 +5684,11 @@
   "tris": 3288
  },
  "sq_butter": {
+  "base": [
+   0.0,
+   -0.0056,
+   -0.03
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -5717,7 +5727,7 @@
     "tris": 448
    }
   ],
-  "sha256": "6acbd8a80ad0c962b12eef1598353073fe964bee4cbf0ad15f4e9d49b4783a8b",
+  "sha256": "4070a74dec161d724c8fb6e4def4f00adf57dea75b24da01aa7d080f2cc75101",
   "size": [
    2.0475,
    1.2156,
@@ -5726,6 +5736,11 @@
   "tris": 4256
  },
  "sq_cloud": {
+  "base": [
+   0.0099,
+   -0.0024,
+   0.0112
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -5764,15 +5779,20 @@
     "tris": 448
    }
   ],
-  "sha256": "7db291d75ce9ff6cbdd3dd0572b3bfe69f612d710643d4ede930adf025e659fe",
+  "sha256": "dceb35d6885ed1eede4c20a636c50e2ae4dea1a3b4762fd1cad8b73281d5b401",
   "size": [
    2.2496,
    1.8124,
-   1.2784
+   1.2673
   ],
   "tris": 4452
  },
  "sq_crystal": {
+  "base": [
+   0.0,
+   0.0,
+   0.0
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -5811,7 +5831,7 @@
     "tris": 448
    }
   ],
-  "sha256": "e534d6021202d7cb9dbf225f5d86428f97b6bf7338b28d821e4b974853463461",
+  "sha256": "0fa3fc4cf65a60d1ea27f713f09ea62037ba55fc56e50674895589206f8c9831",
   "size": [
    2.06,
    1.56,
@@ -5820,6 +5840,11 @@
   "tris": 1496
  },
  "sq_dumpling": {
+  "base": [
+   0.0,
+   -0.0115,
+   -0.0098
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -5858,15 +5883,20 @@
     "tris": 448
    }
   ],
-  "sha256": "73b28055d70020bea11ca4f74ba58bac4e49c58cccb1f47c1a3129631dc49a50",
+  "sha256": "95f3d325acb53ab3d29eae063658545803b98dce50aaf13b178f0674b9a35277",
   "size": [
    2.0557,
    1.5115,
-   2.0623
+   2.0752
   ],
   "tris": 3800
  },
  "sq_galaxy": {
+  "base": [
+   0.0,
+   0.02,
+   0.0
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -5905,7 +5935,7 @@
     "tris": 448
    }
   ],
-  "sha256": "f06788a724c5e73605df348b23bb080ec6b10e50a54957046e0513179cc41122",
+  "sha256": "426234b94e83e9b57e81a25baf7adeadae9fdaf29b853bb1878684bacfa98700",
   "size": [
    2.4727,
    1.8,
@@ -5914,6 +5944,11 @@
   "tris": 2992
  },
  "sq_gummy": {
+  "base": [
+   0.0,
+   -0.016,
+   -0.0015
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -5940,27 +5975,26 @@
     "tris": 296
    },
    {
-    "color": "#FF9EC7",
-    "material": "SmoothPlastic",
-    "name": "Blush",
-    "tris": 280
-   },
-   {
     "color": "#2B1B4A",
     "material": "SmoothPlastic",
     "name": "Mouth",
     "tris": 448
    }
   ],
-  "sha256": "3bbb40337398bca81f064747d03a22f18e61d4d18434aeb40ff1ecdf587c64b2",
+  "sha256": "75e485d156e0da6ca3d215c00f9a518046b7ef559c81d0bdcd50cd70d29bb71a",
   "size": [
    1.8797,
    2.196,
    1.3274
   ],
-  "tris": 4604
+  "tris": 4324
  },
  "sq_mochi": {
+  "base": [
+   0.0,
+   -0.0086,
+   -0.0097
+  ],
   "parts": [
    {
     "color": "#E8E8E8",
@@ -6005,11 +6039,11 @@
     "tris": 448
    }
   ],
-  "sha256": "1133b3aae1c16eb874fd8d4006d79f0dad6abd833e6bbf87f9c0b1ac2f22fce0",
+  "sha256": "fc51c12ad62dd52a7dd463e52bce216f1eb64b46c16b6effec0723e8cfbc6628",
   "size": [
    2.2096,
    1.1786,
-   2.2135
+   2.2289
   ],
   "tris": 3740
  },

@@ -263,4 +263,4 @@ TYPES = {"dumpling": dumpling, "butter": butter, "boba": boba, "mochi": mochi, "
 def build_type(bpy, kit, kind):
     body, acc = M(kit, BODY_GREY), M(kit, ACCENT_GREY)
     objs, eye_z = TYPES[kind](bpy, kit, body, acc)
-    face(bpy, kit, objs, eye_z)
+    face(bpy, kit, objs, eye_z, size=1.3)  # bigger faces read from the slingshot (critic R61, R65)
