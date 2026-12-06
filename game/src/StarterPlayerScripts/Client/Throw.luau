@@ -151,7 +151,7 @@ local function makeBand(stage: number): Band?
 	pouch.Name = "Pouch"
 	pouch.Shape = Enum.PartType.Ball
 	pouch.Anchored, pouch.CanCollide, pouch.CanQuery, pouch.CanTouch = true, false, false, false
-	pouch.Size = Vector3.new(1.4, 1.4, 1.4)
+	pouch.Size = Vector3.new(1.7, 1.7, 1.7)
 	pouch.Color = Color3.fromHex("#FF4FA3")
 	pouch.Material = Enum.Material.SmoothPlastic
 	pouch.CFrame = CFrame.new(rest)
@@ -169,7 +169,7 @@ local function makeBand(stage: number): Band?
 		a1.Parent = pouch
 		local bm = Instance.new("Beam")
 		bm.Attachment0, bm.Attachment1 = a0, a1
-		bm.Width0, bm.Width1 = 0.45, 0.3
+		bm.Width0, bm.Width1 = 0.6, 0.42 -- chunky, to suit the bigger slingshot
 		bm.Color = ColorSequence.new(Color3.fromHex("#FF4FA3"))
 		bm.Transparency = NumberSequence.new(0)
 		bm.LightInfluence = 0.6
