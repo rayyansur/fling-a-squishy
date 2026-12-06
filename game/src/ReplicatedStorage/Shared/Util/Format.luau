@@ -12,7 +12,7 @@ function Format.abbrev(n: number): string
 	n = math.abs(n)
 	local out: string
 	if n < 1000 then
-		if n == math.floor(n) then
+		if n == math.floor(n) or n >= 100 then -- "+$174.5" read as clutter; tenths only below 100
 			out = tostring(math.floor(n))
 		else
 			out = string.format("%.1f", n):gsub("%.0$", "")
