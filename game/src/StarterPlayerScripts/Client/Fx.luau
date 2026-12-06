@@ -127,10 +127,10 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	-- a trail behind the hoop: two attachments across it (wide and solid in the stage colour;
 	-- critic: "the arc is a thin pale streak", a bright glow washed out against the sky)
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, s * 0.38, 0)
+	a0.Position = Vector3.new(0, s * 0.5, 0)
 	a0.Parent = ring
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -s * 0.38, 0)
+	a1.Position = Vector3.new(0, -s * 0.5, 0)
 	a1.Parent = ring
 	local trail = Instance.new("Trail")
 	trail.Attachment0, trail.Attachment1 = a0, a1
@@ -175,8 +175,10 @@ function Fx.net(from: Vector3, to: Vector3, duration: number, color: Color3, hei
 	local dome = anchoredPart("Dome", Vector3.new(s * 0.9, s * 0.9, s * 0.9), CFrame.new(from), Color3.new(1, 1, 1), Enum.PartType.Ball)
 	-- the net sack trails the hoop in flight so it reads as a net, not a ring of beads
 	-- solid and tinted in the throw's colour (critic: a pale see-through bubble was easy to miss)
-	dome.Transparency = 0.5 -- the strings read as netting over a tinted sack
-	dome.Color = color:Lerp(Color3.new(1, 1, 1), 0.35)
+	-- solid and saturated in flight (critic R68: "a pale, thin wireframe dome, hard to see"); it
+	-- clears once it lands so the catch shows
+	dome.Transparency = 0.18
+	dome.Color = color:Lerp(Color3.new(1, 1, 1), 0.12)
 	dome.Material = Enum.Material.SmoothPlastic
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
