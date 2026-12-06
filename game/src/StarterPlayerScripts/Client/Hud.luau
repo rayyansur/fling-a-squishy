@@ -506,14 +506,16 @@ function Hud.start()
 		end
 	end)
 	-- every income tick floats a "+$" up from the cash box (added up, at most ~3 a second)
-	local lastCash, gainAcc, lastFloat = cashNow(), 0, 0
+	local lastCash, gainAcc, lastFloat, floatStart = cashNow(), 0, 0, os.clock()
 	player:GetAttributeChangedSignal("cash"):Connect(function()
 		local c = cashNow()
 		if c > lastCash then
 			gainAcc += c - lastCash
 		end
 		lastCash = c
-		if gainAcc >= 1 and os.clock() - lastFloat > 1.4 then -- (never a "+$0") -- one at a time (critic: two overlapped)
+		-- (held until your first throw: a stray "+$5" from the auto-thrower crowded the first shot; it adds up meanwhile)
+		local quiet = not player:GetAttribute("HasThrown") and os.clock() - floatStart < 45
+		if not quiet and gainAcc >= 1 and os.clock() - lastFloat > 1.4 then -- (never a "+$0") -- one at a time (critic: two overlapped)
 			lastFloat = os.clock()
 			local f = Theme.label(gui, "+$" .. Format.abbrev(math.floor(gainAcc)), {
 				Name = "CashFloat",
