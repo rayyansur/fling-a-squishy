@@ -248,8 +248,18 @@ local function slam(v: StageView, value: number)
 		local base = Map.squeezerBase(S.Types[k].size, Attr.num(v.folder, "SqueezerTier", 1))
 		local topY = v.sqzTop or (plate.Y + base * 1.05)
 		local top = Vector3.new(plate.X, topY + 1, plate.Z)
-		-- every money number is the cash total's green (critic: one style for all money pops)
-		Fx.pop(top, "+$" .. Format.abbrev(v.popAcc), Theme.Palette.money, if mine then 2.2 else 0.7)
+		-- every money number is the cash total's green (critic: one style for all money pops).
+		-- Your own: beside the press on the camera's side at mid height, where the yard view
+		-- sees it (critics: the one over the press top was out of frame, "the +$ is small and low")
+		local popAt = top
+		if mine then
+			local cam = workspace.CurrentCamera
+			local toCam = cam.CFrame.Position - plate
+			local flat = Vector3.new(toCam.X, 0, toCam.Z)
+			local side = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zero
+			popAt = plate + side * (base * 0.55 + 2) + Vector3.new(0, base * 0.6 + 2, 0)
+		end
+		Fx.pop(popAt, "+$" .. Format.abbrev(v.popAcc), Theme.Palette.money, if mine then 2.6 else 0.7)
 		v.popAcc = 0
 		if mine then
 			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round

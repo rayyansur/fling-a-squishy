@@ -519,7 +519,7 @@ function Hud.start()
 				Name = "CashFloat",
 				AnchorPoint = Vector2.new(0, 1),
 				Position = UDim2.new(0, 410, 1, -44), -- beside the cash card (clear of it), clear of the buttons
-				Size = UDim2.fromOffset(110, 26),
+				Size = UDim2.fromOffset(150, 34),
 				TextColor3 = P.money, -- the same green as the total it adds to
 				TextXAlignment = Enum.TextXAlignment.Left,
 			})
@@ -531,10 +531,10 @@ function Hud.start()
 			gainAcc = 0
 			local st = f:FindFirstChildOfClass("UIStroke")
 			if st then
-				st.Thickness = 3.5
+				st.Thickness = 4.5
 			end
 			-- punch in, hold so it can be read, then rise and fade
-			TweenService:Create(f, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(170, 36) }):Play() -- (critic: a big "+$" floated mid-screen)
+			TweenService:Create(f, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(250, 54) }):Play() -- (critic: a big "+$" floated mid-screen; then: "+$38 is tiny and dim". From the slingshot the press is behind you, so this is the squeeze payoff you see)
 			task.delay(0.55, function()
 				if not f.Parent then
 					return
