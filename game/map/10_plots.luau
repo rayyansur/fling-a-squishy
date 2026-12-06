@@ -533,9 +533,9 @@ return function(B, ctx)
 			-- the sign behind, facing the walkway (+Z)
 			local back = ecf * CF.new(0, 0, -3.2) * CF.Angles(0, math.pi, 0)
 			for _, sx in { -1, 1 } do
-				B.part(pod, { name = "SignPost", size = V3.new(0.8, 9, 0.8), cf = back * CF.new(sx * (w / 2 - 1), 4.5, 0), color = "#9B5CFF", mat = "SmoothPlastic" })
+				B.part(pod, { name = "SignPost", size = V3.new(0.8, 16.5, 0.8), cf = back * CF.new(sx * (w / 2 - 1), 8.25, 0), color = "#9B5CFF", mat = "SmoothPlastic" })
 			end
-			local board = B.part(pod, { name = "SignBoard", size = V3.new(w - 1, 2.6, 0.5), cf = back * CF.new(0, 8.2, 0), color = "#9B5CFF", mat = "SmoothPlastic" })
+			local board = B.part(pod, { name = "SignBoard", size = V3.new(w - 1, 2.8, 0.5), cf = back * CF.new(0, 15.6, 0), color = "#9B5CFF", mat = "SmoothPlastic" })
 			B.surface(board, "Front", {
 				name = "Title",
 				ppu = 30,

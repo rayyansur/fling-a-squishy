@@ -140,25 +140,25 @@ local function card(parent: Instance, e: Entry, count: number, order: number)
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = b
 	local mut = PC.Mutations[pet.m]
-	local tag = Theme.box(b, if mut.name ~= "" then Color3.fromHex(mut.color) else rc, 10, { Size = UDim2.new(1, -12, 0, 24), Position = UDim2.fromOffset(6, 6) })
+	local tag = Theme.box(b, if mut.name ~= "" then Color3.fromHex(mut.color) else rc, 10, { Size = UDim2.new(1, -24, 0, 24), Position = UDim2.fromOffset(12, 10) })
 	Theme.label(tag, string.upper((if mut.name ~= "" then mut.name .. " " else "") .. Config.Squishies.Rarities[pet.r].name), { Size = UDim2.new(1, -6, 1, -4), Position = UDim2.fromOffset(3, 2) })
 	petView(b, pet, Vector2.new(110, 92), UDim2.new(0.5, 0, 0, 30))
 	-- its tier, a badge in the corner
-	local tb = Theme.box(b, P.ink, 8, { Size = UDim2.fromOffset(44, 24), Position = UDim2.new(1, -50, 0, 36) })
+	local tb = Theme.box(b, P.ink, 8, { Size = UDim2.fromOffset(44, 24), Position = UDim2.new(1, -56, 0, 40) })
 	Theme.label(tb, ({ "I", "II", "III" })[pet.t], { Size = UDim2.new(1, -4, 1, -4), Position = UDim2.fromOffset(2, 2), TextColor3 = P.lemon })
-	local nm = Theme.label(b, PC.Species[pet.s].name, { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.new(0, 5, 1, -80), TextColor3 = P.ink })
+	local nm = Theme.label(b, PC.Species[pet.s].name, { Size = UDim2.new(1, -10, 0, 22), Position = UDim2.new(0, 5, 1, -86), TextColor3 = P.ink })
 	noStroke(nm)
 	local lines = PM.describe(PM.buffs(pet))
-	local bl = Theme.label(b, lines[1] or "", { Size = UDim2.new(1, -10, 0, 18), Position = UDim2.new(0, 5, 1, -56), TextColor3 = Color3.fromHex("#2E9E3A") })
+	local bl = Theme.label(b, lines[1] or "", { Size = UDim2.new(1, -10, 0, 18), Position = UDim2.new(0, 5, 1, -62), TextColor3 = Color3.fromHex("#2E9E3A") })
 	noStroke(bl)
 	if #lines > 1 then
 		bl.Text ..= "  +" .. (#lines - 1) .. " more"
 	end
 	if e.on then
-		local on = Theme.box(b, P.lime, 9, { Size = UDim2.fromOffset(88, 20), Position = UDim2.new(0.5, -44, 1, -24) })
+		local on = Theme.box(b, P.lime, 9, { Size = UDim2.fromOffset(88, 20), Position = UDim2.new(0.5, -44, 1, -32) })
 		Theme.label(on, "EQUIPPED", { Size = UDim2.new(1, -4, 1, -2), Position = UDim2.fromOffset(2, 1) })
 	elseif count >= PC.MergeCount and PM.canMerge(pet) then
-		local mg = Theme.box(b, P.grape, 9, { Size = UDim2.fromOffset(88, 20), Position = UDim2.new(0.5, -44, 1, -24) })
+		local mg = Theme.box(b, P.grape, 9, { Size = UDim2.fromOffset(88, 20), Position = UDim2.new(0.5, -44, 1, -32) })
 		Theme.label(mg, "CAN MERGE", { Size = UDim2.new(1, -4, 1, -2), Position = UDim2.fromOffset(2, 1) })
 	end
 	b.Activated:Connect(function()
@@ -280,7 +280,7 @@ function PetsPanel.open()
 		g.LayoutOrder = 3
 		g.Parent = body
 		local gl = Instance.new("UIGridLayout")
-		gl.CellSize = UDim2.fromOffset(186, 206)
+		gl.CellSize = UDim2.fromOffset(186, 214)
 		gl.CellPadding = UDim2.fromOffset(12, 12)
 		gl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		gl.SortOrder = Enum.SortOrder.LayoutOrder

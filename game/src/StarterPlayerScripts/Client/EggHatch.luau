@@ -221,7 +221,7 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	vp.Name = "Egg"
 	vp.AnchorPoint = Vector2.new(0.5, 0.5)
 	vp.Position = UDim2.fromScale(0.5, -0.3)
-	vp.Size = UDim2.fromOffset(420, 420)
+	vp.Size = UDim2.fromOffset(460, 460)
 	vp.BackgroundTransparency = 1
 	vp.LightDirection = Vector3.new(-0.6, -1, -0.8)
 	vp.Ambient = Color3.fromRGB(190, 190, 200)
@@ -232,9 +232,16 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	vcam.Parent = vp
 	vp.CurrentCamera = vcam
 	local whole = eggModel("pet_egg", egg, m)
+	local focus = Vector3.new(0, 1.5, 0)
 	if whole then
 		whole:PivotTo(CFrame.new())
 		whole.Parent = vp
+		-- frame the egg by its box: it fills about 60% of the frame's height, with room to wobble
+		local bcf, bsize = whole:GetBoundingBox()
+		local c = bcf.Position
+		focus = c
+		local dist = (bsize.Y / 0.6) / 2 / math.tan(math.rad(vcam.FieldOfView / 2))
+		vcam.CFrame = CFrame.lookAt(c + Vector3.new(0, 0.1, -dist), c)
 	end
 	Sound.play("whoosh", 0.8, 2, 0.3)
 	tween(vp, 0.55, { Position = UDim2.fromScale(0.5, 0.45) }, Enum.EasingStyle.Bounce)
@@ -350,7 +357,7 @@ local function play(egg: number, _id: number, s: number, r: number, m: number)
 	local sub = PM.sub(pet)
 	local pm = SquishyModel.new(sub.id, 2.6)
 	local bcf = pm:GetBoundingBox()
-	local off = CFrame.new(0, 1.5, 0) * bcf:Inverse() * pm:GetPivot()
+	local off = CFrame.new(focus) * bcf:Inverse() * pm:GetPivot()
 	pm:PivotTo(off * CFrame.Angles(0, math.rad(15), 0))
 	pm.Parent = vp
 	if m >= 2 then
@@ -451,11 +458,24 @@ local function signFor(stand: Model)
 	local bb = Instance.new("BillboardGui")
 	bb.Name = "EggSign"
 	bb.Adornee = eggModel0 :: Instance
-	bb.Size = UDim2.fromOffset(230, 120)
-	bb.StudsOffsetWorldSpace = Vector3.new(0, 4.6, 0)
+	-- sized in studs so the three signs never overlap, however far you stand (UI is laid out for
+	-- 230 x 120 px: a UIScale-free fixed canvas via the sign's own pixels per stud)
+	bb.Size = UDim2.fromScale(6.2, 3.25)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, 6.4, 0)
 	bb.MaxDistance = 70
 	bb.LightInfluence = 0
-	local box = Theme.box(bb, P.white, 16, { Size = UDim2.new(1, 0, 1, 0) })
+	local canvas = Instance.new("Frame")
+	canvas.BackgroundTransparency = 1
+	canvas.Size = UDim2.fromOffset(230, 120)
+	canvas.Parent = bb
+	local fit = Instance.new("UIScale")
+	fit.Parent = canvas
+	local function refit()
+		fit.Scale = bb.AbsoluteSize.X / 230
+	end
+	bb:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+	task.defer(refit)
+	local box = Theme.box(canvas, P.white, 16, { Size = UDim2.new(1, 0, 1, 0) })
 	local boxStroke = box:FindFirstChildOfClass("UIStroke")
 	if boxStroke then
 		boxStroke.Color = Color3.fromHex(e.accent)
