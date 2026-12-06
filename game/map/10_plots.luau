@@ -217,6 +217,12 @@ return function(B, ctx)
 	-- the guide arrow clients float over the next pad to buy (Client/Buttons)
 	local guide = ctx.Assets:place(ctx.game:GetService("ReplicatedStorage"), "guide_arrow", CF.new(0, -500, 0), { collide = false })
 	guide.Name = "GuideArrow"
+	-- the pet egg and its cracked halves, for the hatch (Client/EggHatch)
+	local eggs = B.folder(ctx.game:GetService("ReplicatedStorage"), "PetEggs")
+	for _, n in { "pet_egg", "pet_egg_top", "pet_egg_bot" } do
+		local e = ctx.Assets:place(eggs, n, CF.new(0, -500, 0), { collide = false })
+		e.Name = n
+	end
 
 
 	for i = 1, M.PlotCount do
@@ -511,6 +517,42 @@ return function(B, ctx)
 						ctx.Assets:place(meadow, kind, pcf * CF.new(x, h - 0.3, z) * CF.Angles(0, rand() * math.pi * 2, 0), { scale = scale, collide = false })
 					end
 				end
+			end
+		end
+
+		------------------------------------------------------------ the egg podium (pets)
+		-- Rayyan, round 89: "make the pets sell at the base podium on an egg". On yard 1's walkway,
+		-- right of where you land: a stage with three eggs on pedestals, each with a held prompt
+		-- (Server/Pets), its price and odds floating over it (Client/EggShop)
+		do
+			local ecf = pcf * M.terraceLocal(1) * CF.new(M.EggPodium[1], 0, M.EggPodium[2])
+			local pod = B.model(plot, "EggPodium")
+			local w = M.EggPodiumWidth
+			B.part(pod, { name = "Stage", size = V3.new(w, 0.8, 7), cf = ecf * CF.new(0, 0.4, 0), color = WHITE, mat = "SmoothPlastic" })
+			B.part(pod, { name = "Trim", size = V3.new(w + 0.6, 0.5, 7.6), cf = ecf * CF.new(0, 0.25, 0), color = "#FF4FA3", mat = "SmoothPlastic" })
+			-- the sign behind, facing the walkway (+Z)
+			local back = ecf * CF.new(0, 0, -3.2) * CF.Angles(0, math.pi, 0)
+			for _, sx in { -1, 1 } do
+				B.part(pod, { name = "SignPost", size = V3.new(0.8, 9, 0.8), cf = back * CF.new(sx * (w / 2 - 1), 4.5, 0), color = "#9B5CFF", mat = "SmoothPlastic" })
+			end
+			local board = B.part(pod, { name = "SignBoard", size = V3.new(w - 1, 2.6, 0.5), cf = back * CF.new(0, 8.2, 0), color = "#9B5CFF", mat = "SmoothPlastic" })
+			B.surface(board, "Front", {
+				name = "Title",
+				ppu = 30,
+				labels = { { name = "Text", text = "PET EGGS", font = "FredokaOne", color = WHITE, pos = { 0.03, 0.06 }, size = { 0.94, 0.88 } } },
+			})
+			for i, e in Config.Pets.Eggs do
+				local x = (i - 2) * (w / 3)
+				local ccf = ecf * CF.new(x, 0.8, 0.4)
+				local stand = B.model(pod, "Egg" .. i)
+				stand:SetAttribute("Egg", i)
+				local ped = ctx.Assets:place(stand, "egg_pedestal", ccf, { colors = { Accent = e.accent } })
+				ped.Name = "Pedestal"
+				local eg = ctx.Assets:place(stand, "pet_egg", ccf * CF.new(0, 3.25, 0) * CF.Angles(0, math.rad(15 * (i - 2)), 0), { scale = 1.5, collide = false, colors = { Shell = e.color, Spot = e.accent } })
+				eg.Name = "Egg"
+				local anchor = B.part(stand, { name = "PromptAnchor", size = V3.new(1, 1, 1), cf = ccf * CF.new(0, 3, 1.5), t = 1, cc = false, cq = false, ct = false })
+				local pp = B.prompt(anchor, { name = "EggPrompt", action = "Hatch", object = e.name, hold = 0.5, dist = 9 })
+				pp:SetAttribute("Egg", i)
 			end
 		end
 

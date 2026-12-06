@@ -415,3 +415,24 @@ migration and no veteran gift (v1 was never public); the factory saves to a new 
   rainbow arch, glow mushrooms, satellite dish). The generic props shared by every stage are gone.
 - They all stand on the lawn corner behind the catch field, never on the factory floor or its rim.
 - Each decoration ×1.03 (7 per stage ≈ ×1.23, was 2 × 1.05). Old saves: decor1 → out1, decor2 → out2.
+
+### Round 89 part 4 (Rayyan, 2026-12-06): pets and eggs
+- A podium with three eggs on yard 1, beside where you land (every plot has one). Hold E to hatch.
+  Prices sit on the ramp of the furthest stage you've opened (Basic p 2.2, Fancy p 5.6, Royal p 9).
+  - Basic: Common 64%, Uncommon 28%, Rare 8%.
+  - Fancy: Uncommon 48%, Rare 34%, Epic 15%, Legendary 3%.
+  - Royal: Rare 44%, Epic 34%, Legendary 18%, Mythic 4%.
+  Any egg can come out Golden (7%, ×1.6) or Rainbow (1.5%, ×2.5).
+- A pet is one of the 8 squishy species in one of the 6 rarities, e.g. "Mythic: Butter Pet Tier III".
+  Each species has its own buffs:
+  - Dumpling: cash. Butter: luck. Boba: squeeze speed. Mochi: throw speed. Gummy: catch.
+  - Cloud: walk speed and luck. Crystal: cash and luck. Galaxy: a bit of everything.
+  Strength = rarity (×1 to ×12) × tier (I ×1, II ×3.4, III ×11) × mutation. Each kind of buff is capped.
+- Equip 3. Three of the same pet (species, rarity, tier, mutation) merge into the next tier, up to III.
+  Bag of 60. Delete to make room. Equipped pets float after you, and other players see them.
+- The hatch: the screen dims to a vignette, the egg wobbles slowly then faster, then cracks with a
+  flash, rings, rays and confetti, and the pet pops out with its name and buffs.
+  Loudness (PetMath.drama) goes up with the egg, the mutation, and Legendary/Mythic.
+  Loud hatches get a tinted vignette, screen shake, a held breath before the crack, extra rings,
+  and rainbow rays.
+- HUD: Pets is the fourth big menu button. Settings moved to a small pill beside Home.

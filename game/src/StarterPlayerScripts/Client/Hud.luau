@@ -671,28 +671,35 @@ function Hud.start()
 		Panels.openRewards()
 	end)
 	rewards.LayoutOrder = 3
-	local settings = menuButton(menu, "Settings", "Settings", "settings", "Set", Theme.Buttons.grape, openSettings)
-	settings.LayoutOrder = 4
+	-- Pets (round 89) takes the fourth big button; Settings is a slim pill beside Home
+	local pets = menuButton(menu, "Pets", "Pets", "pets", "Pets", Theme.Buttons.grape, function()
+		(require(script.Parent.PetsPanel) :: any).open()
+	end)
+	pets.LayoutOrder = 4
 	-- Home is a slim pill over the grid (it's used rarely); the View button is gone (Rayyan: unimportant)
 	local home = menuButton(gui, "Home", "Home", "home", "Home", { P.orange, Color3.fromHex("#C9601C") }, function()
 		Net.send("GoHome")
 	end)
 	home.AnchorPoint = Vector2.new(0, 1)
 	home.Position = UDim2.new(0, 16, 1, -126 - 212 * 0.88 - 10)
-	home.Size = UDim2.fromOffset(186, 44)
-	do
-		local face = home:FindFirstChild("Face") :: GuiObject?
+	home.Size = UDim2.fromOffset(90, 44)
+	local settings = menuButton(gui, "Settings", "Settings", "settings", "Set", { P.grape, Color3.fromHex("#6E3BC9") }, openSettings)
+	settings.AnchorPoint = Vector2.new(0, 1)
+	settings.Position = UDim2.new(0, 16 + 96, 1, -126 - 212 * 0.88 - 10)
+	settings.Size = UDim2.fromOffset(90, 44)
+	for _, pill in { home, settings } do
+		local face = pill:FindFirstChild("Face") :: GuiObject?
 		if face then
 			for _, ch in face:GetChildren() do
 				if ch:IsA("GuiObject") and ch.Name ~= "Label" then
-					ch.Size = UDim2.fromOffset(30, 30)
-					ch.Position = UDim2.new(0, 12, 0.5, -17)
+					ch.Size = UDim2.fromOffset(28, 28)
+					ch.Position = UDim2.new(0, 6, 0.5, -16)
 				end
 			end
 			local lab = face:FindFirstChild("Label") :: GuiObject?
 			if lab then
-				lab.Size = UDim2.new(1, -56, 1, -8)
-				lab.Position = UDim2.new(0, 48, 0, 2)
+				lab.Size = UDim2.new(1, -42, 1, -12)
+				lab.Position = UDim2.new(0, 36, 0, 4)
 			end
 		end
 	end
