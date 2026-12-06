@@ -236,6 +236,23 @@ local function slam(v: StageView, value: number)
 		grow:Play()
 		TweenService:Create(splat, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.35), { Transparency = 1 }):Play()
 		Debris:AddItem(splat, 0.9)
+		-- a white-gold flash on the plate at the hit (critic, round 77: "the slam doesn't read";
+		-- a bright beat the eye catches even from across the yard)
+		-- flat and wider than the press head, so it squirts out from under it at the hit
+		local hb = Map.squeezerBase(sz, Attr.num(v.folder, "SqueezerTier", 1))
+		local flash = Instance.new("Part")
+		flash.Name = "SlamFlash"
+		flash.Shape = Enum.PartType.Cylinder
+		flash.Anchored, flash.CanCollide, flash.CanQuery, flash.CanTouch, flash.CastShadow = true, false, false, false, false
+		flash.Material = Enum.Material.Neon
+		flash.Color = Color3.fromHex("#FFF4C2")
+		flash.Transparency = 0.1
+		flash.Size = Vector3.new(0.6, hb * 0.9, hb * 0.9)
+		flash.CFrame = CFrame.new(floor + Vector3.new(0, 0.35, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		flash.Parent = workspace
+		local fw = hb * 1.9 + 2
+		TweenService:Create(flash, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.2, fw, fw), Transparency = 1 }):Play()
+		Debris:AddItem(flash, 0.35)
 	end
 	Fx.burst("steam", plate + Vector3.new(0, 1, 0), Color3.new(1, 1, 1), 3)
 	-- the stage's own signature puff: sparkles in its colour
@@ -258,9 +275,9 @@ local function slam(v: StageView, value: number)
 			local toCam = cam.CFrame.Position - plate
 			local flat = Vector3.new(toCam.X, 0, toCam.Z)
 			local side = if flat.Magnitude > 0.1 then flat.Unit else Vector3.zero
-			popAt = plate + side * (base * 0.55 + 2) + Vector3.new(0, base * 0.6 + 2, 0)
+			popAt = plate + side * (base * 0.9 + 4) + Vector3.new(0, base * 0.6 + 2, 0) -- out past the chimneys and tank (they cut through it)
 		end
-		Fx.pop(popAt, "+$" .. Format.abbrev(if v.popAcc >= 10 then math.floor(v.popAcc + 0.5) else v.popAcc), Theme.Palette.money, if mine then 2.6 else 0.7) -- whole dollars from $10 ("+$63.8" read as clutter)
+		Fx.pop(popAt, "+$" .. Format.abbrev(if v.popAcc >= 10 then math.floor(v.popAcc + 0.5) else v.popAcc), Theme.Palette.money, if mine then 3.2 else 0.7) -- whole dollars from $10 ("+$63.8" read as clutter)
 		v.popAcc = 0
 		if mine then
 			-- the money moment (critic: "the squish payoff is invisible"): a goo splat ring round
