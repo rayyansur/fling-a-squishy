@@ -40,7 +40,9 @@ return function(B, ctx)
 	end
 	-- centre: a big round fountain with a squishy on top
 	B.vcyl(hub, "FountainBase", 0, 0.9, 0, 22, 1.8, "#A9BAD6", "SmoothPlastic")
-	B.vcyl(hub, "FountainWater", 0, 1.6, 0, 19.5, 0.4, "#3EC5FF", "SmoothPlastic", { t = 0.2 })
+	-- (its top used to sit exactly on the base's top: the two faces z-fought into blue stripes,
+	-- Rayyan: "fix that blue glitch in the middle"; now it stands proud of the stone)
+	B.vcyl(hub, "FountainWater", 0, 1.9, 0, 19.5, 0.4, "#3EC5FF", "SmoothPlastic", { t = 0.2 })
 	B.vcyl(hub, "FountainPillar", 0, 4, 0, 4, 6, "#FFF1DA", "SmoothPlastic")
 	B.vcyl(hub, "FountainBowl", 0, 7.2, 0, 9, 1, "#FF5C7A", "SmoothPlastic")
 	local blob = B.ball(hub, "StatueSquishy", 0, 10.2, 0, 7, "#FFB3C8", "SmoothPlastic")
@@ -77,6 +79,46 @@ return function(B, ctx)
 			local anchor = B.part(stand, { name = "PromptAnchor", size = V3.new(1, 1, 1), cf = top * CF.new(0, 4, -4.5), t = 1, cc = false, cq = false, ct = false })
 			local pp = B.prompt(anchor, { name = "EggPrompt", action = if e.product then "Buy" else "Hatch", object = e.name, hold = 0.5, dist = 11 })
 			pp:SetAttribute("Egg", i)
+		end
+	end
+
+	-- the Robux shop stall and the all-time boards (Rayyan: "add a micro transaction robux shop in
+	-- there with a leaderboard too"; DESIGN "Leaderboards": cash earned, Dex). On the plaza's
+	-- points either side of the walk to the middle plots: the shop by the spawn, the boards
+	-- opposite. Each faces the fountain. The prompt opens the store (Client/HubShop); the boards'
+	-- rows are written by Server/Boards.
+	do
+		local function facing(x, z)
+			return CF.lookAt(V3.new(x, 0.2, z), V3.new(x * 0.4, 0.2, 0))
+		end
+		local shop = B.model(hub, "RobuxShop")
+		local scf = facing(M.ShopAt[1], M.ShopAt[2])
+		local stall = ctx.Assets:place(shop, "shop_stall", scf)
+		stall.Name = "Stall"
+		-- the name, on the stall's sign board (art/models/shop_stall.py: board face 2.55 behind the
+		-- centre, 11.45 .. 13.75 up)
+		local sign = B.part(shop, { name = "Sign", size = V3.new(9.2, 2.2, 0.1), cf = scf * CF.new(0, 12.6, 2.35), color = INK, t = 1, cc = false, cq = false, ct = false })
+		B.surface(sign, "Front", { name = "Name", ppu = 60, lit = false, labels = {
+			{ text = "ROBUX SHOP", color = "#FFD23F", pos = { 0.04, 0.08 }, size = { 0.92, 0.84 }, stroke = 0, strokeColor = "#2B1B4A" },
+		} })
+		local anchor = B.part(shop, { name = "PromptAnchor", size = V3.new(1, 1, 1), cf = scf * CF.new(0, 4.5, -4.5), t = 1, cc = false, cq = false, ct = false })
+		B.prompt(anchor, { name = "ShopPrompt", action = "Shop", object = "Robux Shop", dist = 12 })
+
+		local boards = B.model(hub, "Boards")
+		for _, def in { { "Earned", "TOP EARNERS", "#7CF25A", M.BoardsAt[1] }, { "Dex", "DEX MASTERS", "#3EC5FF", M.BoardsAt[2] } } do
+			local key, title, color, at = def[1], def[2], def[3], def[4]
+			local bcf = facing(at[1], at[2])
+			local m = B.model(boards, key)
+			m:SetAttribute("Board", key)
+			for _, sx in { -7.4, 7.4 } do
+				B.part(m, { name = "Post", size = V3.new(1, 15, 1), cf = bcf * CF.new(sx, 7.5, 0.4), color = "#FF5C7A", mat = "SmoothPlastic" })
+				B.part(m, { name = "PostCap", size = V3.new(1.6, 0.6, 1.6), cf = bcf * CF.new(sx, 15.3, 0.4), color = "#FFD23F", mat = "SmoothPlastic" })
+			end
+			B.part(m, { name = "Frame", size = V3.new(14.6, 12.6, 0.6), cf = bcf * CF.new(0, 8.6, 0.4), color = color, mat = "SmoothPlastic" })
+			local panel = B.part(m, { name = "Panel", size = V3.new(13.6, 11.6, 0.2), cf = bcf * CF.new(0, 8.6, 0.05), color = INK, mat = "SmoothPlastic" })
+			B.surface(panel, "Front", { name = "Title", ppu = 40, lit = false, labels = {
+				{ text = title, color = color, pos = { 0.04, 0.02 }, size = { 0.92, 0.13 } },
+			} })
 		end
 	end
 

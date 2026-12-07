@@ -648,16 +648,13 @@ local function signFor(stand: Model)
 			price.TextColor3 = P.lime
 			return
 		end
-		local stage = math.max(1, Attr.num(player, "Stages", 1))
-		local cost = PM.eggPrice(stage, egg)
-		-- (critic: "$16.8T" means nothing next to a huge balance) also say it in minutes of income
-		local inc = Attr.num(player, "Income", 0)
-		local mins = if inc > 0 then math.max(1, math.ceil(cost / inc / 60)) else nil
-		price.Text = "$" .. Format.abbrev(cost) .. (if mins then (if mins < 120 then "  ·  " .. mins .. " min" else "  ·  " .. math.floor(mins / 60) .. " h") else "")
+		-- a flat price (Rayyan); green when you can pay it, coral when you can't yet
+		local cost = PM.eggPrice(egg)
+		price.Text = "$" .. Format.abbrev(cost)
+		price.TextColor3 = if Attr.num(player, "cash", 0) >= cost then P.lime else P.coral
 	end
 	refresh()
-	player:GetAttributeChangedSignal("Stages"):Connect(refresh)
-	player:GetAttributeChangedSignal("Income"):Connect(refresh)
+	player:GetAttributeChangedSignal("cash"):Connect(refresh)
 	bb.Parent = stand
 end
 

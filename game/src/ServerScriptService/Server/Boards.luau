@@ -1,0 +1,132 @@
+--!strict
+-- The two all-time boards on the hub (DESIGN "Leaderboards"; Rayyan: "a leaderboard too"):
+-- TOP EARNERS (cash earned, ever) and DEX MASTERS (squishy kinds found). Kit.Leaderboard keeps
+-- them on OrderedDataStores; this writes each board's top 10 onto its panel on the plaza.
+-- Cash earned runs far past what an OrderedDataStore can sort (whole numbers up to 2^63), so it's
+-- stored as log10(earned) in millionths and turned back into dollars for the board.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Data = require(ServerScriptService.Kit.Data)
+local Leaderboard = require(ServerScriptService.Kit.Leaderboard)
+local Format = require(ReplicatedStorage.Shared.Util.Format)
+local Theme = require(ReplicatedStorage.Shared.Theme)
+
+local Boards = {}
+
+local ROWS = 10
+local SCALE = 1e6
+
+function Boards.encodeEarned(earned: number): number
+	if earned < 1 or earned ~= earned then
+		return 0
+	end
+	return math.floor(math.log10(earned) * SCALE)
+end
+
+function Boards.decodeEarned(v: number): number
+	return 10 ^ (v / SCALE)
+end
+
+local function dexCount(d: any): number
+	local n = 0
+	for _, c in d.dex or {} do
+		if type(c) == "number" and c > 0 then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- the rows on a board's panel (made once, refilled on every read)
+local function rowsOf(key: string): { { name: TextLabel, value: TextLabel } }?
+	local hub = workspace:FindFirstChild("World") and (workspace :: any).World:FindFirstChild("Hub")
+	local boards = hub and hub:FindFirstChild("Boards")
+	local m = boards and boards:FindFirstChild(key)
+	local panel = m and m:FindFirstChild("Panel") :: BasePart?
+	if not panel then
+		return nil
+	end
+	local sg = Instance.new("SurfaceGui")
+	sg.Name = "Rows"
+	sg.Face = Enum.NormalId.Front
+	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	sg.PixelsPerStud = 40
+	sg.LightInfluence = 0
+	sg.Parent = panel
+	local out = {}
+	for i = 1, ROWS do
+		local y = 0.17 + (i - 1) * 0.081
+		local rank = Instance.new("TextLabel")
+		rank.BackgroundTransparency = 1
+		rank.Position = UDim2.fromScale(0.04, y)
+		rank.Size = UDim2.fromScale(0.1, 0.07)
+		rank.Font = Enum.Font.FredokaOne
+		rank.TextScaled = true
+		rank.Text = "#" .. i
+		rank.TextColor3 = if i == 1 then Theme.Palette.lemon elseif i <= 3 then Theme.Palette.cream else Theme.Palette.white
+		rank.TextXAlignment = Enum.TextXAlignment.Left
+		rank.Parent = sg
+		local name = rank:Clone()
+		name.Position = UDim2.fromScale(0.15, y)
+		name.Size = UDim2.fromScale(0.55, 0.07)
+		name.Text = ""
+		name.TextColor3 = Theme.Palette.white
+		name.Parent = sg
+		local value = rank:Clone()
+		value.Position = UDim2.fromScale(0.7, y)
+		value.Size = UDim2.fromScale(0.26, 0.07)
+		value.Text = ""
+		value.TextColor3 = Theme.Palette.lime
+		value.TextXAlignment = Enum.TextXAlignment.Right
+		value.Parent = sg
+		out[i] = { name = name, value = value }
+	end
+	return out
+end
+
+local function show(key: string, fmt: (number) -> string)
+	local rows = rowsOf(key)
+	return function(top: { Leaderboard.Entry })
+		if not rows then
+			return
+		end
+		for i, r in rows :: any do
+			local e = top[i]
+			r.name.Text = if e then e.name else "..."
+			r.value.Text = if e then fmt(e.value) else ""
+		end
+	end
+end
+
+function Boards.start()
+	local earned = Leaderboard.board("Earned", { size = ROWS, refresh = 60 })
+	local dex = Leaderboard.board("Dex", { size = ROWS, refresh = 60 })
+	earned:onUpdate(show("Earned", function(v)
+		return "$" .. Format.abbrev(Boards.decodeEarned(v))
+	end))
+	dex:onUpdate(show("Dex", function(v)
+		return tostring(v) .. " found"
+	end))
+	-- remember each player's values (cheap: the board writes the changed ones once a minute)
+	local last: { [Player]: number } = {}
+	Data.changed:Connect(function(player: Player, d: any)
+		if os.clock() - (last[player] or 0) < 5 then
+			return
+		end
+		last[player] = os.clock()
+		earned:set(player, Boards.encodeEarned(d.earned or 0))
+		dex:set(player, dexCount(d))
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		local d = Data.get(p)
+		if d then
+			earned:set(p, Boards.encodeEarned(d.earned or 0))
+			dex:set(p, dexCount(d))
+		end
+		last[p] = nil
+	end)
+end
+
+return Boards

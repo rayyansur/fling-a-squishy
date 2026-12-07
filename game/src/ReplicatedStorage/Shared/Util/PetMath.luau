@@ -140,15 +140,13 @@ function M.roll(egg: number, u1: number, u2: number, u3: number): (number, numbe
 	return r, s, pick(mw, u3)
 end
 
--- an egg's price: its place on the ramp of the furthest stage you've opened, so eggs keep pace
-function M.eggPrice(stage: number, egg: number): number
+-- an egg's price: flat cash (Config/Pets Eggs `price`); a Robux egg's is its product's
+function M.eggPrice(egg: number): number
 	local e = P.Eggs[egg]
 	if e.product then
-		return 0 -- a Robux egg (its price is the product's)
+		return 0
 	end
-	local g = FM.gateUnits(stage)
-	local units = F.RampStart * (g / F.RampStart) ^ (e.p / F.Ramp)
-	return math.floor(FM.baseValue(stage) * units + 0.5)
+	return e.price
 end
 
 -- percentages of each rarity in an egg, for its sign and the store-style odds line

@@ -30,10 +30,10 @@ return function(t)
 		for i = 2, #PC.Eggs do
 			t.expect(avg(PC.Eggs[i]) > avg(PC.Eggs[i - 1]), "egg " .. i .. " rolls better than the one before")
 			if not PC.Eggs[i].product then
-				t.expect(PM.eggPrice(1, i) > PM.eggPrice(1, i - 1), "egg " .. i .. " costs more")
+				t.expect(PM.eggPrice(i) >= PM.eggPrice(i - 1) * 1000, "egg " .. i .. " costs much more")
 			end
 		end
-		t.expect(PM.eggPrice(3, 1) > PM.eggPrice(2, 1), "eggs keep pace with your stage")
+		t.expect(PM.eggPrice(1) > 0 and PM.eggPrice(1) == PC.Eggs[1].price, "a flat cash price")
 		-- rolls follow the weights
 		local rng = Random.new(7)
 		local counts = { 0, 0, 0, 0, 0, 0 }

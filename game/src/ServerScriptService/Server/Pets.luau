@@ -128,7 +128,7 @@ function Pets.buyEgg(player: Player, egg: number): (boolean, string)
 		Net.fire(player, "Notify", "bad", "Your pet bag is full! Merge or delete some pets.")
 		return false, "full"
 	end
-	local price = PM.eggPrice(math.max(1, #d.stages), egg)
+	local price = PM.eggPrice(egg)
 	if d.cash < price then
 		Net.fire(player, "CantAfford", "egg" .. egg)
 		return false, "broke"
