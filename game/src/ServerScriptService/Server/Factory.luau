@@ -553,7 +553,7 @@ local function onLoaded(player: Player, _d: any)
 end
 
 function Factory.start()
-	Net.declare({ "Notify", "Caught", "Bought", "CantAfford", "LevelUp", "StageUnlocked" })
+	Net.declare({ "Notify", "Caught", "Bought", "CantAfford", "LevelUp", "StageUnlocked", "Teleported" })
 	Net.on("GoHome", { args = {}, rate = 1 }, function(player)
 		Plots.sendHome(player)
 	end)

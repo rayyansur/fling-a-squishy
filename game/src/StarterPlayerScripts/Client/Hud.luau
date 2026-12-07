@@ -736,6 +736,7 @@ function Hud.start()
 	task.spawn(function()
 		local Map = Config.Map
 		local last = 0
+		local seen, seenAt = 0, 0
 		while gui.Parent do
 			task.wait(0.5)
 			local i = player:GetAttribute("PlotIndex")
@@ -753,10 +754,14 @@ function Hud.start()
 				end
 			end
 			if best == 0 then
-				last = 0 -- left the yards: walking back in names it again
-			elseif best ~= last then
-				last = best
-				if not player:GetAttribute("TitleCard") and not Hud.isFlying() then
+				last, seen = 0, 0 -- left the yards: walking back in names it again
+			elseif best ~= last and best ~= seen then
+				seen, seenAt = best, os.clock() -- arrived: give a landing's first buy a moment to call its card
+			elseif best ~= last and os.clock() - seenAt >= 1 then
+				-- after a title card or buy cut, not on top of it (first-30s critic: "DUMPLING DELL"
+				-- stacked over "SLINGSHOT BOUGHT!"): wait, then name the yard
+				if not player:GetAttribute("TitleCard") and not player:GetAttribute("BuyCut") and not Hud.isFlying() then
+					last = best
 					local st = F.Stages[best]
 					areaBanner(st.name, Color3.fromHex(st.color))
 				end

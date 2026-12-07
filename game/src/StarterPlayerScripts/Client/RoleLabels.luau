@@ -34,7 +34,7 @@ local function hudRects(): { { Vector2 } }
 	if #hudBoxes == 0 then
 		local pg = player:FindFirstChildOfClass("PlayerGui")
 		local hud = pg and pg:FindFirstChild("Hud")
-		for _, name in { "Menu", "Cash" } do
+		for _, name in { "Menu", "Cash", "Goal" } do -- (and never under the goal pill: first-30s critic)
 			local f = hud and hud:FindFirstChild(name, true)
 			if f and f:IsA("GuiObject") then
 				table.insert(hudBoxes, f)
@@ -200,6 +200,8 @@ function RoleLabels.start()
 		if not cam then
 			return
 		end
+		-- a title card or buy cut has the screen (first-30s critic: "1 HOPPER" under the card text)
+		screen.Enabled = not (player:GetAttribute("TitleCard") or player:GetAttribute("BuyCut"))
 		local at = cam.CFrame.Position
 		local rects = hudRects()
 		-- nearest first; a label that would overlap one already drawn hides (seen down the line

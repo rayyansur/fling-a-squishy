@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Kit.Net)
 local FM = require(ReplicatedStorage.Shared.Util.FactoryMath)
 local State = require(script.Parent.State)
 
@@ -262,7 +263,20 @@ end
 function Plots.spawnCFrame(i: number, stage: number?): CFrame
 	local k = stage or 1
 	local p = M.SpawnLocal
-	return M.terraceCFrame(i, k) * CFrame.new(p[1], 4, p[2]) * CFrame.Angles(0, math.rad(90), 0)
+	-- facing +X, down the line (thrower → belt → squeezer) and the next glowing pad: the first-30-seconds
+	-- critic found new players facing away from their factory
+	return M.terraceCFrame(i, k) * CFrame.new(p[1], 4, p[2]) * CFrame.Angles(0, math.rad(-90), 0)
+end
+
+-- move the character and tell its client, which turns the camera to look where it now faces
+-- (the default camera keeps its old yaw: new players landed staring at the back of the slingshot)
+function Plots.teleport(player: Player, cf: CFrame)
+	local char = player.Character
+	if not char then
+		return
+	end
+	char:PivotTo(cf)
+	Net.fire(player, "Teleported", cf.LookVector)
 end
 
 function Plots.sendHome(player: Player)
@@ -272,7 +286,7 @@ function Plots.sendHome(player: Player)
 		return
 	end
 	if workspace:GetAttribute("TerrainReady") then
-		char:PivotTo(Plots.spawnCFrame(i))
+		Plots.teleport(player, Plots.spawnCFrame(i))
 		return
 	end
 	-- the hill is still being written (server boot): wait for it, players stay on the hub
@@ -282,7 +296,7 @@ function Plots.sendHome(player: Player)
 			task.wait(0.2)
 		end
 		if player.Parent and player.Character == char and Plots.of(player) == i then
-			char:PivotTo(Plots.spawnCFrame(i))
+			Plots.teleport(player, Plots.spawnCFrame(i))
 		end
 	end)
 end

@@ -163,7 +163,10 @@ local function buyCut(model: Instance, dur: number)
 			player:SetAttribute("BuyCut", nil)
 			return
 		end
-		local back = TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { CFrame = start, FieldOfView = fov0 })
+		-- just teleported (the first buy lands as you arrive): back to behind you, not to the old view
+		local TeleportCam = require(script.Parent:WaitForChild("TeleportCam")) :: any
+		local to = TeleportCam.recent(6) or start
+		local back = TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), { CFrame = to, FieldOfView = fov0 })
 		back:Play()
 		back.Completed:Wait()
 		cam.CameraType = Enum.CameraType.Custom
@@ -265,6 +268,12 @@ function Buttons.start()
 	Net.listen("Bought", function(id: string)
 		Sound.play("buy", 1, 3, 0.3, 0.6)
 		local stage = tonumber(string.match(id, "^s(%d+)_")) or 1
+		-- the very first buy happens as you land on its pad: name it, so it isn't a silent
+		-- auto-buy (first-30-seconds critic: "the player didn't choose the slingshot")
+		if id == "s1_auto" and Attr.num(player, "Stages", 1) <= 1 then
+			local hud = require(script.Parent:WaitForChild("Hud")) :: any
+			hud.titleCard("SLINGSHOT BOUGHT!", "It throws squishies. Squeeze them for cash!", P.lime)
+		end
 	end)
 	Net.listen("CantAfford", function(id: string)
 		Sound.play("bonk", 1, 2, 0.4)
@@ -400,7 +409,8 @@ function Buttons.start()
 			-- from afar only the guided pad and road gates keep their sign (critic: overlapping
 			-- holograms crowded the first 30 seconds); the rest show as you walk up
 			if tr.sign and own and root then
-				local near = (tr.rest.Position - root.Position).Magnitude < 20
+				-- (the Big Bin pad sits 8.5 studs from the spawn: its sign stacked on the first view)
+				local near = (tr.rest.Position - root.Position).Magnitude < 7
 				local on = b == guide or b:GetAttribute("Gate") == true or near
 				if tr.sign.gui.Enabled ~= on then
 					tr.sign.gui.Enabled = on
