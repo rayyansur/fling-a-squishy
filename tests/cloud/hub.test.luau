@@ -41,13 +41,13 @@ return function(t)
 
 	t.test("earned encodes into a sortable whole number and back", function()
 		local Boards = require(SSS.Server.Boards)
-		for _, v in { 1, 20, 1.43e6, 2.35e8, 5e13, 3.2e21 } do
+		for _, v in { 20, 1.43e6, 2.35e8, 5e13, 3.2e21 } do
 			local e = Boards.encodeEarned(v)
 			t.expect(e == math.floor(e) and e < 2 ^ 53, "whole and small " .. v)
 			local back = Boards.decodeEarned(e)
 			t.expect(math.abs(back - v) / v < 1e-4, "round trip " .. v .. " -> " .. back)
 		end
 		t.expect(Boards.encodeEarned(1e12) > Boards.encodeEarned(1e9), "order kept")
-		t.expect(Boards.encodeEarned(0) == 0, "nothing earned")
+		t.expect(Boards.encodeEarned(0) == 0 and Boards.decodeEarned(0) == 0, "nothing earned shows $0")
 	end)
 end

@@ -26,6 +26,9 @@ function Boards.encodeEarned(earned: number): number
 end
 
 function Boards.decodeEarned(v: number): number
+	if v <= 0 then
+		return 0 -- nothing earned yet (or under $1)
+	end
 	return 10 ^ (v / SCALE)
 end
 
@@ -94,7 +97,7 @@ local function show(key: string, fmt: (number) -> string)
 		end
 		for i, r in rows :: any do
 			local e = top[i]
-			r.name.Text = if e then e.name else "..."
+			r.name.Text = if e then e.name else "-"
 			r.value.Text = if e then fmt(e.value) else ""
 		end
 	end
