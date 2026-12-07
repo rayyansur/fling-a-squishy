@@ -43,12 +43,15 @@ local function drawSize(k: number): number
 end
 
 local Works = {}
+-- called once per squishy of your own about 2 s before it hops onto the press (Client/FirstRun
+-- cuts to the very first squeeze a new player's factory makes)
+Works.onApproach = nil :: ((k: number, plate: Vector3) -> ())?
 
 local DRAW_DIST = 170 -- camera to terrace centre
 local MAX_VIS_FLOW = 4 -- squishies/s drawn per belt (faster flows pop bigger numbers)
 local DROP_T, HOP_T = 0.35, 0.4
 
-type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number, punch: number?, upgraded: number? }
+type BeltItem = { model: Model, t0: number, n: number, onPlate: number?, passed: number, punch: number?, upgraded: number?, told: boolean? }
 type Wild = { model: Model, pos: Vector3, target: Vector3, hopT: number, nextSqueak: number, gone: number?, boost: number? }
 type Anim = { part: BasePart, rest: CFrame, move: boolean, spin: number, orbit: number, jaw: number }
 type StageView = {
@@ -440,6 +443,11 @@ local function updateBelt(v: StageView)
 		elseif age < DROP_T + beltT then
 			local d = (age - DROP_T) * speed
 			pos = routeAt(i, k, d, lift)
+			local hook = Works.onApproach
+			if own and hook and not it.told and age > DROP_T + beltT - 2 then
+				it.told = true
+				task.spawn(hook, k, plate)
+			end
 			heading = routeAt(i, k, d + 0.6, lift) - pos
 			squash = 1 + 0.05 * math.sin(age * 14)
 			-- under an upgrader: it flashes and sparkles
