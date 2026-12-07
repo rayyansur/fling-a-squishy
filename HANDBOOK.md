@@ -570,6 +570,12 @@ Never say something is fixed without seeing it fixed.
   that starts at −X, −Z must write pixels turned 180°.
 - Lights hit the 200 cap long before parts hit 15,000. Drop spotlights on signs first; use Neon,
   `LightInfluence = 0` SurfaceGuis and emissive glass.
+- **Teleports keep the old camera yaw.** After a server `PivotTo` (spawn on your plot, "go to"
+  buttons) the default camera still looks the way it did, often straight at a wall or the back
+  of a machine. Fire a remote with the new facing and, on the client, set `Camera.CFrame` behind
+  the character for ~15 frames at `RenderPriority.Camera + 1` (set once, the camera module can
+  keep its yaw). A camera cut that tweens back to a saved CFrame must return behind the player
+  if a teleport happened meanwhile. Spawn facing the thing to do first.
 
 ---
 
@@ -662,6 +668,9 @@ Never say something is fixed without seeing it fixed.
   run `return require(game.ReplicatedStorage.PipelineUIAudit)()` (Client). It reports CLIPPED,
   OFFSCREEN, TIGHT and TEXT, in the real window and an emulated 700 px-tall phone. Fix until
   every screen says `ok`.
+- `execute_luau` in the Client resets a Scriptable camera to Custom ("changed camera type"):
+  run nothing in the Client during a scripted camera cut you're judging, or the cut never
+  returns and the view looks frozen. Wait from the Server datamodel instead.
 - **Studio can't test:** more than one player, real purchases, the text filter,
   OrderedDataStores. Say so in the PR and the report.
 

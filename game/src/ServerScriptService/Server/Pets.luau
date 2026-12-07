@@ -19,6 +19,7 @@ local PM = require(ReplicatedStorage.Shared.Util.PetMath)
 local Data = require(ServerScriptService.Kit.Data)
 local Net = require(ReplicatedStorage.Kit.Net)
 local Analytics = require(script.Parent.Analytics)
+local Plots = require(script.Parent.Plots)
 local Shop = require(ServerScriptService.Kit.Shop)
 
 local P = Config.Pets
@@ -273,7 +274,7 @@ function Pets.start()
 		local a = math.rad(M.EggRingAngles[1])
 		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
 		local at = dir * (M.EggRingRadius - 10) + Vector3.new(0, 4, 0)
-		char:PivotTo(CFrame.lookAt(at, at + dir))
+		Plots.teleport(player, CFrame.lookAt(at, at + dir))
 	end)
 	-- Robux eggs: the receipt hatches the pet (paid, so it goes in even past a full bag)
 	for i, e in P.Eggs do
