@@ -123,14 +123,16 @@ local function hubCard()
 	card.BackgroundTransparency = 1
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	card.Position = UDim2.fromScale(0.5, 0.36)
-	card.Size = UDim2.fromOffset(620, 140)
+	card.Size = UDim2.fromOffset(620, 170)
 	card.Parent = gui
-	local t = Theme.label(card, "GROWING YOUR HILL...", { Size = UDim2.new(1, 0, 0, 80), TextColor3 = Theme.Palette.lemon })
+	-- the game's name and its loop first (critic: "the loading card undersells the game")
+	local t = Theme.label(card, "THROW A SQUISHY", { Size = UDim2.new(1, 0, 0, 80), TextColor3 = Theme.Palette.lemon })
 	local stroke = t:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		stroke.Thickness = 5
 	end
-	Theme.label(card, "Your squishy factory is next!", { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 88) })
+	Theme.label(card, "Catch squishies, squeeze them, get rich!", { Size = UDim2.new(1, 0, 0, 40), Position = UDim2.fromOffset(0, 88) })
+	Theme.label(card, "Growing your factory hill...", { Size = UDim2.new(1, 0, 0, 28), Position = UDim2.fromOffset(0, 136), TextColor3 = Theme.Palette.cream })
 	local ui = Instance.new("UIScale")
 	ui.Parent = card
 	task.spawn(function()

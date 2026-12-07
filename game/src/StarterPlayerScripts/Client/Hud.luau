@@ -688,6 +688,29 @@ function Hud.start()
 		(require(script.Parent.PetsPanel) :: any).open()
 	end)
 	pets.LayoutOrder = 4
+	-- a new player sees Shop only until their slingshot is bought (first-30s critic: six buttons at
+	-- second 5); then the rest pop in
+	if not Hud.started() then
+		for _, b in { dex, rewards, pets } do
+			b.Visible = false
+		end
+		task.spawn(function()
+			while not Hud.started() do
+				task.wait(0.5)
+			end
+			for _, b in { dex, rewards, pets } do
+				b.Visible = true
+				local ui = Instance.new("UIScale")
+				ui.Scale = 0.2
+				ui.Parent = b
+				local tw = TweenService:Create(ui, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+				tw.Completed:Once(function()
+					ui:Destroy()
+				end)
+				tw:Play()
+			end
+		end)
+	end
 	-- Home is a slim pill over the grid (it's used rarely); the View button is gone (Rayyan: unimportant)
 	local home = menuButton(gui, "Home", "Home", "home", "Home", { P.orange, Color3.fromHex("#C9601C") }, function()
 		Net.send("GoHome")
@@ -760,7 +783,8 @@ function Hud.start()
 			elseif best ~= last and os.clock() - seenAt >= 1 then
 				-- after a title card or buy cut, not on top of it (first-30s critic: "DUMPLING DELL"
 				-- stacked over "SLINGSHOT BOUGHT!"): wait, then name the yard
-				if not player:GetAttribute("TitleCard") and not player:GetAttribute("BuyCut") and not Hud.isFlying() then
+				-- and not before the slingshot: the pad's sign and beacon have the landing to themselves
+				if Hud.started() and not player:GetAttribute("TitleCard") and not player:GetAttribute("BuyCut") and not Hud.isFlying() then
 					last = best
 					local st = F.Stages[best]
 					areaBanner(st.name, Color3.fromHex(st.color))
@@ -848,6 +872,19 @@ function Hud.flyover()
 	end
 	cam.CameraType = if old == Enum.CameraType.Scriptable then Enum.CameraType.Custom else old
 	flying = false
+end
+
+-- has this player bought their first slingshot? (stage 1's Auto; anyone past stage 1 has)
+function Hud.started(): boolean
+	if Attr.num(player, "Stages", 1) > 1 then
+		return true
+	end
+	local i = player:GetAttribute("PlotIndex")
+	local plots = workspace:FindFirstChild("Plots")
+	local plot = plots and i and plots:FindFirstChild("Plot" .. tostring(i))
+	local items = plot and plot:FindFirstChild("Items")
+	local s1 = items and items:FindFirstChild("Stage1")
+	return s1 ~= nil and s1:GetAttribute("Auto") == true
 end
 
 function Hud.isFlying(): boolean
