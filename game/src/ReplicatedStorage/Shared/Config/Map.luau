@@ -42,7 +42,7 @@ M.BowlScale = 0.95 -- the catch bowl model's scale (art/models/_line.py catch_ma
 M.ThrowPoint = { -17, 20 } -- the thrower stands here, facing the field (-X)
 M.Hopper = { -9, 20 }
 M.BeltZ = 20 -- where every line starts: the hopper's chute
-M.SpawnLocal = { -17, 11 } -- where a player lands on their terrace 1
+M.SpawnLocal = { -22.5, 7 } -- where a player lands on their terrace 1: a few steps short of the slingshot pad (-17, 9), facing it and the line, so the first buy is a step you take (first-30-seconds critic: "the first buy is automatic")
 -- the pet eggs on the hub plaza (round 90): one stand per Config.Pets egg on a ring round the
 -- fountain, on the diagonals (clear of the avenue |z| < 11 and the middle plots' driveways |x| < 7);
 -- angles in degrees from +Z towards +X

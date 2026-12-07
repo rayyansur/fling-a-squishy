@@ -201,7 +201,15 @@ function RoleLabels.start()
 			return
 		end
 		-- a title card or buy cut has the screen (first-30s critic: "1 HOPPER" under the card text)
-		screen.Enabled = not (player:GetAttribute("TitleCard") or player:GetAttribute("BuyCut"))
+		-- and before your first slingshot: then only its pad talks (first-30s critic: the pad sign,
+		-- "1 HOPPER" and "4 SQUEEZE = $" stacked over each other on landing)
+		local i = player:GetAttribute("PlotIndex")
+		local plots = workspace:FindFirstChild("Plots")
+		local plot = plots and i and plots:FindFirstChild("Plot" .. tostring(i))
+		local items = plot and plot:FindFirstChild("Items")
+		local s1 = items and items:FindFirstChild("Stage1")
+		local started = s1 == nil or s1:GetAttribute("Auto") == true
+		screen.Enabled = started and not (player:GetAttribute("TitleCard") or player:GetAttribute("BuyCut"))
 		local at = cam.CFrame.Position
 		local rects = hudRects()
 		-- nearest first; a label that would overlap one already drawn hides (seen down the line

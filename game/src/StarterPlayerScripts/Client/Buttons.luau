@@ -133,6 +133,12 @@ local function buyCut(model: Instance, dur: number)
 	if not model:IsA("Model") or os.clock() - lastCut < 2.5 then
 		return
 	end
+	-- a new player's slingshot: a longer shot over the slingshot and its bowl, through its first net
+	local FirstRun = require(script.Parent:WaitForChild("FirstRun")) :: any
+	if model.Name == "thrower" and model.Parent and model.Parent.Name == "Stage1" and FirstRun.slingshot() then
+		lastCut = os.clock()
+		return
+	end
 	local cam = workspace.CurrentCamera
 	if not cam or cam.CameraType ~= Enum.CameraType.Custom then
 		return
@@ -273,6 +279,15 @@ function Buttons.start()
 		if id == "s1_auto" and Attr.num(player, "Stages", 1) <= 1 then
 			local hud = require(script.Parent:WaitForChild("Hud")) :: any
 			hud.titleCard("SLINGSHOT BOUGHT!", "It throws squishies. Squeeze them for cash!", P.lime)
+			-- a cha-ching you made happen (critic: the first buy was passive)
+			Sound.sting("unlock_sting")
+			local char = player.Character
+			local root = char and char:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				Fx.burst("coins", root.Position + Vector3.new(0, 2, 0), P.lemon, 30)
+				Fx.burst("confetti", root.Position + Vector3.new(0, 3, 0), nil, 40)
+				Fx.shockwave(root.Position - Vector3.new(0, 2.5, 0), P.lemon, 12)
+			end
 		end
 	end)
 	Net.listen("CantAfford", function(id: string)

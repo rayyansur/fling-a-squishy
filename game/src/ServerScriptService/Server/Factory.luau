@@ -288,8 +288,11 @@ local function step(player: Player, dt: number)
 			if st.owned.auto then
 				local period = autoPeriod(player, rec)
 				if run.autoPeriod ~= period or run.autoT0 == 0 then
+					-- a fresh schedule (a join, the first buy) throws its first net soon, not a whole
+					-- period later (first-30-seconds critic: "the first throw is never seen")
+					local first = run.autoT0 == 0
 					run.autoPeriod = period
-					run.autoT0 = now
+					run.autoT0 = if first then now - math.max(period - G.FirstThrowDelay, 0) else now
 					run.autoDone = 0
 				end
 				local due = math.floor((now - run.autoT0) / period) - run.autoDone
