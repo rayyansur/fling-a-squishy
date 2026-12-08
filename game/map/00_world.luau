@@ -40,7 +40,9 @@ return function(B, ctx)
 	end
 	-- centre: a big round fountain with a squishy on top
 	B.vcyl(hub, "FountainBase", 0, 0.9, 0, 22, 1.8, "#A9BAD6", "SmoothPlastic")
-	B.vcyl(hub, "FountainWater", 0, 1.6, 0, 19.5, 0.4, "#3EC5FF", "SmoothPlastic", { t = 0.2 })
+	-- (its top used to sit exactly on the base's top: the two faces z-fought into blue stripes,
+	-- Rayyan: "fix that blue glitch in the middle"; now it stands proud of the stone)
+	B.vcyl(hub, "FountainWater", 0, 1.9, 0, 19.5, 0.4, "#3EC5FF", "SmoothPlastic", { t = 0.2 })
 	B.vcyl(hub, "FountainPillar", 0, 4, 0, 4, 6, "#FFF1DA", "SmoothPlastic")
 	B.vcyl(hub, "FountainBowl", 0, 7.2, 0, 9, 1, "#FF5C7A", "SmoothPlastic")
 	local blob = B.ball(hub, "StatueSquishy", 0, 10.2, 0, 7, "#FFB3C8", "SmoothPlastic")
@@ -77,6 +79,128 @@ return function(B, ctx)
 			local anchor = B.part(stand, { name = "PromptAnchor", size = V3.new(1, 1, 1), cf = top * CF.new(0, 4, -4.5), t = 1, cc = false, cq = false, ct = false })
 			local pp = B.prompt(anchor, { name = "EggPrompt", action = if e.product then "Buy" else "Hatch", object = e.name, hold = 0.5, dist = 11 })
 			pp:SetAttribute("Egg", i)
+		end
+	end
+
+	-- the Robux shop and the all-time boards (Rayyan: "add a micro transaction robux shop in
+	-- there with a leaderboard too"; then "make the leaderboard playtime and money"). On the plaza's
+	-- points either side of the walk to the middle plots: the shop by the spawn, the boards
+	-- opposite. Each faces the fountain. The prompt opens the store (Client/HubShop); the boards'
+	-- rows are written by Server/Boards.
+	do
+		local function facing(x, z)
+			return CF.lookAt(V3.new(x, 0.2, z), V3.new(x * 0.4, 0.2, 0))
+		end
+		-- the shop: a little candy storefront (Rayyan: "make the robux shop a proper shop looking
+		-- thing"). Built from parts so it needs no upload. Local space: front = -Z (to the
+		-- fountain), 17 wide, 11 deep, 12 to the roof line.
+		local shop = B.model(hub, "RobuxShop")
+		local scf = facing(M.ShopAt[1], M.ShopAt[2])
+		local function at(name, x, y, z, sx, sy, sz, color, mat, extra)
+			local o = extra or {}
+			o.name, o.size, o.cf, o.color, o.mat = name, V3.new(sx, sy, sz), scf * CF.new(x, y, z) * (o.rot or CF.new()), color, mat or "SmoothPlastic"
+			o.rot = nil
+			return B.part(shop, o)
+		end
+		local PINK, CORAL, MINT, GOLD, WHITE, GLASS = "#FF8FB8", "#FF5C7A", "#9EE8C8", "#FFD23F", "#FFFFFF", "#BFE8FF"
+		local FW = 8 -- half width
+		-- floor, front step
+		at("Floor", 0, 0.3, 0, FW * 2 + 1, 0.6, 11, CREAM)
+		at("Step", 0, 0.2, -6.4, 7, 0.4, 2, CREAM)
+		-- walls: back, sides (pink), and the front around the windows and door
+		at("Back", 0, 6.6, 4.6, FW * 2, 12, 0.8, PINK)
+		for _, sx in { -1, 1 } do
+			at("Side", sx * (FW - 0.4), 6.6, 0, 0.8, 12, 10, PINK)
+			at("Pillar", sx * (FW - 0.6), 6.6, -5.2, 1.6, 12.4, 1.2, CORAL)
+			-- window: mint sill wall under it, frame, glass, a white cross bar
+			local wx = sx * 4.6
+			at("Wainscot", wx, 1.6, -4.8, 5, 2.6, 0.6, MINT)
+			at("Sill", wx, 3.0, -5.15, 5.4, 0.3, 1, WHITE)
+			at("Window", wx, 5.4, -4.8, 4.6, 4.6, 0.2, GLASS, "Glass", { t = 0.55 })
+			at("WinTop", wx, 7.85, -4.9, 5, 0.4, 0.5, WHITE)
+			at("WinSide", wx - 2.4, 5.4, -4.9, 0.3, 4.8, 0.5, WHITE)
+			at("WinSide", wx + 2.4, 5.4, -4.9, 0.3, 4.8, 0.5, WHITE)
+			at("WinBar", wx, 5.4, -4.9, 0.2, 4.6, 0.3, WHITE)
+			-- a lantern on each corner pillar
+			at("Lantern", sx * (FW - 0.6), 6.4, -6.2, 0.8, 1.1, 0.8, "#FFE9A8", "Neon")
+			at("LanternCap", sx * (FW - 0.6), 7.05, -6.2, 1.0, 0.25, 1.0, INK)
+			at("LanternArm", sx * (FW - 0.6), 7.3, -5.95, 0.2, 0.2, 0.7, INK)
+		end
+		-- door: frame, two glass leaves with gold handles
+		at("DoorTop", 0, 8.1, -4.9, 4.6, 0.6, 0.6, WHITE)
+		for _, sx in { -1, 1 } do
+			at("DoorPost", sx * 2.15, 4.2, -4.9, 0.4, 7.8, 0.6, WHITE)
+			at("Door", sx * 0.97, 4.0, -4.75, 1.9, 7.2, 0.2, GLASS, "Glass", { t = 0.45 })
+			at("Handle", sx * 0.3, 4.0, -4.95, 0.15, 1.2, 0.15, GOLD, "SmoothPlastic")
+		end
+		-- the wall band over the windows and the name board
+		at("Band", 0, 8.75, -4.8, FW * 2 - 3.2, 0.7, 0.6, PINK)
+		at("SignFrame", 0, 10.4, -5.0, FW * 2 - 1.4, 2.8, 0.6, GOLD)
+		local sign = at("Sign", 0, 10.4, -5.35, FW * 2 - 2.2, 2.2, 0.1, INK)
+		B.surface(sign, "Front", { name = "Name", ppu = 60, lit = false, labels = {
+			{ text = "ROBUX SHOP", color = GOLD, pos = { 0.04, 0.08 }, size = { 0.92, 0.84 } },
+		} })
+		-- roof: a slab with a cornice and a striped parapet
+		at("Roof", 0, 12.2, 0, FW * 2 + 0.6, 0.5, 11, CREAM)
+		at("Cornice", 0, 11.95, -5.4, FW * 2 + 1.2, 0.5, 0.8, WHITE)
+		for i = 0, 7 do
+			at("Parapet", -FW + 1 + i * 2, 12.95, -5.3, 2, 1.0, 0.6, if i % 2 == 0 then CORAL else WHITE)
+		end
+		-- a striped awning over each window (a wedge: high on the wall, low out front)
+		for _, sx in { -1, 1 } do
+			for i = 0, 4 do
+				local x = sx * 4.6 - 2.2 + i * 1.1
+				local c = if i % 2 == 0 then CORAL else WHITE
+				B.wedge(shop, "Awning", scf * CF.new(x, 8.7, -6.35), V3.new(1.1, 1.1, 2.6), c, "SmoothPlastic")
+				at("Valance", x, 7.9, -7.6, 1.1, 0.5, 0.15, c)
+			end
+		end
+		-- inside, seen through the glass: a counter, shelves of glowing treats, a light
+		at("Counter", 0, 2.1, 2.2, 9, 3, 1.6, CORAL)
+		at("CounterTop", 0, 3.7, 2.2, 9.4, 0.25, 1.9, CREAM)
+		local treats = { "#FF8FB8", "#7CF25A", "#3EC5FF", "#FFD23F", "#B98CFF", "#FF9F45" }
+		for row, y in { 5.2, 7.4 } do
+			at("Shelf", 0, y, 3.9, FW * 2 - 2.4, 0.25, 1.2, "#C98B5E")
+			for i = 0, 9 do
+				local x = -6 + i * (12 / 9)
+				local c = treats[(i + row * 3) % #treats + 1]
+				if i % 2 == 0 then
+					B.part(shop, { name = "Treat", shape = "Ball", size = V3.new(0.9, 0.9, 0.9), cf = scf * CF.new(x, y + 0.57, 3.9), color = c, mat = "Neon" })
+				else
+					at("Treat", x, y + 0.5, 3.9, 0.8, 0.75, 0.8, c, "SmoothPlastic")
+				end
+			end
+		end
+		for _, sx in { -1, 1 } do
+			-- a gold coin stack on each end of the counter
+			for k = 0, 2 do
+				B.part(shop, { name = "Coin", size = V3.new(0.25, 1.2, 1.2), cf = scf * CF.new(sx * 3.4, 3.95 + k * 0.26, 2.2) * CF.Angles(0, 0, math.rad(90)), class = "Part", shape = "Cylinder", color = GOLD, mat = "SmoothPlastic" })
+			end
+		end
+		local glow = at("Glow", 0, 11, 0, 1, 0.2, 1, CREAM, nil, { t = 1, cc = false, cq = false, ct = false })
+		B.light(glow, "PointLight", { color = "#FFE2B0", brightness = 1.4, range = 14 })
+		-- a big gold coin on the roof (Client/HubShop spins and pulses it)
+		local coin = B.part(shop, { name = "RoofCoin", size = V3.new(0.7, 4, 4), cf = scf * CF.new(0, 15.6, -3.5) * CF.Angles(0, math.rad(90), 0), shape = "Cylinder", color = GOLD, mat = "SmoothPlastic", cc = false })
+		B.part(shop, { name = "RoofCoinFace", size = V3.new(0.8, 2.8, 2.8), cf = coin.CFrame, shape = "Cylinder", color = "#FFE98A", mat = "Neon", cc = false })
+		at("CoinStand", 0, 13.2, -3.5, 0.5, 1.4, 0.5, INK)
+		local anchor = at("PromptAnchor", 0, 4.5, -6.5, 1, 1, 1, CREAM, nil, { t = 1, cc = false, cq = false, ct = false })
+		B.prompt(anchor, { name = "ShopPrompt", action = "Shop", object = "Robux Shop", dist = 12 })
+
+		local boards = B.model(hub, "Boards")
+		for _, def in { { "Money", "MOST MONEY", "#7CF25A", M.BoardsAt[1] }, { "Playtime", "MOST PLAYTIME", "#3EC5FF", M.BoardsAt[2] } } do
+			local key, title, color, at = def[1], def[2], def[3], def[4]
+			local bcf = facing(at[1], at[2])
+			local m = B.model(boards, key)
+			m:SetAttribute("Board", key)
+			for _, sx in { -7.4, 7.4 } do
+				B.part(m, { name = "Post", size = V3.new(1, 15, 1), cf = bcf * CF.new(sx, 7.5, 0.4), color = "#FF5C7A", mat = "SmoothPlastic" })
+				B.part(m, { name = "PostCap", size = V3.new(1.6, 0.6, 1.6), cf = bcf * CF.new(sx, 15.3, 0.4), color = "#FFD23F", mat = "SmoothPlastic" })
+			end
+			B.part(m, { name = "Frame", size = V3.new(14.6, 12.6, 0.6), cf = bcf * CF.new(0, 8.6, 0.4), color = color, mat = "SmoothPlastic" })
+			local panel = B.part(m, { name = "Panel", size = V3.new(13.6, 11.6, 0.2), cf = bcf * CF.new(0, 8.6, 0.05), color = INK, mat = "SmoothPlastic" })
+			B.surface(panel, "Front", { name = "Title", ppu = 40, lit = false, labels = {
+				{ text = title, color = color, pos = { 0.04, 0.02 }, size = { 0.92, 0.13 } },
+			} })
 		end
 	end
 

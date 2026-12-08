@@ -65,15 +65,16 @@ local Mutations = {
 	{ key = "rainbow", name = "Rainbow", power = 1.7, weight = 1.5, color = "#FF4FA3" },
 }
 
--- the eggs on the plaza, cheapest first: rarity weights (Common .. Mythic) and the egg's place on
--- the current stage's price ramp (FactoryMath.price's `p`; 0 = the thrower, 11 = the gate).
+-- the eggs on the plaza, cheapest first: rarity weights (Common .. Mythic) and a flat cash price
+-- (Rayyan: "a flat fee and it gets much much more expensive", not minutes of your income): each
+-- egg costs 10,000x the one before, roughly mid stage 1, stage 2-3 and stage 5 money.
 -- The Star Egg is bought with Robux (`product`, game/monetization.json): no cash price, its odds
 -- shown on its sign and in the Store (GUIDELINES: paid random items show their odds).
 local Eggs = {
 	{
 		key = "basic",
 		name = "Basic Egg",
-		p = 2.2,
+		price = 50_000,
 		color = "#FFF1DA",
 		accent = "#7CF25A",
 		weights = { 64, 28, 8, 0, 0, 0 },
@@ -82,7 +83,7 @@ local Eggs = {
 	{
 		key = "fancy",
 		name = "Fancy Egg",
-		p = 5.6,
+		price = 500_000_000,
 		color = "#3EC5FF",
 		accent = "#FFD23F",
 		weights = { 0, 48, 34, 15, 3, 0 },
@@ -91,7 +92,7 @@ local Eggs = {
 	{
 		key = "royal",
 		name = "Royal Egg",
-		p = 9,
+		price = 5_000_000_000_000,
 		color = "#9B5CFF",
 		accent = "#FFD23F",
 		weights = { 0, 0, 44, 34, 18, 4 },
@@ -100,7 +101,7 @@ local Eggs = {
 	{
 		key = "star",
 		name = "Star Egg",
-		p = 0,
+		price = 0,
 		product = "egg_star",
 		color = "#FFD23F",
 		accent = "#FF4FA3",

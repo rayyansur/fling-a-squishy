@@ -48,6 +48,10 @@ M.SpawnLocal = { -22.5, 7 } -- where a player lands on their terrace 1: a few st
 -- angles in degrees from +Z towards +X
 M.EggRingRadius = 29
 M.EggRingAngles = { 225, 135, 315, 45 }
+-- the Robux shop stall and the two all-time boards on the plaza's -Z / +Z points (x, z), either
+-- side of the walk to the middle plots (|x| < 7)
+M.ShopAt = { -17, -40 }
+M.BoardsAt = { { -17, 40 }, { 17, 40 } }
 
 -- Each stage's factory line has its own shape (Rayyan: "they're all straight"): a route of
 -- belt runs from the hopper's chute to the squeezer, with turns, U-bends and raised bridges, the
