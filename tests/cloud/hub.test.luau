@@ -1,6 +1,7 @@
 --!nocheck
--- The hub's Robux shop stall and all-time boards: they're on the plaza, clear of the walk to the
--- middle plots and of the egg stands, and the earned board's log encoding round-trips.
+-- The hub's Robux shop and all-time boards (money, playtime): they're on the plaza, clear of the
+-- walk to the middle plots and of the egg stands, the money board's log encoding round-trips and
+-- the playtime board reads in minutes, hours and days.
 return function(t)
 	local RS = game:GetService("ReplicatedStorage")
 	local SSS = game:GetService("ServerScriptService")
@@ -36,7 +37,24 @@ return function(t)
 		local shop = hub:FindFirstChild("RobuxShop")
 		t.expect(shop and shop:FindFirstChild("ShopPrompt", true) ~= nil, "shop prompt")
 		local boards = hub:FindFirstChild("Boards")
-		t.expect(boards and boards:FindFirstChild("Earned") and boards:FindFirstChild("Dex"), "both boards")
+		t.expect(boards and boards:FindFirstChild("Money") and boards:FindFirstChild("Playtime"), "both boards")
+		-- every part of the storefront stands on the plaza and off the avenue
+		for _, d in shop:GetDescendants() do
+			if d:IsA("BasePart") then
+				local p = d.Position
+				t.expect(inPlaza(p.X, p.Z, 1), d.Name .. " on the plaza")
+				t.expect(math.abs(p.Z) > 11 and math.abs(p.X) > 7, d.Name .. " off the paths")
+			end
+		end
+	end)
+
+	t.test("playtime counts whole minutes and reads short", function()
+		local Boards = require(SSS.Server.Boards)
+		t.expect(Boards.minutes({ stats = { playSeconds = 125 } }) == 2, "125 s = 2 min")
+		t.expect(Boards.minutes({ stats = {} }) == 0, "no playtime yet")
+		t.expect(Boards.formatMinutes(45) == "45m", "minutes")
+		t.expect(Boards.formatMinutes(200) == "3h 20m", "hours")
+		t.expect(Boards.formatMinutes(60 * 24 * 12 + 4 * 60) == "12d 4h", "days")
 	end)
 
 	t.test("earned encodes into a sortable whole number and back", function()

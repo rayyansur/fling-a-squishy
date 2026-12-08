@@ -1,7 +1,9 @@
 --!strict
--- The two all-time boards on the hub (DESIGN "Leaderboards"; Rayyan: "a leaderboard too"):
--- TOP EARNERS (cash earned, ever) and DEX MASTERS (squishy kinds found). Kit.Leaderboard keeps
--- them on OrderedDataStores; this writes each board's top 10 onto its panel on the plaza.
+-- The two all-time boards on the hub (Rayyan: "make the leaderboard playtime and money"):
+-- MOST PLAYTIME (minutes played, ever) and MOST MONEY (cash earned, ever: spending never drops
+-- you, and OrderedDataStore boards only go up). Kit.Leaderboard keeps them on OrderedDataStores;
+-- this writes each board's top 10 onto its panel on the plaza, and counts the playtime itself
+-- (stats.playSeconds, saved).
 -- Cash earned runs far past what an OrderedDataStore can sort (whole numbers up to 2^63), so it's
 -- stored as log10(earned) in millionths and turned back into dollars for the board.
 local Players = game:GetService("Players")
@@ -32,14 +34,21 @@ function Boards.decodeEarned(v: number): number
 	return 10 ^ (v / SCALE)
 end
 
-local function dexCount(d: any): number
-	local n = 0
-	for _, c in d.dex or {} do
-		if type(c) == "number" and c > 0 then
-			n += 1
-		end
+local PLAY_TICK = 30 -- seconds between playtime saves
+
+function Boards.minutes(d: any): number
+	local s = d.stats and d.stats.playSeconds
+	return if type(s) == "number" and s > 0 then math.floor(s / 60) else 0
+end
+
+-- "45m", "3h 20m", "12d 4h"
+function Boards.formatMinutes(m: number): string
+	if m < 60 then
+		return m .. "m"
+	elseif m < 60 * 24 then
+		return math.floor(m / 60) .. "h " .. m % 60 .. "m"
 	end
-	return n
+	return math.floor(m / 1440) .. "d " .. math.floor(m % 1440 / 60) .. "h"
 end
 
 -- the rows on a board's panel (made once, refilled on every read)
@@ -104,14 +113,16 @@ local function show(key: string, fmt: (number) -> string)
 end
 
 function Boards.start()
-	local earned = Leaderboard.board("Earned", { size = ROWS, refresh = 60 })
-	local dex = Leaderboard.board("Dex", { size = ROWS, refresh = 60 })
-	earned:onUpdate(show("Earned", function(v)
+	local money = Leaderboard.board("Money", { size = ROWS, refresh = 60 })
+	local play = Leaderboard.board("Playtime", { size = ROWS, refresh = 60 })
+	money:onUpdate(show("Money", function(v)
 		return "$" .. Format.abbrev(Boards.decodeEarned(v))
 	end))
-	dex:onUpdate(show("Dex", function(v)
-		return tostring(v) .. " found"
-	end))
+	play:onUpdate(show("Playtime", Boards.formatMinutes))
+	local function push(p: Player, d: any)
+		money:set(p, Boards.encodeEarned(d.earned or 0))
+		play:set(p, Boards.minutes(d))
+	end
 	-- remember each player's values (cheap: the board writes the changed ones once a minute)
 	local last: { [Player]: number } = {}
 	Data.changed:Connect(function(player: Player, d: any)
@@ -119,16 +130,39 @@ function Boards.start()
 			return
 		end
 		last[player] = os.clock()
-		earned:set(player, Boards.encodeEarned(d.earned or 0))
-		dex:set(player, dexCount(d))
+		push(player, d)
+	end)
+	-- playtime: add the time since the last tick to every loaded save
+	local since: { [Player]: number } = {}
+	local function tick(p: Player)
+		local now = os.clock()
+		local dt = now - (since[p] or now)
+		since[p] = now
+		if dt > 0 and Data.get(p) then
+			Data.update(p, function(d)
+				d.stats.playSeconds = (d.stats.playSeconds or 0) + dt
+			end)
+		end
+	end
+	Data.onLoaded(function(p)
+		since[p] = os.clock()
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(PLAY_TICK)
+			for _, p in Players:GetPlayers() do
+				tick(p)
+			end
+		end
 	end)
 	Players.PlayerRemoving:Connect(function(p)
+		tick(p)
 		local d = Data.get(p)
 		if d then
-			earned:set(p, Boards.encodeEarned(d.earned or 0))
-			dex:set(p, dexCount(d))
+			push(p, d)
 		end
 		last[p] = nil
+		since[p] = nil
 	end)
 end
 
